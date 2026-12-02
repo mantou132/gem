@@ -26,17 +26,19 @@ import { Toast } from './toast';
 import 'deep-query-selector';
 import './paragraph';
 
+const NATIVE_INTERACTIVE = 'input,textarea,button,select,area,summary,a[href]';
+
 const getFocusableElements = () => {
   const get = (root: Document | Element) =>
     root
-      .deepQuerySelectorAll('>>> :is(input,textarea,button,select,area,summary,audio,video,[tabindex],a[href])')
+      .deepQuerySelectorAll(`>>> :is(${NATIVE_INTERACTIVE},audio,video,[tabindex])`)
       .map((element) => {
         // details 内容 Chrome 能检测到尺寸，Bug？
         if (element.checkVisibility && !element.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) {
           return;
         }
         if (
-          (element as unknown as HTMLOrSVGElement).tabIndex < 0 ||
+          ((element as unknown as HTMLOrSVGElement).tabIndex < 0 && !element.matches(NATIVE_INTERACTIVE)) ||
           (element as any).disabled ||
           (element as GemElement).internals?.ariaDisabled === 'true' ||
           (element as GemElement).internals?.ariaHidden === 'true' ||
