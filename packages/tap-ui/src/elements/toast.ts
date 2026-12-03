@@ -92,7 +92,7 @@ export type ToastItem = {
   key: string;
   type: Type;
   content: string | TemplateResult;
-  // duoyun-ui only
+  /** duoyun-ui only, mobile not support */
   action?: { text: string; handle: () => void };
 };
 

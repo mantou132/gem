@@ -80,6 +80,15 @@ describe('history 测试', () => {
     expect(window.location.pathname).to.equal('/b');
     expect(new URLSearchParams(location.search).get('tab')).to.equal('a');
     expect(window.history.length - historyLength).to.equal(1);
+
+    // Omitting url (or passing null / '') keeps the current URL intact
+    window.history.replaceState({ keep: 1 }, '');
+    window.history.replaceState({ keep: 2 }, '', null);
+    window.history.replaceState({ keep: 3 }, '', '');
+    await aTimeout(10);
+    expect(window.location.pathname).to.equal('/b');
+    expect(new URLSearchParams(location.search).get('tab')).to.equal('a');
+    expect(window.history.state?.keep).to.equal(3);
   });
   it('Native pushState with hash', async () => {
     let hashChangeCount = 0;
