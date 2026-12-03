@@ -119,8 +119,14 @@ function updateHistory(p: UpdateHistoryParams, native: typeof nativeHistory.push
 }
 
 // 跨框架时，调用者对 basePath 无感知
-function updateHistoryByNative(data: any, title: string, originUrl: string, native: typeof nativeHistory.pushState) {
-  const { pathname, search, hash } = new URL(originUrl, location.origin + location.pathname);
+function updateHistoryByNative(
+  data: any,
+  title: string,
+  originUrl: string | URL | null | undefined,
+  native: typeof nativeHistory.pushState,
+) {
+  const { pathname, search, hash } =
+    originUrl == null || originUrl === '' ? location : new URL(originUrl, location.href);
   updateHistory({ path: pathname, query: search, hash, title, data }, native);
 }
 
@@ -187,11 +193,11 @@ declare global {
 if (!globalThis._GEMHISTORY) {
   globalThis._GEMHISTORY = HISTORY;
 
-  nativeHistory.pushState = (state: any, title: string, path: string) => {
+  nativeHistory.pushState = (state: any, title: string, path?: string | URL | null) => {
     updateHistoryByNative(state, title, path, nativePushState);
   };
 
-  nativeHistory.replaceState = (state: any, title: string, path: string) => {
+  nativeHistory.replaceState = (state: any, title: string, path?: string | URL | null) => {
     updateHistoryByNative(state, title, path, nativeReplaceState);
   };
 
