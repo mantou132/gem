@@ -114,7 +114,10 @@ export function containsElement(ele: Node, other: Node) {
   return false;
 }
 
-/**In addition to the parameter element, set the `inert` attribute for all element */
+/**
+ * In addition to the parameter element, set the `inert` attribute for all elements.
+ * Callers must restore in LIFO order (wait for a closing modal to finish before opening the next one).
+ */
 export function setBodyInert(modal: HTMLElement) {
   const map = new Map<HTMLElement, boolean>();
   [...document.body.children].forEach((e) => {

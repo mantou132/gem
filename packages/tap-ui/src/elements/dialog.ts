@@ -32,14 +32,25 @@ const style = css`
   :host {
     view-transition-name: tap-dialog;
     position: fixed;
+    box-sizing: border-box;
     z-index: ${theme.popupZIndex};
     top: var(--titlebar-area-height, env(titlebar-area-height, 0px));
     left: 0;
     width: 100%;
     height: calc(100% - var(--titlebar-area-height, env(titlebar-area-height, 0px)));
+    /* Center the dialog above the keyboard while keeping the mask full-height */
+    padding-bottom: max(
+      0px,
+      calc(var(--keyboard-height, 0px) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    );
     display: none;
     align-items: center;
     justify-content: center;
+  }
+  @supports (-webkit-touch-callout: none) {
+    :host {
+      transition: padding-bottom 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
   }
   :host(:not([hidden]):where([open], :state(closing))) {
     display: flex;

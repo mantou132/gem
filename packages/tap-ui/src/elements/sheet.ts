@@ -48,19 +48,10 @@ const style = css`
     top: var(--titlebar-area-height, env(titlebar-area-height, 0px));
     left: 0;
     width: 100%;
-    /* Ends above the keyboard like the body of \`initApp\`, so inputs in the sheet stay visible */
-    height: calc(
-      min(100%, 100% - var(--keyboard-height, 0px) + var(--safe-area-inset-bottom, 0px)) -
-        var(--titlebar-area-height, env(titlebar-area-height, 0px))
-    );
+    height: calc(100% - var(--titlebar-area-height, env(titlebar-area-height, 0px)));
     display: none;
     align-items: flex-end;
     justify-content: center;
-  }
-  @supports (-webkit-touch-callout: none) {
-    :host {
-      transition: height 0.25s cubic-bezier(0.2, 0, 0, 1);
-    }
   }
   :host(:not([hidden]):where([open], :state(closing))) {
     display: flex;
@@ -90,6 +81,17 @@ const style = css`
     outline: none;
     padding: 0 1.2em calc(1.2em + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
     overflow: hidden;
+  }
+  /* Keep the sheet background extending behind the keyboard so body/html never peeks through */
+  .sheet::after {
+    content: '';
+    flex-shrink: 0;
+    height: max(0px, calc(var(--keyboard-height, 0px) - var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))));
+  }
+  @supports (-webkit-touch-callout: none) {
+    .sheet::after {
+      transition: height 0.25s cubic-bezier(0.2, 0, 0, 1);
+    }
   }
   :host([paddingless]) .sheet {
     padding: 0;

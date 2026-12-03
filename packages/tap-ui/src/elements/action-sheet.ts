@@ -231,11 +231,12 @@ export class TapActionSheetElement<T = unknown> extends GemElement {
     >(
       (resolve) => {
         let settled = false;
-        const finish = (action?: ActionSheetAction<T>) => {
+        const finish = async (action?: ActionSheetAction<T>) => {
           if (settled) return;
           settled = true;
-          resolve(action);
           sheetPromise.sheet.close(null);
+          await sheetPromise;
+          resolve(action);
         };
         actionSheet.addEventListener('select', (evt) => finish((evt as CustomEvent<ActionSheetAction<T>>).detail));
         actionSheet.addEventListener('cancel', () => finish());
