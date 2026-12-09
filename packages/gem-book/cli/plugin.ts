@@ -155,6 +155,7 @@ function generateApp(srcDir: string, plugins: string[], localImports: Map<string
   );
   const lines = [`import { localImports } from ${toImportPath(srcDir, path.join(appDir, 'lib/imports'))};`, ...imports];
   if (registers.length) lines.push('', ...registers);
+  writeIfChanged(path.join(srcDir, 'package.json'), '{ "type": "module", "sideEffects": true }\n');
   writeIfChanged(path.join(srcDir, 'app.ts'), `${lines.join('\n')}\n`);
 }
 

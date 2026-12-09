@@ -188,6 +188,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
     'client.ts',
     'env.d.ts',
     'i18n.ts',
+    'package.json',
     'routes.ts',
     'server.ts',
     'tsconfig.json',
@@ -195,6 +196,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
   ]);
   // 生成目录忽略自身
   assert.equal(read('.gitignore'), '*\n');
+  assert.equal(read('package.json'), '{ "type": "module", "sideEffects": true }\n');
   assert.snapshot(read('routes.ts'));
 
   const i18n = read('i18n.ts');

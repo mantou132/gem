@@ -577,6 +577,8 @@ export function generate(rootPath: string, config: GemkitConfig) {
   fs.mkdirSync(genDir, { recursive: true });
   // 生成的内容不需要提交，项目不用自己配置 `.gitignore`
   writeIfChanged(path.join(genDir, '.gitignore'), '*\n');
+  // 生成的入口依赖副作用导入，避免宿主包的 sideEffects 配置将它们 tree-shake
+  writeIfChanged(path.join(genDir, 'package.json'), '{ "type": "module", "sideEffects": true }\n');
   const routes = generateRoutes(genDir, srcDir);
   generateI18n(genDir, path.join(srcDir, 'locales'), config);
   generateEntries(genDir, srcDir, config, routes);
