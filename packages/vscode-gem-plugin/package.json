@@ -4,7 +4,7 @@
   "displayName": "Gem",
   "description": "Language Support for Gem",
   "icon": "logo.png",
-  "version": "1.3.2",
+  "version": "1.3.3",
   "engines": {
     "vscode": "^1.94.0"
   },
@@ -189,8 +189,8 @@
   },
   "dependencies": {
     "css-color-keywords": "^1.0.0",
-    "duoyun-ui": "^2.3.3",
-    "ts-gem-lsp": "^0.2.2",
+    "duoyun-ui": "^2.3.4",
+    "ts-gem-lsp": "^0.2.3",
     "ts-gem-plugin": "^0.1.3",
     "vscode-gem-languageservice": "^0.1.3",
     "vscode-languageclient": "^9.0.1"
