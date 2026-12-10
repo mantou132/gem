@@ -28,6 +28,9 @@ const style = css({
       height: 2em;
       margin-top: 0.75em;
     }
+    &:not(:has(> li:nth-child(2)))::scroll-marker-group {
+      display: none;
+    }
     @supports selector(::scroll-marker) {
       scrollbar-width: none;
     }
