@@ -46,6 +46,19 @@ fn fixture_auto_import(input: PathBuf) {
     );
 }
 
+#[fixture("tests/fixture/agent-tool/**/input.ts")]
+fn fixture_agent_tool(input: PathBuf) {
+    let output = input.parent().unwrap().join("output.ts");
+
+    test_fixture(
+        get_syntax(),
+        &|tester| visit_mut_pass(agent_tool_transform(tester.comments.clone())),
+        &input,
+        &output,
+        Default::default(),
+    );
+}
+
 #[fixture("tests/fixture/memo/input.ts")]
 fn fixture_memo(input: PathBuf) {
     let output = input.parent().unwrap().join("output.ts");

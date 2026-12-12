@@ -112,6 +112,7 @@ function detectAdapter(rootPath: string): GemkitAdapter | undefined {
 
 const AUTO_IMPORT_MEMBERS = {
   '@mantou/gemkit': [
+    'agentTool',
     'page',
     'layout',
     'server',
@@ -269,6 +270,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
           selectorCompatible: true,
           preload: true,
           ssr: true,
+          agentTool: true,
           ...gemOptions,
           hmr: gemOptions.hmr ?? isDev,
         });

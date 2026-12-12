@@ -9,6 +9,7 @@ use swc_core::{
 };
 use swc_ecma_ast::Program;
 pub use visitors::{
+    agent::agent_tool_transform,
     hmr::{hmr_transform, HmrConfig, HmrTarget},
     html_minify::html_minify_transform,
     import::{import_transform, AutoImport, AutoImportContent, AutoImportDts, MemberOrMemberAs},
@@ -31,6 +32,8 @@ struct PluginConfig {
     pub html_minify: bool,
     /// e.g: https://github.com/mantou132/gem/blob/main/crates/swc-plugin-gem/README.md#example
     pub auto_import: AutoImport,
+    /// Fill `@agentTool` from JSDoc and parameter types (gemkit)
+    pub agent_tool: bool,
     /// Generate .d.ts file, use src/auto-import.d.ts when true
     pub auto_import_dts: AutoImportDts,
     /// Use esm directly with import map
@@ -77,6 +80,10 @@ pub fn process_transform(mut program: Program, data: TransformPluginProgramMetad
                 AutoImport::CustomContent(_) => true,
             },
             visitor: import_transform(config.auto_import, config.auto_import_dts, filename.clone()),
+        },
+        Optional {
+            enabled: config.agent_tool,
+            visitor: agent_tool_transform(data.comments),
         },
         Optional {
             enabled: config.selector_compatible,
@@ -126,6 +133,12 @@ mod tests {
                 ..Default::default()
             }
         )
+    }
+
+    #[test]
+    fn should_parse_agent_tool() {
+        let config = serde_json::from_str::<PluginConfig>(r#"{"agentTool":true}"#).unwrap();
+        assert!(config.agent_tool);
     }
 
     #[test]
