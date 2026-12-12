@@ -1,3 +1,4 @@
+pub mod agent;
 pub mod hmr;
 pub mod html_minify;
 pub mod import;

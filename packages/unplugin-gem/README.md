@@ -11,6 +11,7 @@ Supports **Vite**, **Webpack**, **Rollup**, **esbuild**, **Rspack** and **Rolldo
 - 📄 **HTML Minification** - Minify HTML in `html`/`svg`/`mathml`` template literals
 - 🔍 **Selector Compatible** - Transform `&:hover` for Shadow DOM compatibility
 - 📦 **Resource Preload** - Preload resources with `?preload` query
+- 🤖 **Agent Tools** - Fill `@agentTool()` metadata from JSDoc and parameter types (opt-in)
 - 🔥 **HMR Support** - Injects `@mantou/gem/helper/hmr` automatically (experimental)
 - 🛠️ **Universal** - Works with all major bundlers
 

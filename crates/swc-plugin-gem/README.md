@@ -2,6 +2,7 @@
 
 - auto import
 - support [memo getter](https://github.com/tc39/proposal-decorators/issues/509#issuecomment-2226967170)
+- fill `@agentTool()` from JSDoc and parameter types (enable with `agentTool: true`)
 - support [top `&:hover`](https://github.com/w3c/csswg-drafts/issues/11000#issuecomment-2943322835) in shadow dom (expect only using `&` in selectors)
 - support minify style
 - support minify html
@@ -32,6 +33,7 @@
               }
             },
             "autoImportDts": true,
+            "agentTool": true,
             "selectorCompatible": true,
             "styleMinify": true,
             "htmlMinify": true,

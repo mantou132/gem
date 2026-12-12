@@ -101,6 +101,14 @@ export interface UnpluginGemOptions {
   autoImport?: AutoImportConfig;
 
   /**
+   * Fill `@agentTool()` from JSDoc and parameter types.
+   *
+   * Used by Gemkit. Disable it if the project does not use agent tools.
+   * @default false
+   */
+  agentTool?: boolean;
+
+  /**
    * Generate .d.ts file for auto imports
    * @default false
    * @example

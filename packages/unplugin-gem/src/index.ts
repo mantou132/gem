@@ -131,6 +131,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
                       htmlMinify: options.htmlMinify ?? false,
                       autoImport: options.autoImport ?? false,
                       autoImportDts: options.autoImportDts ?? false,
+                      agentTool: options.agentTool ?? false,
                       resolvePath: options.resolvePath ?? false,
                       preload: options.preload ?? false,
                       hmr: moduleHmrTarget,
