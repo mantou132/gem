@@ -32,7 +32,7 @@ export type SelectItem = SelectOption | string | number;
 const style = css`
   :host(:where(:not([hidden]))) {
     font-size: 0.875em;
-    inline-size: 15em;
+    inline-size: 100%;
     block-size: 2.5rem;
     position: relative;
     display: inline-flex;

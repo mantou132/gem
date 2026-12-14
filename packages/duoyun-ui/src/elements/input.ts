@@ -4,8 +4,11 @@ import { TapInputElement, TapInputGroupElement } from '@mantou/tap-ui/elements/i
 
 export type { DataList } from '@mantou/tap-ui/elements/input';
 
-// 桌面端控件高度，与 dy-button、dy-select 等一致
+// 桌面端控件尺寸，与 dy-button、dy-select 等一致
 const style = css`
+  :host(:where(:not([hidden]))) {
+    inline-size: 15em;
+  }
   :host(:not([type='textarea'])) {
     block-size: calc(2.2em + 2px);
   }

@@ -32,7 +32,7 @@ const elementTheme = createDecoratorTheme({ position: '', positionPoint: '' });
 const style = css`
   :host(:where(:not([hidden]))) {
     font-size: 0.875em;
-    inline-size: 15em;
+    inline-size: 100%;
     --size: 1em;
     --c: calc(var(--size) / 2 + 6px);
     display: inline-flex;
@@ -49,6 +49,7 @@ const style = css`
     padding-block-start: 1em;
   }
   :host([orientation='vertical']) {
+    inline-size: 15em;
     writing-mode: vertical-lr;
     transform: rotate(180deg);
   }

@@ -68,7 +68,7 @@ class InputHistory {
 const style = css`
   :host(:where(:not([hidden]))) {
     font-size: 0.875em;
-    inline-size: 15em;
+    inline-size: 100%;
     position: relative;
     display: inline-flex;
     align-items: stretch;
