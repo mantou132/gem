@@ -441,7 +441,8 @@ async function checkAttribute(
   }
 
   if (attributeName === 'v-if' || attributeName === 'v-else-if') {
-    if (!hasValueSpan || !(await ctx.getSpanType(template, end))) report();
+    const spanType = hasValueSpan && (await ctx.getSpanType(template, end));
+    if (!spanType || (ctx.strict && !(await checker.isTypeAssignableTo(spanType, primitive.boolean)))) report();
     return result;
   }
 
