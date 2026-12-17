@@ -1,14 +1,22 @@
-# Duoyun-UI
+# DuoyunUI
 
-## develop
+Lightweight desktop UI component library built with [Gem](https://gemjs.org) and [`@mantou/tap-ui`](https://tap-ui.gemjs.org/en/guide/). [Documentation](https://duoyun-ui.gemjs.org)
+
+## Install
 
 ```bash
-# install dependencies
+npm install duoyun-ui
+```
+
+## Development
+
+```bash
 pnpm install
-# test
 pnpm test
-# build watch
 pnpm start
-# development, view example and api
 pnpm run docs
 ```
+
+## License
+
+MIT
