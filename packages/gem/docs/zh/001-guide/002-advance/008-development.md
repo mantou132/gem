@@ -75,3 +75,10 @@ unpluginGem({
 - 修改过的模板字面量（`html`）对应的 DOM 会重建，其中的输入框焦点、子元素状态等会丢失；未修改的模板会复用已有 DOM
 - 父类更新时，新增字段只会添加到当前更新标签的实例上
 - 没有元素定义的模块（工具函数、store 模块）更新后会交给导入它的模块处理，不在这条更新链上的其他模块仍使用旧版本
+
+## AI / LLM
+
+- **LLM 文档入口**：[`llms.txt`](https://gemjs.org/llms.txt) 与 [`llms-full.txt`](https://gemjs.org/llms-full.txt)（每个文档页也都有对应的 `.md` 版本）。
+- **MCP 服务**：通过 [`gem-context-server`](https://github.com/mantou132/gem/tree/main/packages/context-server)（`npx -y gem-context-server`）让 Zed、Cursor、Claude Code 等 MCP 客户端直接检索 Gem 和 Gemkit 文档。
+- **规则与速查表**：`@mantou/gem` 已随包发布 [`AGENTS.md`](https://github.com/mantou132/gem/blob/main/packages/gem/AGENTS.md)，可在项目的 `AGENTS.md` / `CLAUDE.md` 中直接引用 `@node_modules/@mantou/gem/AGENTS.md`。
+- **静态检查 CLI**：安装 [`ts-gem-lsp`](https://github.com/mantou132/gem/tree/main/packages/ts-gem-lsp) 后，Agent 可通过 `npx ts-gem check [files...]`（或 `--json`）校验 TypeScript、HTML/CSS 模板以及自定义元素的属性、事件和 `part`。
