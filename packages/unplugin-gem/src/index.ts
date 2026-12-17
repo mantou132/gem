@@ -26,6 +26,7 @@ import {
   VIRTUAL_RUNTIME_PUBLIC,
   wrapRollupInput,
 } from './hmr.js';
+import { assertSwcPluginSupport, SWC_CACHE_ROOT } from './swc.js';
 import type { UnpluginGemOptions } from './types.js';
 import { cleanId, matchesFilter, toArray } from './utils.js';
 
@@ -34,8 +35,6 @@ export type { HmrOptions, HmrTarget, UnpluginGemOptions } from './types.js';
 const TRANSFORM_EXTENSIONS = /\.(?:[cm]?[jt]s|[jt]sx)(?:[?#].*)?$/;
 const require = createRequire(import.meta.url);
 const swcPluginPath = require.resolve('swc-plugin-gem');
-// 插件的编译缓存，默认是项目中的 `.swc`
-const SWC_CACHE_ROOT = 'node_modules/.cache/swc';
 
 // Gem 读取 `@mantou/gem-ssr` 提供的 SSR 功能，客户端构建时替换成 `undefined` 后，SSR 代码会被压缩移除
 // 保持长度不变，不影响 sourcemap
@@ -56,6 +55,7 @@ function getSsrTarget(ssr: boolean | undefined, isClient: boolean | undefined, i
  * same as the plugin, an existing file is kept
  */
 export async function generateAutoImportDts({ autoImport, autoImportDts }: UnpluginGemOptions) {
+  assertSwcPluginSupport();
   // 插件创建时就会生成 dts，转换空模块即可
   await transform('', {
     filename: 'auto-import.ts',
@@ -83,6 +83,10 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
     name: 'unplugin-gem',
     enforce: 'pre',
 
+    buildStart() {
+      assertSwcPluginSupport();
+    },
+
     transform: {
       filter: { id: TRANSFORM_EXTENSIONS },
       async handler(code, id, transformOptions?: { ssr?: boolean }) {
@@ -97,6 +101,8 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
         if (moduleInclude.length && !moduleInclude.some((pattern) => matchesFilter(filename, pattern))) return skip();
         if (moduleExclude.some((pattern) => matchesFilter(filename, pattern))) return skip();
         if (isHmrRuntimeId(filename, helper) || decodeVirtualEntry(filename)) return skip();
+
+        assertSwcPluginSupport();
 
         try {
           const moduleHmrTarget = getHmrTransformTarget(hmrTarget, filename, hmrExclude, {

@@ -170,6 +170,10 @@ only the keys are added, the elements are not rewritten.
 
 This plugin wraps [swc-plugin-gem](https://github.com/mantou132/gem/tree/main/crates/swc-plugin-gem) and uses [unplugin](https://github.com/unjs/unplugin) to provide universal bundler support.
 
+### Platform Support (Windows ARM64)
+
+`unplugin-gem` requires an `@swc/core` binary compiled with the Wasm `plugin` feature. Upstream `@swc/core-win32-arm64-msvc` currently ships without that feature, so `unplugin-gem` detects this at build start and throws an error instead of silently skipping transforms. On Windows ARM64, use the x64 build of Node.js (runs via Windows emulation with `@swc/core-win32-x64-msvc`), or remove `unplugin-gem` and import Gem APIs explicitly.
+
 ## License
 
 MIT
