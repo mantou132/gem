@@ -90,7 +90,7 @@ Wrangler 配置的 `main` 是 `dist/cloudflare/index.js` 时使用 `cloudflare()
 
 传递给 [unplugin-gem](https://github.com/mantou132/gem/tree/main/packages/unplugin-gem) 的选项。
 Gemkit 会设置包含路径、Gem API、常用的 `@mantou/gemkit` API（`HttpError`、`formatTitle` 和类型除外）、`i18n`、
-`apis` 和 `<srcDir>/elements` 元素的自动导入、样式和 HTML 压缩、选择器兼容、preload 和 SSR，
+`apis` 和 `<srcDir>/elements` 元素的自动导入、样式和 HTML 压缩、选择器兼容、preload、`agentTool` 和 SSR，
 开发时启用 HMR。这里的选项会覆盖这些默认值，`hmr` 仍然可以单独覆盖。
 
 `autoImport` 则和 Gemkit 的默认值合并，键是包名或者别名，不是文件路径。

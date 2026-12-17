@@ -98,7 +98,7 @@ or when `false`, Node.js is used (`gemkit start` or static hosting). Development
 Options passed to [unplugin-gem](https://github.com/mantou132/gem/tree/main/packages/unplugin-gem).
 Gemkit sets the include paths, auto-import of Gem APIs, common `@mantou/gemkit` APIs (except `HttpError`,
 `formatTitle` and types), `i18n`, `apis` and `<srcDir>/elements` elements, style and HTML minification,
-selector compatibility, preload and SSR, and enables HMR in development. Options here override those
+selector compatibility, preload, `agentTool` and SSR, and enables HMR in development. Options here override those
 defaults; `hmr` can still be overridden separately.
 
 `autoImport` is merged with the Gemkit defaults instead. Keys are package names or aliases, not file paths.
