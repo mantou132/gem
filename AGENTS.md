@@ -15,3 +15,11 @@
 Files in `elements` folder are for Gem elements. One file contains one or more elements. Filename is the prefix-less element name. Gem elements extend GemElement or its derived classes.
 
 Gem syntax and best practices: @packages/gem/AGENTS.md
+
+## Diagnostics
+
+After editing Gem templates or custom elements, run `ts-gem check [files...]` (add `--json` for machine-readable output, exits 1 on errors/warnings) to validate TypeScript and Gem template/CSS diagnostics:
+
+```bash
+pnpm -C packages/ts-gem-lsp build && node packages/ts-gem-lsp/dist/cli.js check <files...>
+```
