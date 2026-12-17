@@ -57,7 +57,7 @@
   "scripts": {
     "build": "tsrs",
     "start": "pnpm build --watch",
-    "test": "pnpm build && node --experimental-strip-types --test hmr.test.ts ssr.test.ts",
+    "test": "pnpm build && node --experimental-strip-types --test hmr.test.ts ssr.test.ts plugin-support.test.ts",
     "prepublishOnly": "pnpm build"
   },
   "keywords": [
