@@ -15,14 +15,11 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22.x
+          cache: pnpm
 
-      - run: npm install && npx vsce package
+      - run: pnpm install
+
+      - run: pnpm dlx @vscode/vsce@next publish
         working-directory: packages/vscode-gem-plugin
-
-      - uses: actions/upload-artifact@v4
-        with:
-          path: '**/*.vsix'
-
-      - run: npx vsce publish --packagePath $(find . -iname *.vsix)
         env:
           VSCE_PAT: ${{ secrets.VSCE_PAT }}
