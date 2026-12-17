@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawn } from 'node:child_process';
-import { globSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -83,17 +83,50 @@ function hoverText(hover: Hover | null) {
   return contents.map((c) => (typeof c === 'string' ? c : (c as MarkupContent).value)).join('\n\n');
 }
 
+const SOURCE_GLOB = '**/*.{ts,tsx,mts,cts}';
+const DEFAULT_EXCLUDE = /(?:^|\/)(?:node_modules|dist)(?:\/|$)|\.d\.ts$/;
+
+function getTsconfigExcludes(): string[] {
+  try {
+    const raw = readFileSync(path.join(root, 'tsconfig.json'), 'utf8')
+      .replace(/"(?:\\.|[^"\\])*"|\/\/.*$|\/\*[\s\S]*?\*\//gm, (m) => (m.startsWith('"') ? m : ''))
+      .replace(/,\s*([}\]])/g, '$1');
+    const { exclude } = JSON.parse(raw) as { exclude?: string[] };
+    return Array.isArray(exclude) ? exclude.map((p) => p.replace(/^\.\//, '').replace(/\/+$/, '')) : [];
+  } catch {
+    return [];
+  }
+}
+
+function resolveTargets(files: string[]) {
+  const tsconfigExcludes = getTsconfigExcludes();
+  const isExcluded = (file: string) => {
+    const normalized = file.replaceAll('\\', '/');
+    return (
+      DEFAULT_EXCLUDE.test(normalized) ||
+      tsconfigExcludes.some((ex) => normalized === ex || normalized.startsWith(`${ex}/`))
+    );
+  };
+  if (!files.length) return globSync(SOURCE_GLOB, { cwd: root, exclude: isExcluded });
+  return files.flatMap((file) => {
+    const full = path.resolve(root, file);
+    if (!statSync(full).isDirectory()) return [file];
+    return globSync(SOURCE_GLOB, {
+      cwd: full,
+      exclude: (f) => DEFAULT_EXCLUDE.test(f.replaceAll('\\', '/')),
+    }).map((f) => path.relative(root, path.join(full, f)));
+  });
+}
+
 async function check(files: string[]) {
-  const targets = files.length
-    ? files
-    : globSync('**/*.{ts,tsx,mts,cts}', { cwd: root, exclude: (f) => /node_modules|\bdist\b|\.d\.ts$/.test(f) });
+  const targets = resolveTargets(files);
   let problems = 0;
   for (const file of targets) {
     const uri = open(file);
-    const report: DocumentDiagnosticReport = await connection.sendRequest('textDocument/diagnostic', {
+    const report: DocumentDiagnosticReport | null = await connection.sendRequest('textDocument/diagnostic', {
       textDocument: { uri },
     });
-    const items = report.kind === 'full' ? report.items : [];
+    const items = report?.kind === 'full' ? report.items : [];
     problems += items.filter((d) => (d.severity ?? 1) <= 2).length;
     if (program.opts().json) process.stdout.write(`${JSON.stringify({ file, items })}\n`);
     else for (const d of items) process.stdout.write(`${formatDiagnostic(uri, d)}\n`);
@@ -107,7 +140,7 @@ function print(value: unknown, lines: () => string[]) {
 }
 
 async function initialize() {
-  await connection.sendRequest('initialize', {
+  const result: { capabilities?: Record<string, unknown> } = await connection.sendRequest('initialize', {
     processId: process.pid,
     rootUri: pathToFileURL(root).href,
     capabilities: {
@@ -120,6 +153,9 @@ async function initialize() {
       },
     },
   });
+  if (!result?.capabilities || !Object.keys(result.capabilities).length) {
+    throw new Error('TypeScript 7.1+ is required in the current project');
+  }
   connection.sendNotification('initialized', {});
 }
 
