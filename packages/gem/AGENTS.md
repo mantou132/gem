@@ -148,3 +148,7 @@ class DuoyunTestElement extends GemElement {
 ## Gem Best Practices
 
 - [Create standard and reliable custom elements](https://github.com/mantou132/gem/blob/main/packages/gem/docs/en/004-blog/001-create-standard-element.md)
+
+## Diagnostics
+
+In TypeScript 7 projects with `ts-gem-lsp` installed, run `npx ts-gem check [files...]` (or `--json`) from the terminal to check TypeScript, HTML/CSS templates, and custom element attributes/events/parts (exits with code 1 on errors or warnings).
