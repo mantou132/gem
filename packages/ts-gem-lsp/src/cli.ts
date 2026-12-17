@@ -99,15 +99,19 @@ function getTsconfigExcludes(): string[] {
 }
 
 function resolveTargets(files: string[]) {
-  const tsconfigExcludes = getTsconfigExcludes();
-  const isExcluded = (file: string) => {
-    const normalized = file.replaceAll('\\', '/');
-    return (
-      DEFAULT_EXCLUDE.test(normalized) ||
-      tsconfigExcludes.some((ex) => normalized === ex || normalized.startsWith(`${ex}/`))
-    );
-  };
-  if (!files.length) return globSync(SOURCE_GLOB, { cwd: root, exclude: isExcluded });
+  if (!files.length) {
+    const tsconfigExcludes = getTsconfigExcludes();
+    return globSync(SOURCE_GLOB, {
+      cwd: root,
+      exclude: (file) => {
+        const normalized = file.replaceAll('\\', '/');
+        return (
+          DEFAULT_EXCLUDE.test(normalized) ||
+          tsconfigExcludes.some((ex) => normalized === ex || normalized.startsWith(`${ex}/`))
+        );
+      },
+    });
+  }
   return files.flatMap((file) => {
     const full = path.resolve(root, file);
     if (!statSync(full).isDirectory()) return [file];

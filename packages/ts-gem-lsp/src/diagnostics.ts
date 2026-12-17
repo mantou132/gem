@@ -151,6 +151,8 @@ class DiagnosticContext {
 
   #lightTemplateElements = new Map<string, Promise<boolean>>();
   #builtInPropNames = new Map<Type, Promise<Map<string, string>>>();
+  #fallbackEventListeners = new Map<Type, Promise<Type>>();
+  #eventParamTypes = new Map<Type, Promise<Type | undefined>>();
 
   readonly strict: boolean;
   readonly ssr: boolean;
@@ -275,46 +277,65 @@ class DiagnosticContext {
     return typeParameter && (await this.checker.getDefaultFromTypeParameter(typeParameter));
   }
 
-  async #getFallbackEventListenerType(classType: Type) {
-    const addEventListener = await classType.getProperty('addEventListener');
-    const declarations = await Promise.all(
-      (addEventListener?.declarations ?? []).map((handle) => handle.resolve(this.project)),
-    );
-    const declaration = declarations.find(
-      (decl): decl is MethodSignatureDeclaration =>
-        !!decl && ts.ast.isMethodSignatureDeclaration(decl) && !decl.typeParameters,
-    );
-    const listener = declaration?.parameters[1];
-    return listener ? this.checker.getTypeAtLocation(listener) : (await this.primitive).any;
+  #getFallbackEventListenerType(classType: Type) {
+    let result = this.#fallbackEventListeners.get(classType);
+    if (!result) {
+      result = (async () => {
+        const addEventListener = await classType.getProperty('addEventListener');
+        const declarations = await Promise.all(
+          (addEventListener?.declarations ?? []).map((handle) => handle.resolve(this.project)),
+        );
+        const declaration = declarations.find(
+          (decl): decl is MethodSignatureDeclaration =>
+            !!decl && ts.ast.isMethodSignatureDeclaration(decl) && !decl.typeParameters,
+        );
+        const listener = declaration?.parameters[1];
+        return listener ? this.checker.getTypeAtLocation(listener) : (await this.primitive).any;
+      })();
+      this.#fallbackEventListeners.set(classType, result);
+    }
+    return result;
   }
 
-  async #getEventParamType(listenerType: Type): Promise<Type | undefined> {
-    const types = ts.api.isUnionType(listenerType) ? await listenerType.getTypes() : [listenerType];
-    for (const t of types) {
-      const [sig] = await t.getCallSignatures();
-      if (sig?.parameters.length) return this.checker.getParameterType(sig, 0);
+  #getEventParamType(listenerType: Type) {
+    let result = this.#eventParamTypes.get(listenerType);
+    if (!result) {
+      result = (async () => {
+        const types = ts.api.isUnionType(listenerType) ? await listenerType.getTypes() : [listenerType];
+        for (const t of types) {
+          const [sig] = await t.getCallSignatures();
+          if (sig?.parameters.length) return this.checker.getParameterType(sig, 0);
+        }
+      })();
+      this.#eventParamTypes.set(listenerType, result);
     }
+    return result;
   }
 
   /** 非 `@emitter` 事件允许更具体的事件子类型参数（如 `MouseEvent` / `InputEvent` / `CustomEvent<T>`） */
   async isCompatibleEventHandler(spanType: Type, listenerType: Type): Promise<boolean> {
     const eventType = await this.#getEventParamType(listenerType);
     if (!eventType) return false;
-    const primitive = await this.primitive;
-    const checkSingle = async (t: Type): Promise<boolean> => {
-      if (await isAssignableToAny(this.checker, t, [listenerType, primitive.undefined])) return true;
+    const isSubtypeCallable = async (t: Type): Promise<boolean> => {
       for (const sig of await t.getCallSignatures()) {
         const params = await sig.getParameters();
         if (!params.length) return true;
-        if (params.slice(1).some((p) => !(p.flags & ts.api.SymbolFlags.Optional))) continue;
+        const extra = sig.hasRestParameter ? params.slice(1, -1) : params.slice(1);
+        if (extra.some((p) => !(p.flags & ts.api.SymbolFlags.Optional))) continue;
         if (await this.checker.isTypeAssignableTo(await this.checker.getParameterType(sig, 0), eventType)) return true;
       }
       return false;
     };
-    if (ts.api.isUnionType(spanType)) {
-      return (await Promise.all((await spanType.getTypes()).map(checkSingle))).every(Boolean);
-    }
-    return checkSingle(spanType);
+    if (!ts.api.isUnionType(spanType)) return isSubtypeCallable(spanType);
+    const primitive = await this.primitive;
+    const results = await Promise.all(
+      (await spanType.getTypes()).map(
+        async (t) =>
+          (await isAssignableToAny(this.checker, t, [listenerType, primitive.undefined])) ||
+          (await isSubtypeCallable(t)),
+      ),
+    );
+    return results.every(Boolean);
   }
 
   async getPropTypes(
@@ -410,7 +431,6 @@ async function checkAttribute(
         `Please wrap the raw html template attribute value with "" to avoid parsing errors when the value is an empty string`,
       );
     }
-    if (hasValueSpan) return result;
   }
 
   if (attributeName === 'v-else-if' || attributeName === 'v-else') {
@@ -464,6 +484,8 @@ async function checkAttribute(
   }
 
   if (hasValueSpan) {
+    // `raw` 模板中带引号的插值按 JS 字符串拼接处理，不做单插值类型校验
+    if (template.tagName === 'raw') return result;
     const spanType = await ctx.getSpanType(template, end);
     if (!spanType) return result;
     switch (decorate) {
