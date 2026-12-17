@@ -74,3 +74,10 @@ Hot updated, but not guaranteed to be reliable:
 - DOM rendered by a changed template literal (`html`) is recreated, so input focus, child element state and similar state inside it are lost; unchanged templates reuse the existing DOM
 - When a base class updates, new fields are only added to instances of the tag being updated
 - Modules without element definitions (utilities, store modules) hand the update to the modules that import them; other modules outside that update chain keep the old version
+
+## AI / LLM
+
+- **Docs for LLMs**: [`llms.txt`](https://gemjs.org/llms.txt) and [`llms-full.txt`](https://gemjs.org/llms-full.txt) (every docs page also has a `.md` version).
+- **MCP Server**: use [`gem-context-server`](https://github.com/mantou132/gem/tree/main/packages/context-server) (`npx -y gem-context-server`) to let Zed, Cursor, Claude Code, and other MCP clients search Gem and Gemkit docs.
+- **Rules & Cheatsheet**: copy or reference [`packages/gem/AGENTS.md`](https://github.com/mantou132/gem/blob/main/packages/gem/AGENTS.md) in your project's `AGENTS.md` / `CLAUDE.md`.
+- **Static Check CLI**: with [`ts-gem-lsp`](https://github.com/mantou132/gem/tree/main/packages/ts-gem-lsp) installed, agents can run `npx ts-gem check [files...]` (or `--json`) to verify TypeScript, HTML/CSS templates, and custom element attributes, events, and parts.

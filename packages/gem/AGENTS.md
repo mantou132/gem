@@ -63,9 +63,9 @@ const style1 = css({
 // Class name: `Duoyun` is the full name of `dy`, followed by `Element`, like native HTML element class names
 class DuoyunTestElement extends GemElement {
   // Define a part; as a static field it can be referenced from outside. No initial value needed, the decorator provides one with the same name
-  static @part img: string;
+  @part static img: string;
   // Define a slot, same as `@part`
-  static @slot content: string;
+  @slot static content: string;
   // An attribute named `src`, an empty string when not set
   @attribute src: string;
   // An attribute named `count` parsed as a number, `0` when not set
@@ -122,7 +122,8 @@ class DuoyunTestElement extends GemElement {
     // Template syntax is lit-html plus Vue-like `v-if`, refs and spread attributes
     // Use `classMap` `styleMap` `partMap` `exportPartsMap` when needed
     return html`
-      <img ${this.#imgRef} ${imgProps} src=${this.#src} part=${DuoyunTestElement.part} />
+      <img ${this.#imgRef} ${imgProps} src=${this.#src} part=${DuoyunTestElement.img} />
+      <button ?disabled=${!this.show} .data=${this.data} @click=${addCount}>${store.globalCount}</button>
       <div class=${classMap({ div: true })} v-if=${this.show}>Show</div>
       <div v-else class=${style1.content} style=${styleMap({ fontSize: '10px' })}>None</div>
     `;
