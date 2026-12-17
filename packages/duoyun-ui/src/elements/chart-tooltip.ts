@@ -121,9 +121,9 @@ export class DuoyunChartTooltipElement extends GemElement {
     const { x, y } = store;
     const { width, height } = this.getBoundingClientRect();
     if (ChartTooltip.instance) {
-      const xx = x + width > innerWidth ? '-100%' : 0;
-      const yy = y + height > innerHeight ? '-100%' : 0;
-      ChartTooltip.instance.style.transform = `translate(${xx}, ${yy})`;
+      const xx = x + width > innerWidth ? CSS.percent(-100) : CSS.px(0);
+      const yy = y + height > innerHeight ? CSS.percent(-100) : CSS.px(0);
+      ChartTooltip.instance.attributeStyleMap.set('transform', new CSSTransformValue([new CSSTranslate(xx, yy)]));
     }
   };
 

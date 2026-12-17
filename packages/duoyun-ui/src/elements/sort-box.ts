@@ -45,7 +45,7 @@ export class DuoyunSortBoxElement extends GemElement {
       let itemTranslate = [0, 0];
       const removeEnd = addListener(e, 'end', ({ detail }: CustomEvent<PointerEvent>) => {
         itemTranslate = [0, 0];
-        item.style.translate = 'none';
+        item.attributeStyleMap.set('translate', new CSSKeywordValue('none'));
         const itemsRect = items.map((i) => i.getBoundingClientRect());
         const newIndex = itemsRect.findIndex(
           (i) => i.left <= detail.x && i.right > detail.x && i.top <= detail.y && i.bottom > detail.y,
@@ -56,7 +56,7 @@ export class DuoyunSortBoxElement extends GemElement {
       const removePan = addListener(e, 'pan', ({ detail }: CustomEvent<PanEventDetail>) => {
         itemTranslate[0] += detail.x;
         itemTranslate[1] += detail.y;
-        item.style.translate = itemTranslate.map((p) => `${p}px`).join(' ');
+        item.attributeStyleMap.set('translate', new CSSTranslate(CSS.px(itemTranslate[0]), CSS.px(itemTranslate[1])));
       });
       return [removeEnd, removePan];
     });

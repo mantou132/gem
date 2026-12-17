@@ -169,7 +169,7 @@ export class TapStackElement extends GemElement {
   };
 
   #applyHeight = (height: number) => {
-    this.style.height = `${height}px`;
+    this.attributeStyleMap.set('height', CSS.px(height));
   };
 
   #syncHeight = (offset: number) => {
@@ -343,12 +343,12 @@ export class TapStackElement extends GemElement {
   #watchSheetOffset = () => {
     const { sheetProgress } = this.#store;
     if (!sheetProgress) {
-      this.style.scale = '';
-      this.style.translate = '';
-      this.style.borderRadius = '';
+      this.attributeStyleMap.delete('scale');
+      this.attributeStyleMap.delete('translate');
+      this.attributeStyleMap.delete('border-radius');
       return;
     }
-    this.style.scale = `${1 - sheetProgress * 0.1}`;
+    this.attributeStyleMap.set('scale', CSS.number(1 - sheetProgress * 0.1));
     this.style.translate = `0 calc(${sheetProgress} * (10px + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))))`;
     this.style.borderRadius = `calc(var(--screen-corner-radius, 0px) * (1 - ${sheetProgress}) + ${theme.normalRound} * 3 * ${sheetProgress})`;
   };

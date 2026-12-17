@@ -145,9 +145,9 @@ export class TapSwipeoutElement extends GemElement {
       return EMPTY_SIDE;
     }
     elements.forEach((el, i) => {
-      el.style.width = '';
-      el.style.transform = '';
-      el.style.zIndex = String(side === 'start' ? i + 1 : elements.length - i);
+      el.attributeStyleMap.delete('width');
+      el.attributeStyleMap.delete('transform');
+      el.attributeStyleMap.set('z-index', CSS.number(side === 'start' ? i + 1 : elements.length - i));
     });
     const widths = elements.map((el) => el.getBoundingClientRect().width);
     const collapsedOffsets = new Array<number>(widths.length);
@@ -184,25 +184,27 @@ export class TapSwipeoutElement extends GemElement {
       const extra = (distance - totalWidth) / count;
       for (let i = 0; i < count; i++) {
         const el = elements[i];
-        if (el.style.transform) el.style.transform = '';
-        const width = `${widths[i] + extra}px`;
-        if (el.style.width !== width) el.style.width = width;
+        el.attributeStyleMap.delete('transform');
+        el.attributeStyleMap.set('width', CSS.px(widths[i] + extra));
       }
     } else {
       const progress = 1 - distance / totalWidth;
       for (let i = 0; i < count; i++) {
         const el = elements[i];
-        if (el.style.width) el.style.width = '';
+        el.attributeStyleMap.delete('width');
         const tx = progress * collapsedOffsets[i];
-        const transform = tx ? `translateX(${tx}px)` : '';
-        if (el.style.transform !== transform) el.style.transform = transform;
+        if (tx) {
+          el.attributeStyleMap.set('transform', new CSSTransformValue([new CSSTranslate(CSS.px(tx), CSS.px(0))]));
+        } else {
+          el.attributeStyleMap.delete('transform');
+        }
       }
     }
 
     const long = this.#longDrag?.side === side ? this.#longDrag : undefined;
     if (!long) return;
     if (long.danger) {
-      long.action.style.width = `${this.clientWidth}px`;
+      long.action.attributeStyleMap.set('width', CSS.px(this.clientWidth));
     } else {
       const extra = Math.max(0, distance - totalWidth) / count;
       long.action.style.setProperty(VAR_SWIPER_LONG_PADDING, `${long.padding + extra}px`);
@@ -212,7 +214,14 @@ export class TapSwipeoutElement extends GemElement {
   #updateLayout = (offset: number) => {
     const content = this.#contentRef.value;
     if (content) {
-      content.style.transform = offset ? `translateX(${offset}px)` : '';
+      if (offset) {
+        content.attributeStyleMap.set(
+          'transform',
+          new CSSTransformValue([new CSSTranslate(CSS.px(offset), CSS.px(0))]),
+        );
+      } else {
+        content.attributeStyleMap.delete('transform');
+      }
     }
     this.#updateSideLayout('start', this.#getCachedSideInfo('start'), Math.max(0, offset));
     this.#updateSideLayout('end', this.#getCachedSideInfo('end'), Math.max(0, -offset));
@@ -305,8 +314,8 @@ export class TapSwipeoutElement extends GemElement {
       const action = info.danger || info.elements.at(-1);
       if (!action) return this.#rubberBand(rawOffset, startWidth, endWidth);
       const danger = action === info.danger;
-      const property = side === 'start' ? 'paddingInlineStart' : 'paddingInlineEnd';
-      const padding = danger ? 0 : Number.parseFloat(getComputedStyle(action)[property]) || 0;
+      const property = side === 'start' ? 'padding-inline-start' : 'padding-inline-end';
+      const padding = danger ? 0 : (action.computedStyleMap().get(property) as CSSUnitValue)?.value || 0;
       const long = { side, action, danger, padding } as LongDragState;
       long.action.dataset.tapSwipeoutLong = danger ? 'danger' : side;
       this.#contentRef.value!.dataset.tapSwipeoutLong = 'content';

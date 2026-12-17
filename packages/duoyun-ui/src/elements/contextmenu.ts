@@ -209,7 +209,7 @@ export class DuoyunContextmenuElement extends GemElement {
       const causeEle = evt.currentTarget as HTMLDivElement;
       if (causeEle === menuStack.at(menuStackIndex + 1)?.causeEle) return;
       const { left, right, top, bottom, width } = causeEle.getBoundingClientRect();
-      const em = parseFloat(getComputedStyle(this).fontSize);
+      const em = (this.computedStyleMap().get('font-size') as CSSUnitValue).value;
       const expectX = right - 0.75 * em;
       const expectY = top - 0.4 * em;
       const predictSubMenuHeight = 240;

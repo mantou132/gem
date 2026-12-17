@@ -253,13 +253,14 @@ export class TapPageElement extends TapVisibleBaseElement {
     let main = 0;
     if (mainEl) {
       const mainRect = mainEl.getBoundingClientRect();
-      const paddingTop = parseFloat(getComputedStyle(mainEl).paddingTop);
-      const paddingBottom = parseFloat(getComputedStyle(mainEl).paddingBottom);
+      const mainStyle = mainEl.computedStyleMap();
+      const paddingTop = (mainStyle.get('padding-top') as CSSUnitValue)?.value || 0;
+      const paddingBottom = (mainStyle.get('padding-bottom') as CSSUnitValue)?.value || 0;
       const mainElements = [...this.children].filter((el) => !el.slot && el instanceof HTMLElement) as HTMLElement[];
       let maxBottom = 0;
       for (const el of mainElements) {
         const rect = el.getBoundingClientRect();
-        const marginBottom = parseFloat(getComputedStyle(el).marginBottom) || 0;
+        const marginBottom = (el.computedStyleMap().get('margin-bottom') as CSSUnitValue)?.value || 0;
         const bottom = rect.bottom + marginBottom;
         if (bottom > maxBottom) maxBottom = bottom;
       }
