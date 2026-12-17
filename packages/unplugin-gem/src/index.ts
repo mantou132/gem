@@ -26,7 +26,7 @@ import {
   VIRTUAL_RUNTIME_PUBLIC,
   wrapRollupInput,
 } from './hmr.js';
-import { ensureSwcPluginSupport, SWC_CACHE_ROOT } from './swc.js';
+import { assertSwcPluginSupport, SWC_CACHE_ROOT } from './swc.js';
 import type { UnpluginGemOptions } from './types.js';
 import { cleanId, matchesFilter, toArray } from './utils.js';
 
@@ -55,7 +55,7 @@ function getSsrTarget(ssr: boolean | undefined, isClient: boolean | undefined, i
  * same as the plugin, an existing file is kept
  */
 export async function generateAutoImportDts({ autoImport, autoImportDts }: UnpluginGemOptions) {
-  ensureSwcPluginSupport();
+  assertSwcPluginSupport();
   // 插件创建时就会生成 dts，转换空模块即可
   await transform('', {
     filename: 'auto-import.ts',
@@ -84,7 +84,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
     enforce: 'pre',
 
     buildStart() {
-      ensureSwcPluginSupport();
+      assertSwcPluginSupport();
     },
 
     transform: {
@@ -102,7 +102,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
         if (moduleExclude.some((pattern) => matchesFilter(filename, pattern))) return skip();
         if (isHmrRuntimeId(filename, helper) || decodeVirtualEntry(filename)) return skip();
 
-        ensureSwcPluginSupport();
+        assertSwcPluginSupport();
 
         try {
           const moduleHmrTarget = getHmrTransformTarget(hmrTarget, filename, hmrExclude, {
