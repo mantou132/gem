@@ -151,7 +151,8 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
           });
 
           return {
-            code: result.code,
+            // `unplugin` 的 esbuild 适配器用 `if (code)` 判断是否接管，空字符串（如服务端清空 `@client()` 模块）会回退到源码
+            code: result.code || 'export {};',
             map: result.map,
           };
         } catch (error) {
