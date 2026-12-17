@@ -19,4 +19,4 @@ pnpm run docs
 
 ## License
 
-MIT
+ISC
