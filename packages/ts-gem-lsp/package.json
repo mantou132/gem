@@ -20,7 +20,8 @@
   "scripts": {
     "build": "esbuild ./src/index.ts ./src/bin.ts ./src/cli.ts --outdir=./dist --platform=node --format=esm --bundle --splitting --minify --main-fields=module,main --banner:js=\"import { createRequire as __createRequire } from 'node:module'; const require = __createRequire(import.meta.url);\"",
     "start": "pnpm run build --watch --sourcemap --sources-content=false",
-    "prepublishOnly": "pnpm run build"
+    "prepublishOnly": "pnpm run build",
+    "test": "pnpm build && node --test test/*.test.mjs"
   },
   "devDependencies": {
     "@gemjs/config": "^2.1.4",
