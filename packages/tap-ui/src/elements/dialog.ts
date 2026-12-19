@@ -196,12 +196,14 @@ export class TapDialogElement extends GemElement {
         dialog.addEventListener('close', async () => {
           const ele = getBodyEle();
           await options.prepareClose?.(ele);
+          restoreInert();
           ignoredPromiseReasonSet.add(ele || document.body);
           rej(ele);
         });
         dialog.addEventListener('ok', async () => {
           const ele = getBodyEle();
           await options.prepareOk?.(ele);
+          restoreInert();
           res(ele);
         });
       },

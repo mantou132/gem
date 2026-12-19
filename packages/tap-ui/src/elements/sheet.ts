@@ -193,13 +193,20 @@ export class TapSheetElement extends GemElement {
     document.body.append(sheet);
     return DyPromise.new<void, { sheet: TapSheetElement }>(
       (res) => {
-        sheet.addEventListener('close', () => res());
+        sheet.addEventListener(
+          'close',
+          () => {
+            restoreInert();
+            res();
+          },
+          { once: true },
+        );
       },
       { sheet },
     ).finally(async () => {
+      restoreInert();
       sheet.closing = true;
       await sheet.#finishClose();
-      restoreInert();
       sheet.remove();
     });
   }

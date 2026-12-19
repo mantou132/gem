@@ -114,23 +114,51 @@ export function containsElement(ele: Node, other: Node) {
   return false;
 }
 
+const activeModals: HTMLElement[] = [];
+let savedInert: Map<HTMLElement, boolean> | null = null;
+
+function syncBodyInert() {
+  const top = activeModals.at(-1);
+  if (!top) {
+    for (const el of document.body.children) {
+      if (el instanceof HTMLElement) {
+        el.inert = savedInert?.get(el) ?? false;
+      }
+    }
+    savedInert = null;
+    return;
+  }
+  for (const el of document.body.children) {
+    if (el instanceof HTMLElement) {
+      el.inert = el !== top;
+    }
+  }
+  top.inert = false;
+}
+
 /**
  * In addition to the parameter element, set the `inert` attribute for all elements.
- * Callers must restore in LIFO order (wait for a closing modal to finish before opening the next one).
+ * Managed as a stack so overlapping or out-of-order modal closes always restore `inert` cleanly.
  */
 export function setBodyInert(modal: HTMLElement) {
-  const map = new Map<HTMLElement, boolean>();
-  [...document.body.children].forEach((e) => {
-    if (e instanceof HTMLElement) {
-      map.set(e, e.inert);
-      e.inert = true;
+  if (!savedInert) {
+    savedInert = new Map();
+    for (const el of document.body.children) {
+      if (el instanceof HTMLElement && el !== modal) {
+        savedInert.set(el, el.inert);
+      }
     }
-  });
-  modal.inert = false;
+  }
+  activeModals.push(modal);
+  syncBodyInert();
+
+  let restored = false;
   return () => {
-    map.forEach((inert, ele) => {
-      ele.inert = inert;
-    });
+    if (restored) return;
+    restored = true;
+    const index = activeModals.lastIndexOf(modal);
+    if (index !== -1) activeModals.splice(index, 1);
+    syncBodyInert();
     modal.inert = true;
   };
 }
