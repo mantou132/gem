@@ -21,7 +21,8 @@ class AppStarsElement extends GemElement {
 ```
 
 There is no client-side behavior after it is rendered. Use it for content that never changes in the
-browser and is expensive to send to every user.
+browser and is expensive to send to every user. Because the module is replaced with a minimal
+`GemServerElement` shell in the client build, it can't contain other exports or elements.
 
 `@server()` can also decorate a method or field. It runs during server rendering and its state is
 serialized with the element, so hydration can use the result and skip the first execution. The value
@@ -48,7 +49,8 @@ When `on` is `'interaction'`, the event that triggered the load is replayed on t
 (`pointerdown`, `click`, `focusin`, `keydown` or `input`). This keeps the first click from being lost.
 
 Use it for parts that are rarely used, such as a like button or a comment box, to keep the initial
-client bundle small.
+client bundle small. Because the module is replaced with a lazy-loading entry in the client build,
+it can't contain other exports or elements.
 
 ## `@client()`
 

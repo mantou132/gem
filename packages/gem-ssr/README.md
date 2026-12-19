@@ -238,11 +238,12 @@ They can only be used on the element class with `@customElement` (not on a base 
 use one of `@server()`, `@lazy()` and `@client()`, otherwise the build fails.
 
 Both need the `ssr` option of `unplugin-gem` (or `swc-plugin-gem`), the client build rewrites the element module:
-- Server element: the class is replaced with `GemServerElement` (only `@customElement` is kept),
-  declarations and imports that are no longer used are removed
+- Server element: the module is replaced with a `GemServerElement` subclass (only `@customElement` with a string
+  literal tag is kept), so the module can not have other exports or elements and server-only code or side-effect
+  imports never enter the client bundle
 - Lazy view: the module is replaced with `defineLazy(tag, () => import('./self?gem-lazy'), options)`, so the element
   is a separate chunk. Only use the element through its tag, the module can not have other exports or elements.
-  `options` is the argument of `@lazy()`, so it must be a literal, e.g. `{ on: 'visible' }`
+  The `@customElement` tag and `options` argument of `@lazy()` must be literals, e.g. `{ on: 'visible' }`
 
 `GemServerElement` is imported from the module `server` is imported from, `defineLazy` from the module `lazy` is
 imported from.
