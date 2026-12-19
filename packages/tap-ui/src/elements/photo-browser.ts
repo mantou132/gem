@@ -159,7 +159,6 @@ export class TapPhotoBrowserElement extends GemElement {
       },
       { browser },
     ).finally(async () => {
-      restoreInert();
       browser.closing = true;
       await browser.#closeAnimate();
       browser.remove();

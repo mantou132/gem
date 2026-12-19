@@ -204,7 +204,6 @@ export class TapSheetElement extends GemElement {
       },
       { sheet },
     ).finally(async () => {
-      restoreInert();
       sheet.closing = true;
       await sheet.#finishClose();
       sheet.remove();

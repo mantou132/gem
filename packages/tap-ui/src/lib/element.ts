@@ -119,21 +119,16 @@ let savedInert: Map<HTMLElement, boolean> | null = null;
 
 function syncBodyInert() {
   const top = activeModals.at(-1);
-  if (!top) {
-    for (const el of document.body.children) {
-      if (el instanceof HTMLElement) {
-        el.inert = savedInert?.get(el) ?? false;
-      }
-    }
-    savedInert = null;
-    return;
-  }
   for (const el of document.body.children) {
     if (el instanceof HTMLElement) {
-      el.inert = el !== top;
+      el.inert = top ? el !== top : (savedInert?.get(el) ?? false);
     }
   }
-  top.inert = false;
+  if (top) {
+    top.inert = false;
+  } else {
+    savedInert = null;
+  }
 }
 
 /**

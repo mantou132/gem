@@ -209,7 +209,6 @@ export class TapDialogElement extends GemElement {
       },
       { modal: dialog },
     ).finally(async () => {
-      restoreInert();
       await dialog.#closeAnimate();
       dialog.remove();
     });
