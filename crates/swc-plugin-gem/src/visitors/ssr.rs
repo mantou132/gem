@@ -8,23 +8,23 @@
 //! 改写 `@server()` `@lazy()` `@client()` 标记的元素类，
 //! `GemServerElement` 从导入 `server` 的模块导入，`defineLazy` 从导入 `lazy` 的模块导入
 //!
-//! - `@server()`：纯服务端元素，客户端构建时类替换成只保留 `@customElement` 的 `GemServerElement` 子类，
-//!   然后移除不再使用的顶层声明和导入，例如只在服务端使用的 `marked`
+//! - `@server()`：纯服务端元素，客户端构建时模块替换成只保留 `@customElement` 的 `GemServerElement` 子类，
+//!   模块中的服务端代码和副作用导入都不会进入客户端构建产物
 //! - `@lazy()`：延时视图，客户端构建时模块替换成 `defineLazy(tag, () => import('./self?gem-lazy'), options)`，
 //!   `options` 是 `@lazy()` 的参数，只能是字面量，例如 `{ on: 'visible' }`，
 //!   带 `?gem-lazy` 的模块（`LazyChunk`）是元素真正的代码，不改写延时视图
 //! - `@client()`：纯客户端元素，服务端构建时模块替换成空模块，模块中只在浏览器中运行的代码不会在服务端执行
 //!
 //! 这些装饰器只能用在有 `@customElement` 的类上（不能用在基类上），一个类只能用其中一个，
-//! `@lazy()` `@client()` 会替换整个模块，所以模块中不能有其他导出或元素
+//! `@server()` `@lazy()` `@client()` 都会替换整个模块，所以模块中不能有其他导出或元素
 
-use std::{collections::HashSet, path::Path};
+use std::path::Path;
 
 use serde::Deserialize;
 use swc_common::{errors::HANDLER, Span, Spanned, SyntaxContext, DUMMY_SP};
 use swc_core::{
     atoms::Atom,
-    ecma::visit::{noop_visit_mut_type, Visit, VisitMut, VisitWith},
+    ecma::visit::{noop_visit_mut_type, VisitMut},
     quote,
 };
 use swc_ecma_ast::{
@@ -159,11 +159,13 @@ fn named_import(local: &str, imported: &str, src: &str) -> ModuleItem {
         specifiers: vec![ImportSpecifier::Named(ImportNamedSpecifier {
             local: Ident::new(local.into(), DUMMY_SP, SyntaxContext::empty()),
             span: DUMMY_SP,
-            imported: Some(ModuleExportName::Ident(Ident::new(
-                imported.into(),
-                DUMMY_SP,
-                SyntaxContext::empty(),
-            ))),
+            imported: (local != imported).then(|| {
+                ModuleExportName::Ident(Ident::new(
+                    imported.into(),
+                    DUMMY_SP,
+                    SyntaxContext::empty(),
+                ))
+            }),
             is_type_only: false,
         })],
         src: Box::new(Str::from(src)),
@@ -221,79 +223,6 @@ fn find_import(items: &[ModuleItem], name: &str) -> Option<(Atom, String)> {
     })
 }
 
-#[derive(Default)]
-struct IdentCollector(HashSet<Atom>);
-
-impl Visit for IdentCollector {
-    fn visit_ident(&mut self, node: &Ident) {
-        self.0.insert(node.sym.clone());
-    }
-}
-
-fn collect_idents(item: &ModuleItem) -> HashSet<Atom> {
-    let mut collector = IdentCollector::default();
-    item.visit_with(&mut collector);
-    collector.0
-}
-
-/// 可以移除的顶层声明的名称，导出的声明不移除
-fn get_decl_names(item: &ModuleItem) -> Option<Vec<Atom>> {
-    match item.as_stmt()?.as_decl()? {
-        Decl::Var(var) => Some(
-            var.decls
-                .iter()
-                .map(|decl| decl.name.as_ident().map(|ident| ident.sym.clone()))
-                .collect::<Option<Vec<_>>>()?,
-        ),
-        Decl::Fn(func) => Some(vec![func.ident.sym.clone()]),
-        Decl::Class(class) => Some(vec![class.ident.sym.clone()]),
-        _ => None,
-    }
-}
-
-/// 移除没有被其他部分引用的顶层声明和导入，直到没有可以移除的
-fn remove_unused(items: &mut Vec<ModuleItem>) {
-    loop {
-        let idents: Vec<_> = items.iter().map(collect_idents).collect();
-        let is_used = |index: usize, name: &Atom| {
-            idents
-                .iter()
-                .enumerate()
-                .any(|(i, set)| i != index && set.contains(name))
-        };
-        let mut removed = false;
-        let mut index = 0;
-        items.retain_mut(|item| {
-            let current = index;
-            index += 1;
-            if let Some(import) = item
-                .as_mut_module_decl()
-                .and_then(|decl| decl.as_mut_import())
-            {
-                // 只有副作用的导入保留
-                if import.specifiers.is_empty() {
-                    return true;
-                }
-                let len = import.specifiers.len();
-                import
-                    .specifiers
-                    .retain(|specifier| is_used(current, &specifier.local().sym));
-                removed |= import.specifiers.len() != len;
-                return !import.specifiers.is_empty();
-            }
-            let Some(names) = get_decl_names(item) else {
-                return true;
-            };
-            let keep = names.iter().any(|name| is_used(current, name));
-            removed |= !keep;
-            keep
-        });
-        if !removed {
-            break;
-        }
-    }
-}
-
 impl TransformVisitor {
     fn add_key(&self, var: &mut VarDecl) {
         for decl in var.decls.iter_mut() {
@@ -327,7 +256,6 @@ impl TransformVisitor {
         }
         // 替换整个模块的元素：类型、位置、`@customElement` 和元素类装饰器
         let mut module_element = None;
-        let mut replaced = false;
         for (index, item) in items.iter_mut().enumerate() {
             let Some(class) = get_class(item) else {
                 continue;
@@ -369,96 +297,105 @@ impl TransformVisitor {
                 );
                 return false;
             };
-            if kind != "server" {
-                module_element = Some((kind, index, define.expr, decorator));
-                continue;
-            }
-            if self.target != SsrTarget::Client {
-                continue;
-            }
-            class.decorators = vec![define];
-            class.body = vec![];
-            class.implements = vec![];
-            class.super_type_params = None;
-            class.super_class = Some(Box::new(Expr::Ident(Ident::new(
-                SERVER_ELEMENT.into(),
-                DUMMY_SP,
-                SyntaxContext::empty(),
-            ))));
-            replaced = true;
+            module_element = Some((kind, index, define, decorator));
         }
 
-        if let Some((kind, element_index, define, decorator)) = module_element {
-            // 模块会被整个替换，其他导出和元素会丢失
-            if let Some(other) = items.iter().enumerate().find(|(index, item)| {
-                *index != element_index && (is_value_export(item) || is_element(item))
-            }) {
-                emit_error(
-                    other.1.span(),
-                    &format!(
-                        "a module with `@{kind}()` element can not have other exports or elements"
-                    ),
-                );
+        let Some((kind, element_index, define, decorator)) = module_element else {
+            return false;
+        };
+
+        // 模块会被整个替换，其他导出和元素会丢失
+        if let Some(other) = items.iter().enumerate().find(|(index, item)| {
+            *index != element_index && (is_value_export(item) || is_element(item))
+        }) {
+            emit_error(
+                other.1.span(),
+                &format!(
+                    "a module with `@{kind}()` element can not have other exports or elements"
+                ),
+            );
+            return false;
+        }
+
+        if kind == "client" {
+            if self.target != SsrTarget::Server {
                 return false;
             }
-            if kind == "client" {
-                if self.target != SsrTarget::Server {
-                    return false;
-                }
-                items.clear();
-                return true;
-            }
-            let Ok(options) = get_lazy_options(&decorator) else {
-                return false;
-            };
-            let Some(tag) = get_tag(&define) else {
-                emit_error(
-                    define.span(),
-                    "the tag of `@lazy()` element must be a string literal",
-                );
-                return false;
-            };
-            if self.target != SsrTarget::Client {
-                return false;
-            }
-            let Some(file_name) = Path::new(&self.filename)
-                .file_name()
-                .and_then(|name| name.to_str())
-            else {
-                return false;
-            };
-            let (_, (_, src)) = imports.iter().find(|(kind, _)| *kind == "lazy").unwrap();
-            let define = Ident::new(DEFINE_LAZY.into(), DUMMY_SP, SyntaxContext::empty());
-            let tag = Expr::Lit(Lit::Str(tag.into()));
-            let path = Expr::Lit(Lit::Str(format!("./{file_name}?gem-lazy").into()));
-            *items = vec![
-                named_import(DEFINE_LAZY, "defineLazy", src),
-                match options {
-                    Some(options) => quote!(
-                        "$define($tag, () => import($path), $options);" as ModuleItem,
-                        define: Ident = define,
-                        tag: Expr = tag,
-                        path: Expr = path,
-                        options: Expr = options,
-                    ),
-                    None => quote!(
-                        "$define($tag, () => import($path));" as ModuleItem,
-                        define: Ident = define,
-                        tag: Expr = tag,
-                        path: Expr = path,
-                    ),
-                },
-            ];
+            items.clear();
             return true;
         }
 
-        if replaced {
-            let (_, (_, src)) = imports.iter().find(|(kind, _)| *kind == "server").unwrap();
-            let src = src.clone();
-            remove_unused(items);
-            items.insert(0, named_import(SERVER_ELEMENT, "GemServerElement", &src));
+        let options = if kind == "lazy" {
+            let Ok(options) = get_lazy_options(&decorator) else {
+                return false;
+            };
+            options
+        } else {
+            None
+        };
+        let Some(tag) = get_tag(&define.expr) else {
+            emit_error(
+                define.expr.span(),
+                &format!("the tag of `@{kind}()` element must be a string literal"),
+            );
+            return false;
+        };
+        if self.target != SsrTarget::Client {
+            return false;
         }
-        false
+
+        if kind == "server" {
+            let (custom_local, custom_src) = find_import(items, "customElement")
+                .unwrap_or_else(|| ("customElement".into(), "@mantou/gem".into()));
+            let (_, (_, server_src)) = imports.iter().find(|(k, _)| *k == "server").unwrap();
+            let mut element_item = items.swap_remove(element_index);
+            if let Some(class) = get_class(&mut element_item) {
+                class.decorators = vec![define];
+                class.body = vec![];
+                class.implements = vec![];
+                class.super_type_params = None;
+                class.super_class = Some(Box::new(Expr::Ident(Ident::new(
+                    SERVER_ELEMENT.into(),
+                    DUMMY_SP,
+                    SyntaxContext::empty(),
+                ))));
+            }
+            *items = vec![
+                named_import(SERVER_ELEMENT, "GemServerElement", server_src),
+                named_import(&custom_local, "customElement", &custom_src),
+                element_item,
+            ];
+            return true;
+        }
+        let Some(file_name) = Path::new(&self.filename)
+            .file_name()
+            .and_then(|name| name.to_str())
+        else {
+            return false;
+        };
+        let (_, (_, src)) = imports.iter().find(|(kind, _)| *kind == "lazy").unwrap();
+        let define = Ident::new(DEFINE_LAZY.into(), DUMMY_SP, SyntaxContext::empty());
+        let tag = Expr::Lit(Lit::Str(tag.into()));
+        let path = Expr::Lit(Lit::Str(format!("./{file_name}?gem-lazy").into()));
+        *items = vec![
+            named_import(DEFINE_LAZY, "defineLazy", src),
+            match options {
+                Some(options) => quote!(
+                    "$define($tag, () => import($path), $options);" as ModuleItem,
+                    define: Ident = define,
+                    tag: Expr = tag,
+                    path: Expr = path,
+                    options: Expr = options,
+                ),
+                None => quote!(
+                    "$define($tag, () => import($path));" as ModuleItem,
+                    define: Ident = define,
+                    tag: Expr = tag,
+                    path: Expr = path,
+                ),
+            },
+        ];
+        true
     }
 }
 

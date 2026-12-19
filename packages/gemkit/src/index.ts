@@ -51,6 +51,7 @@ export type {
   RequestHandler,
   RequestMethod,
   SchemaIssue,
+  Serializable,
   ServerContext,
   ServerModule,
   StandardSchemaV1,

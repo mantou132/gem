@@ -87,6 +87,17 @@ export interface JSONResponse<T> extends Response {
   readonly [JSON_DATA]: T;
 }
 
+/** 可以安全通过 `JSON.stringify` 发送到客户端的值（支持带 `toJSON` 的对象，如 `Date`，拒绝函数、`bigint`、`symbol`、`Map`、`Set` 等） */
+export type Serializable =
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | { toJSON(...args: any): unknown }
+  | readonly Serializable[]
+  | { readonly [key: string]: Serializable };
+
 type NotJSON = undefined | symbol | ((...args: any) => any);
 
 /**

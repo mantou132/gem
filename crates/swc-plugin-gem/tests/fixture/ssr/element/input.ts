@@ -12,8 +12,6 @@ const style = css`
 
 const render = (text: string) => marked.parse(text);
 
-export const shared = 1;
-
 @customElement('app-markdown')
 @adoptedStyle(style)
 @server()

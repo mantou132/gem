@@ -4,7 +4,7 @@
 <% if (it.kind === 'endpoint') { -%>
 import type { RequestHandler, ServerContext as Context } from '@mantou/gemkit';
 <% } else { -%>
-import type { <%= it.server ? 'Jsonify, ' : '' %>ServerContext as Context } from '@mantou/gemkit';
+import type { ActionFailure, <%= it.server ? 'Jsonify, ' : '' %>Serializable, ServerContext as Context } from '@mantou/gemkit';
 import type { MergeActions } from '@mantou/gemkit/internal';
 <% } -%>
 
@@ -20,10 +20,11 @@ export type Handler = RequestHandler<Params>;
 <% } else { -%>
 
 /** 服务端模块的 `load`，`export const load = (({ params }) => ...) satisfies Load` */
-export type Load = (ctx: ServerContext) => unknown;
+export type Load = (ctx: ServerContext) => Serializable | Promise<Serializable>;
 
 /** 服务端模块的 `actions`，`export const actions = { ... } satisfies Actions`，每个 action 的结果类型不变 */
-export type Actions = Record<string, (ctx: ServerContext) => unknown>;
+type ActionReturn = Serializable | ActionFailure<Serializable>;
+export type Actions = Record<string, (ctx: ServerContext) => ActionReturn | Promise<ActionReturn>>;
 
 /**
  * 服务端 `load` 的结果转换成 JSON 后的类型，是<%= name %>的 `data`，

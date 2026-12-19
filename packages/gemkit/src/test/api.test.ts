@@ -11,7 +11,7 @@ import { type ActionFailure, fail, HttpError, RedirectError } from '../error';
 import { actionStore, formActions } from '../navigation';
 import type { Params } from '../page';
 import { endpoint, type json } from '../request';
-import type { Jsonify, MergeActions, StandardSchemaV1 } from '../types';
+import type { Jsonify, MergeActions, Serializable, StandardSchemaV1 } from '../types';
 
 test('createApi: 属性是路径，调用是参数，请求方法发送请求', async ({ assert, mock }) => {
   const calls: [string, RequestInit][] = [];
@@ -231,4 +231,27 @@ test('MergeActions: 从外到内合并 actions，内层同名的覆盖外层的'
   });
   // @ts-expect-error 没有 actions 的模块
   formActions<MergeActions<[Page]>>().logout;
+});
+
+test('Serializable: 允许 JSON 值和带 `toJSON` 的对象，拒绝不可序列化值', () => {
+  const ok: Serializable[] = [
+    'str',
+    1,
+    true,
+    null,
+    undefined,
+    new Date(),
+    { a: 1, nested: [new Date(), { ok: true }] },
+  ];
+  // @ts-expect-error `bigint` 不可序列化
+  const big: Serializable = 1n;
+  // @ts-expect-error 函数不可序列化
+  const fn: Serializable = () => {};
+  // @ts-expect-error `symbol` 不可序列化
+  const sym: Serializable = Symbol('x');
+  // @ts-expect-error `Map` 不可序列化
+  const map: Serializable = new Map([['a', 1]]);
+  // @ts-expect-error `Set` 不可序列化
+  const set: Serializable = new Set([1, 2]);
+  void [ok, big, fn, sym, map, set];
 });
