@@ -148,6 +148,8 @@ export interface SheetOptions {
   hasStack?: boolean;
   paddingless?: boolean;
   snap?: boolean | number[];
+  /** Keep body children interactive instead of setting `inert` while open */
+  disableInert?: boolean;
 }
 
 @customElement('tap-sheet')
@@ -189,12 +191,12 @@ export class TapSheetElement extends GemElement {
           `,
       open: true,
     });
-    const restoreInert = setBodyInert(sheet);
+    const restoreInert = options.disableInert ? undefined : setBodyInert(sheet);
     document.body.append(sheet);
     return DyPromise.new<void, { sheet: TapSheetElement }>(
       (res) => {
         sheet.addEventListener('close', () => {
-          restoreInert();
+          restoreInert?.();
           res();
         });
       },

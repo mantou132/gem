@@ -137,6 +137,8 @@ export interface DialogOptions {
   dangerDefaultOkBtn?: boolean;
   cancelText?: string;
   okText?: string;
+  /** Keep body children interactive instead of setting `inert` while open */
+  disableInert?: boolean;
 }
 
 export interface DialogOpenOptions<T> {
@@ -184,7 +186,7 @@ export class TapDialogElement extends GemElement {
   // Cannot be used for dynamic forms
   static open<T = Element>(options: DialogOptions & DialogOpenOptions<T>) {
     const dialog = new this({ ...options, open: true });
-    const restoreInert = setBodyInert(dialog);
+    const restoreInert = options.disableInert ? undefined : setBodyInert(dialog);
     document.body.append(dialog);
     // bubble close event close dialog
     return DyPromise.new<T, { modal: TapDialogElement }>(
@@ -194,12 +196,14 @@ export class TapDialogElement extends GemElement {
           return ele instanceof HTMLSlotElement ? ele.assignedElements()[0] : ele;
         };
         dialog.addEventListener('close', async () => {
+          restoreInert?.();
           const ele = getBodyEle();
           await options.prepareClose?.(ele);
           ignoredPromiseReasonSet.add(ele || document.body);
           rej(ele);
         });
         dialog.addEventListener('ok', async () => {
+          restoreInert?.();
           const ele = getBodyEle();
           await options.prepareOk?.(ele);
           res(ele);
@@ -207,7 +211,6 @@ export class TapDialogElement extends GemElement {
       },
       { modal: dialog },
     ).finally(async () => {
-      restoreInert();
       await dialog.#closeAnimate();
       dialog.remove();
     });

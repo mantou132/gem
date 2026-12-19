@@ -51,6 +51,8 @@ TapDialogElement.confirm({
 });
 ```
 
+如果需要关闭后在同一用户手势内立即聚焦输入框，可传入 `disableInert: true` 不锁定页面的 `inert`。
+
 ## API
 
 <gbp-api name="tap-dialog" src="/src/elements/dialog.ts"></gbp-api>

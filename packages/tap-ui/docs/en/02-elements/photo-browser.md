@@ -20,6 +20,8 @@ PhotoBrowser.open({
 });
 ```
 
+Pass `disableInert: true` if you need to focus an input synchronously in the same user gesture after closing.
+
 ## API
 
 <gbp-api name="tap-photo-browser" src="/src/elements/photo-browser.ts"></gbp-api>
