@@ -120,6 +120,8 @@ export interface PhotoBrowserOptions {
   index?: number;
   /** Scroll the page so that the origin of the current photo is visible */
   scrollToOrigin?: boolean;
+  /** Keep body children interactive instead of setting `inert` while open */
+  disableInert?: boolean;
 }
 
 @customElement('tap-photo-browser')
@@ -139,17 +141,17 @@ export class TapPhotoBrowserElement extends GemElement {
   @state closing: boolean;
 
   /** Opens the browser; settles when dismissed (tap / pull down / CloseWatcher). */
-  static open({ items, index = 0, scrollToOrigin = false }: PhotoBrowserOptions) {
+  static open({ items, index = 0, scrollToOrigin = false, disableInert = false }: PhotoBrowserOptions) {
     const browser = new this();
     browser.items = items;
     browser.index = index;
     browser.scrollToOrigin = scrollToOrigin;
-    const restoreInert = setBodyInert(browser);
+    const restoreInert = disableInert ? undefined : setBodyInert(browser);
     document.body.append(browser);
     return DyPromise.new<void, { browser: TapPhotoBrowserElement }>(
       (res) => {
         browser.addEventListener('close', () => {
-          restoreInert();
+          restoreInert?.();
           res();
         });
       },
