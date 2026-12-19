@@ -43,4 +43,29 @@ describe('modal inert', () => {
       app.remove();
     }
   });
+
+  it('keeps dialog interactive and body inert when prepareOk rejects', async () => {
+    const app = document.createElement('div');
+    document.body.append(app);
+    try {
+      let allowOk = false;
+      const result = Dialog.open({
+        body: 'dialog',
+        prepareOk: async () => {
+          if (!allowOk) throw new Error('invalid');
+        },
+      });
+      result.modal.ok(null);
+      await Promise.resolve();
+      expect(app.inert).to.equal(true);
+      expect(result.modal.inert).to.equal(false);
+
+      allowOk = true;
+      result.modal.ok(null);
+      await result;
+      expect(app.inert).to.equal(false);
+    } finally {
+      app.remove();
+    }
+  });
 });

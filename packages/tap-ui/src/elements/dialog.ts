@@ -196,14 +196,12 @@ export class TapDialogElement extends GemElement {
           return ele instanceof HTMLSlotElement ? ele.assignedElements()[0] : ele;
         };
         dialog.addEventListener('close', async () => {
-          restoreInert?.();
           const ele = getBodyEle();
           await options.prepareClose?.(ele);
           ignoredPromiseReasonSet.add(ele || document.body);
           rej(ele);
         });
         dialog.addEventListener('ok', async () => {
-          restoreInert?.();
           const ele = getBodyEle();
           await options.prepareOk?.(ele);
           res(ele);
@@ -211,6 +209,7 @@ export class TapDialogElement extends GemElement {
       },
       { modal: dialog },
     ).finally(async () => {
+      restoreInert?.();
       await dialog.#closeAnimate();
       dialog.remove();
     });
