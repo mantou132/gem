@@ -148,13 +148,15 @@ export class TapPhotoBrowserElement extends GemElement {
     document.body.append(browser);
     return DyPromise.new<void, { browser: TapPhotoBrowserElement }>(
       (res) => {
-        browser.addEventListener('close', () => res());
+        browser.addEventListener('close', () => {
+          restoreInert();
+          res();
+        });
       },
       { browser },
     ).finally(async () => {
       browser.closing = true;
       await browser.#closeAnimate();
-      restoreInert();
       browser.remove();
     });
   }
