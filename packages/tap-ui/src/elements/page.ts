@@ -19,7 +19,6 @@ import { createStore } from '@mantou/gem/lib/store';
 import { addListener, classMap, styleMap } from '@mantou/gem/lib/utils';
 
 import { icons } from '../lib/icons';
-import { clamp } from '../lib/number';
 import { theme } from '../lib/theme';
 import { TapVisibleBaseElement } from './base/visible';
 import type { EndEventDetail, PanEventDetail, SwipeEventDetail } from './gesture';
@@ -36,12 +35,12 @@ export const pageStore = createStore({
 });
 
 /**Pull distance that triggers refresh */
-const PULL_THRESHOLD = 72;
+const PULL_THRESHOLD = 60;
 /**Held height while refreshing */
 const PULL_HOLD = 44;
-const PULL_MAX = 96;
-/**Like native, a slight drag at the top doesn't start pulling */
-const PULL_ACTIVATE = 24;
+const PULL_MAX = 140;
+const PULL_SETTLE_DURATION = 400;
+const PULL_SETTLE_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 const style = css`
   :host(:where(:not([hidden]))) {
@@ -142,8 +141,8 @@ const style = css`
   /* Pull moves the slotted content itself, so the main layout stays untouched */
   /* Only while pulled, otherwise it would override the transitions of the content */
   .pulled ::slotted(*) {
-    translate: 0 var(--pull);
-    transition: translate 200ms ${theme.timingFunction};
+    translate: 0 var(--pull, 0px);
+    transition: translate ${PULL_SETTLE_DURATION}ms ${PULL_SETTLE_EASING};
   }
   /* The gap above the content, clips the indicator so it never shows through the header */
   .refresh {
@@ -152,7 +151,7 @@ const style = css`
     inset-inline: 0;
     height: var(--pull, 0px);
     overflow: hidden;
-    transition: height 200ms ${theme.timingFunction};
+    transition: height ${PULL_SETTLE_DURATION}ms ${PULL_SETTLE_EASING};
   }
   /* Centered once the gap fits */
   .refresh-icon {
@@ -163,7 +162,9 @@ const style = css`
     height: 1.25em;
     color: ${theme.describeColor};
     translate: -50% min(calc(var(--pull, 0px) - 1.25em), calc(var(--pull, 0px) / 2 - 0.625em));
-    transition: translate 200ms ${theme.timingFunction};
+    transition:
+      translate ${PULL_SETTLE_DURATION}ms ${PULL_SETTLE_EASING},
+      opacity 300ms ${PULL_SETTLE_EASING};
   }
   .dragging ::slotted(*),
   .dragging :is(.refresh, .refresh-icon) {
@@ -280,19 +281,14 @@ export class TapPageElement extends TapVisibleBaseElement {
   };
 
   #damp = (dy: number) => {
-    const max = Math.max(PULL_MAX, this.#pullThreshold * 1.33);
-    return clamp(0, (dy - PULL_ACTIVATE) * 0.45, max);
+    if (dy <= 0) return 0;
+    const max = Math.max(PULL_MAX, this.#pullThreshold * 2);
+    return (max * dy) / (dy + max / 0.85);
   };
 
   #doneRefresh = () => {
     if (!this.#state.refreshing) return;
     this.#state({ refreshing: false, pull: 0 });
-  };
-
-  #startRefresh = () => {
-    if (this.#state.refreshing) return;
-    this.#state({ refreshing: true, pull: PULL_HOLD });
-    this.refresh(this.#doneRefresh);
   };
 
   @effect((i) => [i.#state.refreshing])
@@ -322,18 +318,24 @@ export class TapPageElement extends TapVisibleBaseElement {
   };
 
   #onPullEnd = (evt: CustomEvent<{ distance: number }>) => {
+    const shouldRefresh = !this.#state.refreshing && this.#damp(evt.detail.distance) >= this.#pullThreshold;
+    if (shouldRefresh) {
+      this.#state({ pull: PULL_HOLD, dragging: false, refreshing: true });
+      this.refresh(this.#doneRefresh);
+      return;
+    }
     this.#state({ pull: 0, dragging: false });
-    if (this.#damp(evt.detail.distance) >= this.#pullThreshold) this.#startRefresh();
   };
 
   /** Stays pulled until the content settles back */
-  @effect((i) => [i.#state.pull])
+  @effect((i) => [i.#state.pull, i.#state.dragging])
   #settle = () => {
-    if (this.#state.pull) {
+    if (this.#state.pull || this.#state.dragging) {
       this.#state({ pulled: true });
       return;
     }
-    const timer = setTimeout(() => this.#state({ pulled: false }), 200);
+    if (!this.#state.pulled) return;
+    const timer = setTimeout(() => this.#state({ pulled: false }), PULL_SETTLE_DURATION + 20);
     return () => clearTimeout(timer);
   };
 
@@ -418,6 +420,9 @@ export class TapPageElement extends TapVisibleBaseElement {
   @template()
   #content = () => {
     const { pull, dragging, refreshing, rotate, headerHeight, footerHeight, animateInsets, pulled } = this.#state;
+    const progress = Math.min(1, pull / this.#pullThreshold);
+    const reveal = Math.max(0, (progress - 0.35) / 0.65);
+    const showRefreshIcon = refreshing || (dragging && pull > 0);
     return html`
       <div ${this.#headerRef} class="header" part=${TapPageElement.header}>
         <slot ${this.#headerSlotRef} name=${TapPageElement.header}></slot>
@@ -432,13 +437,12 @@ export class TapPageElement extends TapVisibleBaseElement {
         class=${classMap({ main: true, dragging, pulled, 'animate-insets': animateInsets })}
         part=${TapPageElement.main}
         style=${styleMap({
-          '--pull': pull ? `${pull}px` : undefined,
+          '--pull': `${pull}px`,
           '--header-height': `${headerHeight}px`,
           '--footer-height': `${footerHeight}px`,
         })}
         disable-scroll-mask
         .resizeBox=${'border-box'}
-        pull-activate=${PULL_ACTIVATE}
         ?disable-gesture=${!this.refreshable || refreshing || pageStore.shouldDim}
         @pull=${this.#onPull}
         @pull-end=${this.#onPullEnd}
@@ -451,7 +455,7 @@ export class TapPageElement extends TapVisibleBaseElement {
             part=${TapPageElement.refresh}
             style=${styleMap({
               transform: !refreshing && `rotate(${rotate}deg)`,
-              opacity: refreshing ? 1 : Math.min(1, pull / this.#pullThreshold),
+              opacity: refreshing ? 1 : showRefreshIcon ? reveal * reveal : 0,
             })}
             .element=${icons.refresh}
           ></tap-use>

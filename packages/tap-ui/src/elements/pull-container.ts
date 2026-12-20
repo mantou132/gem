@@ -1,12 +1,12 @@
-import { type GestureSample, getSwipe, lockAxis, type SwipeEventDetail } from '@mantou/gem/elements/base/gesture';
+import { AXIS_LOCK_BIAS, type GestureSample, getSwipe, type SwipeEventDetail } from '@mantou/gem/elements/base/gesture';
 import type { Emitter } from '@mantou/gem/lib/decorators';
-import { adoptedStyle, boolattribute, customElement, emitter, mounted, numattribute } from '@mantou/gem/lib/decorators';
+import { adoptedStyle, boolattribute, customElement, emitter, mounted } from '@mantou/gem/lib/decorators';
 import { css } from '@mantou/gem/lib/element';
 import { addListener } from '@mantou/gem/lib/utils';
 
 import { TapScrollBaseElement } from './base/scroll';
 
-const PULL_ACTIVATE = 10;
+const AXIS_LOCK_SLOP = 4;
 const SCROLL_DEVIATION = 0.5;
 
 const style = css`
@@ -34,7 +34,6 @@ export class TapPullContainerElement extends TapScrollBaseElement {
   @boolattribute disableScroll: boolean;
   /** Include a swipe in `pull-end` / `push-end`; disabled by default. */
   @boolattribute detectSwipe: boolean;
-  @numattribute pullActivate: number;
 
   @emitter pull: Emitter<PullEventDetail>;
   @emitter pullEnd: Emitter<PullEndEventDetail>;
@@ -52,10 +51,6 @@ export class TapPullContainerElement extends TapScrollBaseElement {
   #scrollContainers: HTMLElement[] = [];
   #swipeStart?: GestureSample;
   #swipeMoves: GestureSample[] = [];
-
-  get #pullActivate() {
-    return this.pullActivate || PULL_ACTIVATE;
-  }
 
   #reset = () => {
     if (this.#pointerId !== undefined && this.hasPointerCapture(this.#pointerId)) {
@@ -150,7 +145,6 @@ export class TapPullContainerElement extends TapScrollBaseElement {
     const dy = evt.clientY - this.#startY;
     const dx = evt.clientX - this.#startX;
     const pulling = dy > 0;
-    const distance = Math.abs(dy);
 
     if (dy !== 0 && (pulling ? this.#hasScrolled() : this.#canScrollDown())) {
       this.#startY = evt.clientY;
@@ -160,20 +154,19 @@ export class TapPullContainerElement extends TapScrollBaseElement {
     }
 
     if (!this.#axisLocked) {
-      const axis = lockAxis(dx, dy);
-      if (!axis) return;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_SLOP) return;
       // A horizontal drag belongs to nested gestures (e.g. swipeout) for the rest of this touch
-      if (axis === 'x') {
+      if (Math.abs(dx) > Math.abs(dy) * AXIS_LOCK_BIAS) {
         this.#reset();
         return;
       }
       this.#axisLocked = true;
     }
 
-    if (distance < this.#pullActivate) return;
-
     this.#pulling = pulling;
     this.#pushing = !pulling;
+    this.#startY += Math.sign(dy) * AXIS_LOCK_SLOP;
+    this.#startX = evt.clientX;
     this.#swipeMoves.length = 0;
     this.#swipeMoves.push(evt);
     try {
@@ -182,6 +175,7 @@ export class TapPullContainerElement extends TapScrollBaseElement {
       // ignore
     }
     if (evt.cancelable) evt.preventDefault();
+    const distance = Math.max(0, pulling ? evt.clientY - this.#startY : this.#startY - evt.clientY);
     this.#distance = distance;
     if (pulling) {
       this.pull({ distance });
@@ -191,24 +185,24 @@ export class TapPullContainerElement extends TapScrollBaseElement {
   };
 
   #onTouchMove = (evt: TouchEvent) => {
-    if (!this.#tracking || evt.touches.length !== 1 || this.disableScroll) return;
+    if (!this.#tracking || evt.touches.length !== 1) return;
+    if (this.#pulling || this.#pushing) {
+      if (evt.cancelable) evt.preventDefault();
+      return;
+    }
     const touch = evt.touches[0];
     const dy = touch.clientY - this.#startY;
     const dx = touch.clientX - this.#startX;
-    if (this.#pulling || (!this.#hasScrolled() && dy > 0 && Math.abs(dx) <= dy)) {
+    if (this.disableScroll) {
+      if (Math.abs(dx) <= Math.abs(dy) && evt.cancelable) evt.preventDefault();
+      return;
+    }
+    if (!this.#hasScrolled() && dy > 0 && Math.abs(dx) <= dy) {
       if (evt.cancelable) evt.preventDefault();
     }
-    if (this.#pushing || (!this.#canScrollDown() && dy < 0 && Math.abs(dx) <= -dy)) {
+    if (!this.#canScrollDown() && dy < 0 && Math.abs(dx) <= -dy) {
       if (evt.cancelable) evt.preventDefault();
     }
-  };
-
-  #onTouch = (evt: TouchEvent) => {
-    if (!this.disableScroll || evt.touches.length !== 1) return;
-    const touch = evt.touches[0];
-    const dy = touch.clientY - this.#startY;
-    const dx = touch.clientX - this.#startX;
-    if (Math.abs(dx) <= Math.abs(dy) && evt.cancelable) evt.preventDefault();
   };
 
   #onPointerUp = (evt: PointerEvent) => {
@@ -231,7 +225,6 @@ export class TapPullContainerElement extends TapScrollBaseElement {
       addListener(this, 'pointerdown', this.#onPointerDown, { capture: true }),
       addListener(this, 'pointermove', this.#onPointerMove, { passive: false, capture: true }),
       addListener(this, 'touchmove', this.#onTouchMove, { passive: false, capture: true }),
-      addListener(this, 'touchmove', this.#onTouch, { capture: true }),
       addListener(this, 'pointerup', this.#onPointerUp, { capture: true }),
       addListener(this, 'pointercancel', this.#onPointerUp, { capture: true }),
     ];

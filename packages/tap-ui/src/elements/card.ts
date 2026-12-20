@@ -369,7 +369,6 @@ export class TapCardElement extends GemElement {
             ${this.#cardRef}
             part=${TapCardElement.card}
             class="card"
-            pull-activate=${0.1}
             disable-scroll-mask
             ?disable-gesture=${!this.expand}
             @pull=${this.#onBodyPull}
