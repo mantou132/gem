@@ -44,7 +44,7 @@ async function setupGesture(touchAction = '') {
 }
 
 describe('GemGestureElement end', () => {
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     it(`includes the original ${type} event and resets pressed for the next gesture`, async () => {
       const { el, dispatch } = await setupGesture();
       const ends: EndEventDetail[] = [];
@@ -282,7 +282,7 @@ describe('GemGestureElement swipe', () => {
     expect(swipes).to.deep.equal([{ direction: 'right', speed: 1 }]);
   });
 
-  for (const type of ['pointercancel', 'pointerleave']) {
+  for (const type of ['pointercancel', 'lostpointercapture']) {
     it(`does not swipe on ${type} or duplicate end events`, async () => {
       const { swipes, events, dispatch } = await setupGesture();
       dispatch('pointerdown', [0, 0]);
@@ -312,6 +312,43 @@ describe('GemGestureElement swipe', () => {
     dispatch('pointerup', [50, 50]);
     await Promise.resolve();
     expect(swipes).to.deep.equal([]);
+  });
+
+  it('ignores pointerleave while pointer capture is active', async () => {
+    const { el, swipes, events, dispatch } = await setupGesture();
+    const pans: number[] = [];
+    el.addEventListener('pan', (evt: CustomEvent<PanEventDetail>) => pans.push(evt.detail.x));
+    dispatch('pointerdown', [0, 0]);
+    dispatch('pointermove', [20, 30]);
+    dispatch('pointerleave', [30, 30]);
+    expect(el.grabbing).to.equal(true);
+    expect(events).to.deep.equal([]);
+    dispatch('pointermove', [40, 60]);
+    dispatch('pointerup', [50, 80]);
+    await Promise.resolve();
+    expect(pans).to.deep.equal([30, 30]);
+    expect(swipes).to.have.lengthOf(1);
+    expect(events).to.deep.equal(['swipe', 'end']);
+  });
+
+  it('ends and cleans up cleanly on lostpointercapture without leaking pointer state', async () => {
+    const { el, swipes, events, dispatch } = await setupGesture();
+    dispatch('pointerdown', [0, 0]);
+    dispatch('pointermove', [20, 30]);
+    el.releasePointerCapture(1);
+    dispatch('lostpointercapture', [30, 30]);
+    await Promise.resolve();
+    expect(el.grabbing).to.equal(false);
+    expect(swipes).to.deep.equal([]);
+    expect(events).to.deep.equal(['end']);
+
+    // Next gesture should not be stuck in multitouch state
+    dispatch('pointerdown', [100, 0], 2);
+    dispatch('pointermove', [140, 50], 2);
+    dispatch('pointerup', [150, 50], 2);
+    await Promise.resolve();
+    expect(swipes).to.deep.equal([{ direction: 'right', speed: 1 }]);
+    expect(events).to.deep.equal(['end', 'swipe', 'end']);
   });
 
   it('suppresses both fingers of a multitouch gesture and resets for the next gesture', async () => {

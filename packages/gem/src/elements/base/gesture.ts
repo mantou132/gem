@@ -363,6 +363,10 @@ export class GemGestureElement extends GemElement {
 
   #preventDefault = (evt: Event) => evt.preventDefault();
 
+  #onLeave = (evt: PointerEvent) => {
+    if (!this.hasPointerCapture(evt.pointerId)) this.#onEnd(evt);
+  };
+
   #onTouchMove = (evt: TouchEvent) => {
     if (this.#gestureTriggered) evt.preventDefault();
   };
@@ -372,9 +376,10 @@ export class GemGestureElement extends GemElement {
     this.addEventListener('pointerdown', this.#onStart);
     this.addEventListener('pointermove', this.#onMoveSet);
     this.addEventListener('pointerup', this.#onEnd);
-    this.addEventListener('pointerleave', this.#onEnd); // 有时候 up 没有触发？
+    this.addEventListener('pointerleave', this.#onLeave);
     // 为什么空白区域会自动触发 `pointercancel`?
     this.addEventListener('pointercancel', this.#onEnd);
+    this.addEventListener('lostpointercapture', this.#onEnd);
 
     this.addEventListener('dragstart', this.#preventDefault);
     this.addEventListener('touchmove', this.#onTouchMove, { passive: false });
