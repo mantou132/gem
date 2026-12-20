@@ -235,7 +235,11 @@ export class GemGestureElement extends GemElement {
     this.#multiTouch = this.#startEventMap.size > 0;
     this.grabbing = true;
     evt.stopPropagation();
-    this.setPointerCapture(evt.pointerId);
+    try {
+      this.setPointerCapture(evt.pointerId);
+    } catch {
+      // ignore
+    }
     this.movesMap.set(evt.pointerId, []);
     this.#startEventMap.set(evt.pointerId, evt);
     if (evt.isPrimary) {
@@ -348,6 +352,14 @@ export class GemGestureElement extends GemElement {
     // end 处理器需要先拿到本次甩动速度，才能决定回弹或继续滑动。
     if (swipe) this.swipe(swipe);
 
+    if (this.hasPointerCapture(pointerId)) {
+      try {
+        this.releasePointerCapture(pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
     this.#startEventMap.delete(pointerId);
     const ended = this.#startEventMap.size === 0;
     if (ended) {
@@ -363,6 +375,10 @@ export class GemGestureElement extends GemElement {
 
   #preventDefault = (evt: Event) => evt.preventDefault();
 
+  #onLeave = (evt: PointerEvent) => {
+    if (!this.hasPointerCapture(evt.pointerId)) this.#onEnd(evt);
+  };
+
   #onTouchMove = (evt: TouchEvent) => {
     if (this.#gestureTriggered) evt.preventDefault();
   };
@@ -372,9 +388,10 @@ export class GemGestureElement extends GemElement {
     this.addEventListener('pointerdown', this.#onStart);
     this.addEventListener('pointermove', this.#onMoveSet);
     this.addEventListener('pointerup', this.#onEnd);
-    this.addEventListener('pointerleave', this.#onEnd); // 有时候 up 没有触发？
+    this.addEventListener('pointerleave', this.#onLeave);
     // 为什么空白区域会自动触发 `pointercancel`?
     this.addEventListener('pointercancel', this.#onEnd);
+    this.addEventListener('lostpointercapture', this.#onEnd);
 
     this.addEventListener('dragstart', this.#preventDefault);
     this.addEventListener('touchmove', this.#onTouchMove, { passive: false });
