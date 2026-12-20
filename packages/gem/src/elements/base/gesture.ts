@@ -235,11 +235,7 @@ export class GemGestureElement extends GemElement {
     this.#multiTouch = this.#startEventMap.size > 0;
     this.grabbing = true;
     evt.stopPropagation();
-    try {
-      this.setPointerCapture(evt.pointerId);
-    } catch {
-      // ignore
-    }
+    this.setPointerCapture(evt.pointerId);
     this.movesMap.set(evt.pointerId, []);
     this.#startEventMap.set(evt.pointerId, evt);
     if (evt.isPrimary) {
@@ -351,14 +347,6 @@ export class GemGestureElement extends GemElement {
       this.#getSwipe(evt);
     // end 处理器需要先拿到本次甩动速度，才能决定回弹或继续滑动。
     if (swipe) this.swipe(swipe);
-
-    if (this.hasPointerCapture(pointerId)) {
-      try {
-        this.releasePointerCapture(pointerId);
-      } catch {
-        // ignore
-      }
-    }
 
     this.#startEventMap.delete(pointerId);
     const ended = this.#startEventMap.size === 0;

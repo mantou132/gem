@@ -140,7 +140,7 @@ export class TapStackElement extends GemElement {
   /**Swipe distance on the root page, which stays in place */
   #rootPan = 0;
   #animFrame = 0;
-  #animResolve?: () => void;
+  #animResolve?: (completed: boolean) => void;
   #pageHeights = new WeakMap<StackPushOptions, number>();
 
   /**Only the root page is left */
@@ -200,7 +200,7 @@ export class TapStackElement extends GemElement {
     }
     const resolve = this.#animResolve;
     this.#animResolve = undefined;
-    resolve?.();
+    resolve?.(false);
   };
 
   #animateOffset = (from: number, to: number, { duration = STACK_DURATION } = {}) => {
@@ -208,7 +208,7 @@ export class TapStackElement extends GemElement {
     this.#store({ offset: from });
     this.#syncHeight(from);
     const start = performance.now();
-    return new Promise<void>((resolve) => {
+    return new Promise<boolean>((resolve) => {
       this.#animResolve = resolve;
       const tick = (now: number) => {
         const t = Math.min(1, (now - start) / duration);
@@ -220,7 +220,7 @@ export class TapStackElement extends GemElement {
         } else {
           this.#animFrame = 0;
           this.#animResolve = undefined;
-          resolve();
+          resolve(true);
         }
       };
       this.#animFrame = requestAnimationFrame(tick);
@@ -234,7 +234,7 @@ export class TapStackElement extends GemElement {
     if (!el) return;
     this.#busy = true;
     const from = this.#store.offset || el.offsetWidth;
-    await this.#animateOffset(from, 0);
+    if (!(await this.#animateOffset(from, 0))) return;
     this.#busy = false;
   };
 
@@ -284,7 +284,7 @@ export class TapStackElement extends GemElement {
       if (keep < pages.length - 1) {
         this.#store({ pages: [...pages.slice(0, keep), top] });
       }
-      await this.#animateOffset(0, el.offsetWidth);
+      if (!(await this.#animateOffset(0, el.offsetWidth))) return;
     }
     this.#store({ pages: this.#store.pages.slice(0, keep), offset: 0 });
     if (!el) requestAnimationFrame(() => this.#syncHeight(0));
@@ -326,9 +326,13 @@ export class TapStackElement extends GemElement {
     }
     if (offset > width * 0.33 || speed) {
       this.#busy = true;
-      await this.#animateOffset(offset, width, {
-        duration: this.#duration(width - offset, width, speed),
-      });
+      if (
+        !(await this.#animateOffset(offset, width, {
+          duration: this.#duration(width - offset, width, speed),
+        }))
+      ) {
+        return;
+      }
       this.#store({ pages: this.#store.pages.slice(0, -1), offset: 0 });
       this.#busy = false;
       if (!this.disableHistory && page.history !== false && history.store.$hasCloseHandle) history.back();
