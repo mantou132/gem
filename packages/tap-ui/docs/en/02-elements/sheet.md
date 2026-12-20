@@ -30,6 +30,8 @@ html`
 `;
 ```
 
+By default the rest of the page is set to `inert` while open. If you need to `focus()` an input in the same user gesture right after closing (iOS requires synchronous focus), pass `disableInert: true` to leave page `inert` untouched.
+
 ## API
 
 <gbp-api name="tap-sheet" src="/src/elements/sheet.ts"></gbp-api>

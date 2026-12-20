@@ -178,7 +178,7 @@ export interface ActionSheetGroup<T = unknown> {
   mode?: ActionSheetMode;
 }
 
-export interface ActionSheetOptions<T = unknown> extends Pick<SheetOptions, 'maskClosable'> {
+export interface ActionSheetOptions<T = unknown> extends Pick<SheetOptions, 'maskClosable' | 'disableInert'> {
   title?: string | TemplateResult;
   description?: string | TemplateResult;
   actions?: ActionSheetAction<T>[];
@@ -222,6 +222,7 @@ export class TapActionSheetElement<T = unknown> extends GemElement {
     const sheetPromise = Sheet.open({
       body: html`${actionSheet}`,
       disableGesture: true,
+      disableInert: options.disableInert,
       maskClosable: options.maskClosable !== false,
     });
 

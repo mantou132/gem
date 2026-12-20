@@ -30,6 +30,8 @@ html`
 `;
 ```
 
+打开后默认会把页面其他元素设为 `inert`。如果关闭后需要在同一用户手势内立即 `focus()` 输入框（iOS 要求同步聚焦），可以传入 `disableInert: true` 不锁定页面 `inert`。
+
 ## API
 
 <gbp-api name="tap-sheet" src="/src/elements/sheet.ts"></gbp-api>
