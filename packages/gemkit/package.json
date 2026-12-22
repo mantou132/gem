@@ -30,6 +30,7 @@
     }
   },
   "files": [
+    "/AGENTS.md",
     "/bin/",
     "/dist/",
     "/src/",
@@ -54,6 +55,7 @@
     "unplugin-gem": "^0.3.2"
   },
   "peerDependencies": {
+    "@mantou/gem": "^2.3.4",
     "@rsbuild/core": "^2.0.0"
   },
   "devDependencies": {
