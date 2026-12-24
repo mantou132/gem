@@ -42,11 +42,6 @@ export { vercel } from '../adapters/vercel';
 export type { AdapterContext, GemkitAdapter } from './adapter';
 export type { GemkitConfig } from './codegen';
 
-export interface SitemapOptions {
-  /** 排除不需要写入 `sitemap.xml` 的路径 */
-  exclude?: (pathname: string) => boolean;
-}
-
 export interface GemkitOptions extends GemkitConfig {
   /**
    * 构建后预渲染所有静态路由和 `paths` 指定的动态路由
@@ -57,7 +52,7 @@ export interface GemkitOptions extends GemkitConfig {
    * 配置了 `site` 且存在预渲染页面时自动生成 `sitemap.xml`，项目自定义了 `sitemap.xml.server.ts` 时不覆盖
    * @default true
    */
-  sitemap?: boolean | SitemapOptions;
+  sitemap?: boolean;
   /**
    * 部署平台，构建时输出平台需要的文件，默认根据平台的环境变量或者 Wrangler 配置识别，
    * 没有识别出来或者为 `false` 时使用 Node.js（`gemkit start` 或者静态托管）
@@ -192,7 +187,7 @@ async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: b
   }
 }
 
-const NOINDEX_META = /<meta\s+[^>]*name="robots"[^>]*content="[^"]*\bnoindex\b/i;
+const NOINDEX_META = /<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)/i;
 
 /** 预渲染所有静态路由和 `paths` 指定的动态路由，返回状态为 200、非跳转且允许索引的路径 */
 async function prerenderPages(distDir: string) {
@@ -387,12 +382,8 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
           const { indexedPaths, hasSitemapEndpoint } = await prerenderPages(distDir);
           logger.info(`gemkit: prerendered pages to ${path.relative(rootPath, webDir)}`);
           const sitemapFile = path.join(webDir, 'sitemap.xml');
-          if (config.site && sitemapOption !== false && !hasSitemapEndpoint && !fs.existsSync(sitemapFile)) {
-            const exclude = typeof sitemapOption === 'object' ? sitemapOption.exclude : undefined;
-            const urls = indexedPaths
-              .filter((pathname) => !exclude?.(pathname))
-              .sort()
-              .map((pathname) => new URL(pathname, config.site).href);
+          if (config.site && sitemapOption && !hasSitemapEndpoint && !fs.existsSync(sitemapFile)) {
+            const urls = indexedPaths.sort().map((pathname) => new URL(pathname, config.site).href);
             if (urls.length) {
               fs.writeFileSync(sitemapFile, formatSitemap(urls));
               logger.info(`gemkit: wrote sitemap.xml (${urls.length} URLs)`);

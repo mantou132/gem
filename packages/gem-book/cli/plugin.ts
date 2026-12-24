@@ -411,7 +411,6 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
     pluginGemkit({
       srcDir: SRC_DIR,
       site: options.site,
-      sitemap: { exclude: (pathname) => /(?:^|\/)(?:llms|search-index)$/.test(pathname) },
       title,
       titleTemplate: `%s - ${title}`,
       defaultLanguage: fallbackLanguage,
