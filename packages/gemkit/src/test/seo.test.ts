@@ -107,7 +107,7 @@ test('server SEO: 配置 site 时在 200 页面输出 canonical 和多语言 hre
   assert.doesNotMatch(notFoundHtml, /rel="canonical"/);
 });
 
-test('server SEO: 未配置 site 时不输出 canonical；prerenderPage 返回 redirect 标志', async () => {
+test('server SEO: 未配置 site 时不输出 canonical；跳转页状态码不是 200', async () => {
   const renderer = createRenderer({
     app: html`<gemkit-outlet></gemkit-outlet>`,
     languages: ['en', 'zh'],
@@ -119,10 +119,10 @@ test('server SEO: 未配置 site 时不输出 canonical；prerenderPage 返回 r
   assert.doesNotMatch(await res.text(), /rel="canonical"/);
 
   const redirectResult = await prerenderPage(renderer, TEMPLATE, '/compare');
-  assert.equal(redirectResult?.redirect, true);
+  assert.equal(redirectResult?.status, 302);
 
   const pageResult = await prerenderPage(renderer, TEMPLATE, '/en/compare');
-  assert.equal(pageResult?.redirect, false);
+  assert.equal(pageResult?.status, 200);
 });
 
 test('htmlTemplate: 将静态 HTML 字符串作为模版渲染，服务端不写入全局缓存', () => {

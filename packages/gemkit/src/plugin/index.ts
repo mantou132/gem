@@ -210,7 +210,7 @@ async function prerenderPages(distDir: string) {
         const isr = (await renderer.getRevalidate(pathname)) !== undefined;
         await writeFiles(isr ? cacheDir : webDir, result.files);
         const pageHtml = result.files.get(path.posix.join(pathname, 'index.html')) || '';
-        if (result.status === 200 && !result.redirect && !NOINDEX_META.test(pageHtml)) {
+        if (result.status === 200 && !NOINDEX_META.test(pageHtml)) {
           indexedPaths.push(pathname);
         }
       }

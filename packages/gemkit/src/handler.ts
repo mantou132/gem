@@ -125,7 +125,7 @@ export async function prerenderPage(renderer: Renderer, template: string, pathna
       getDataPath(pathname),
       JSON.stringify({ redirect: location, version: renderer.version } satisfies DataFile),
     );
-    return { status: response.status, redirect: true, files };
+    return { status: response.status, files };
   }
   files.set(path.posix.join(pathname, 'index.html'), await response.text());
   // 客户端导航时使用的纯服务端元素，导航时总会请求，没有元素时也输出
@@ -136,7 +136,7 @@ export async function prerenderPage(renderer: Renderer, template: string, pathna
     const dataPath = getDataPath(pathname);
     files.set(dataPath, await (await renderer.loadData(dataPath, platform)).text());
   }
-  return { status: response.status, redirect: false, files };
+  return { status: response.status, files };
 }
 
 /**
