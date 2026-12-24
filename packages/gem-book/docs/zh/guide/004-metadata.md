@@ -10,6 +10,7 @@ GemBook 允许在 Markdown 文件的开头添加 `yaml` 格式（称为 `FrontMa
 title: 侧边栏标题
 description: 页面的描述 # 默认使用第一段文字
 sidebarIgnore: true # 不在侧边栏中显示
+llmsIgnore: true # 不输出到 llms.txt 和 llms-full.txt
 
 isNav: true # 显示到顶部导航栏
 navTitle: 顶部导航栏标题

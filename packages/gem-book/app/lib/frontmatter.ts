@@ -6,6 +6,7 @@ export interface FrontMatter {
   navTitle?: string;
   navOrder?: number;
   sidebarIgnore?: boolean;
+  llmsIgnore?: boolean;
   redirect?: string;
 
   /** below only dir */

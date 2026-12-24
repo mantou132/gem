@@ -344,8 +344,14 @@ function groupLinks(items: SidebarItem[]) {
 export async function getLlms(lang: string) {
   const { files, sidebar, sections } = scanLang(lang);
   const pages: Record<string, string> = {};
+  const ignored = new Set<string>();
   for (const [link, file] of files) {
-    const body = await getBody(lang, file, readMd(file).body);
+    const { attributes, body: rawBody } = readMd(file);
+    if (attributes.llmsIgnore) {
+      ignored.add(link);
+      continue;
+    }
+    const body = await getBody(lang, file, rawBody);
     const content = await renderLlmMarkdown(body, { lang, relFile: getRelFile(lang, file) });
     // 首页模式的首页可能没有一级标题
     pages[toMarkdownUrl(lang, link)] = /^#\s/m.test(content) ? content : `# ${getTitle(file)}\n\n${content}`;
@@ -354,8 +360,10 @@ export async function getLlms(lang: string) {
   const desc = files.has('/') && readMd(files.get('/')!).attributes.hero?.desc;
   if (desc) lines.push(`> ${toText(renderInline(desc))}`, '');
   for (const { title, links } of groupLinks([...sidebar, ...sections.flatMap(({ items }) => items)])) {
+    const visible = links.filter((item) => !ignored.has(item.link));
+    if (!visible.length) continue;
     if (title) lines.push(`## ${title}`, '');
-    lines.push(...links.map((item) => `- [${item.title}](${toMarkdownUrl(lang, item.link)})`), '');
+    lines.push(...visible.map((item) => `- [${item.title}](${toMarkdownUrl(lang, item.link)})`), '');
   }
   return { index: lines.join('\n'), full: Object.values(pages).join('\n\n'), pages };
 }
