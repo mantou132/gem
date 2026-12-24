@@ -71,6 +71,8 @@ interface RendererOptions extends TitleOptions {
   defaultLanguage?: string;
   /** 默认语言也使用路径前缀，没有前缀的路径跳转到默认语言 */
   prefixDefaultLanguage?: boolean;
+  /** 网站的完整地址，例如 `https://example.com`，配置后在 `<head>` 输出 `canonical` 和多语言 `hreflang` */
+  site?: string;
   /** 客户端构建中 layout 和页面的标签名对应的 chunk 文件，渲染页面时预加载 */
   routeChunks?: RouteChunks;
   /**
@@ -152,6 +154,7 @@ export function createRenderer({
   languages = [],
   defaultLanguage = '',
   prefixDefaultLanguage = false,
+  site,
   routeChunks = {},
   version,
   ...titleOptions
@@ -181,6 +184,25 @@ export function createRenderer({
 
   const split = (pathname: string) => splitLanguage(pathname, languages, defaultLanguage, prefixDefaultLanguage);
   const localize = (lang: string, path: string) => localizePath(lang, path, defaultLanguage, prefixDefaultLanguage);
+
+  /** 配置了 `site` 时输出规范地址和多语言 `hreflang`（仅在 200 页面输出） */
+  const formatSeoLinks = (lang: string, path: string) => {
+    if (!site) return '';
+    const toUrl = (p: string) => new URL(p, site).href;
+    const links = [`<link rel="canonical" href="${escapeHtml(toUrl(localize(lang, path)))}">`];
+    const langs = pathLanguages.get(path) || languages;
+    if (langs.length > 1) {
+      for (const l of langs) {
+        links.push(`<link rel="alternate" hreflang="${escapeHtml(l)}" href="${escapeHtml(toUrl(localize(l, path)))}">`);
+      }
+      if (langs.includes(defaultLanguage)) {
+        links.push(
+          `<link rel="alternate" hreflang="x-default" href="${escapeHtml(toUrl(localize(defaultLanguage, path)))}">`,
+        );
+      }
+    }
+    return links.join('');
+  };
 
   /** 预渲染的路径（不包含语言前缀）存在的语言，没有前缀的路径的跳转页面只跳转到这些语言 */
   const pathLanguages = new Map<string, string[]>();
@@ -310,12 +332,14 @@ export function createRenderer({
     const dataScript = ssrData.current
       ? `<script type="application/json" id="${DATA_SCRIPT_ID}">${JSON.stringify(ssrData.current).replaceAll('<', '\\u003c')}</script>`
       : '';
+    const status = requestState.error?.status ?? (matchPage(path) ? 200 : 404);
+    const seoLinks = status === 200 ? formatSeoLinks(lang, path) : '';
     let html = template
       .replace(
         /<title>[\s\S]*?<\/title>/,
         () => `<title>${escapeHtml(formatTitle(titleStore.title, titleOptions))}</title>`,
       )
-      .replace('</head>', () => `${formatMeta(getRouteMeta(path))}${formatPreload(routeChunks)}</head>`);
+      .replace('</head>', () => `${formatMeta(getRouteMeta(path))}${seoLinks}${formatPreload(routeChunks)}</head>`);
     if (lang) {
       html = html.replace(
         /<html([^>]*)>/,
@@ -331,7 +355,7 @@ export function createRenderer({
       })(),
     );
     return new Response(stream, {
-      status: requestState.error?.status ?? (matchPage(path) ? 200 : 404),
+      status,
       headers: toHeaders({ 'content-type': HTML_TYPE }),
     });
   };

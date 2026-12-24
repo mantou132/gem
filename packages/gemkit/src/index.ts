@@ -32,6 +32,14 @@ export {
   json,
   revalidatePath,
 } from './request';
+export {
+  formatSitemap,
+  formatSitemapIndex,
+  type SitemapEntry,
+  type SitemapIndexEntry,
+  sitemap,
+  sitemapIndex,
+} from './sitemap';
 export { formatTitle, type TitleOptions } from './title';
 export type {
   ActionResult,

@@ -17,6 +17,11 @@ export interface GemkitConfig extends TitleOptions {
   defaultLanguage?: string;
   /** 默认语言也使用路径前缀，例如 `/en/about`，没有前缀的路径跳转到默认语言 */
   prefixDefaultLanguage?: boolean;
+  /**
+   * 网站的完整地址，例如 `https://example.com`，配置后服务端自动输出 `<link rel="canonical">`、
+   * 多语言 `<link rel="alternate" hreflang>`，并在预渲染后自动生成 `sitemap.xml`
+   */
+  site?: string;
 }
 
 /**
@@ -513,6 +518,7 @@ function generateEntries(
     // 整个应用都不在服务端渲染时 `src/app.ts` 也只在客户端执行
     app: !spa && app,
     titleOptions,
+    site: config.site,
     appServer: findApp('app.server'),
     serverModules: serverRoutes.map(({ tag, server }) => ({ tag, path: importPath(server) })),
     endpoints: endpoints.map(({ pattern, rest, file }) => ({ pattern, rest, path: importPath(file) })),
