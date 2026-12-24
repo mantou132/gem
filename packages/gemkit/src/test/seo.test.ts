@@ -94,7 +94,10 @@ test('formatSitemapIndex / sitemapIndex: 输出分片索引 XML', async () => {
     ]),
   );
   assert.match(body, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  assert.match(body, /<sitemap><loc>https:\/\/example\.com\/sitemaps\/items-1\.xml<\/loc><lastmod>2026-12-24<\/lastmod><\/sitemap>/);
+  assert.match(
+    body,
+    /<sitemap><loc>https:\/\/example\.com\/sitemaps\/items-1\.xml<\/loc><lastmod>2026-12-24<\/lastmod><\/sitemap>/,
+  );
 });
 
 test('server SEO: 配置 site 时在 200 页面输出 canonical 和多语言 hreflang，404 页面不输出', async () => {
