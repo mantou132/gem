@@ -4,7 +4,7 @@
   "displayName": "Gem",
   "description": "Language Support for Gem",
   "icon": "logo.png",
-  "version": "1.3.3",
+  "version": "1.3.4",
   "engines": {
     "vscode": "^1.94.0"
   },
@@ -198,7 +198,7 @@
     "@vscode/test-cli": "^0.0.10",
     "@vscode/test-electron": "^2.4.1",
     "esbuild": "^0.24.0",
-    "ts-gem-lsp": "^0.2.3",
+    "ts-gem-lsp": "^0.2.4",
     "tsrs": "^0.18.0-ts7.1.0-dev.20260929",
     "vscode-languageclient": "^9.0.1"
   },

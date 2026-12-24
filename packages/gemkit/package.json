@@ -1,6 +1,6 @@
 {
   "name": "@mantou/gemkit",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Gem application framework: file-based routing, layouts, i18n, SSR and SSG",
   "keywords": [
     "gem",
@@ -46,12 +46,12 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.13.8",
-    "@mantou/gem": "^2.3.4",
-    "@mantou/gem-ssr": "^0.1.4",
+    "@mantou/gem": "^2.3.5",
+    "@mantou/gem-ssr": "^0.1.5",
     "commander": "^14.0.3",
     "eta": "^4.6.0",
     "hono": "^4.7.4",
-    "unplugin-gem": "^0.3.2"
+    "unplugin-gem": "^0.3.3"
   },
   "peerDependencies": {
     "@rsbuild/core": "^2.0.0"
