@@ -191,7 +191,7 @@ async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: b
   }
 }
 
-const NOINDEX_META = /<meta\s+[^>]*name="robots"[^>]*content="[^"]*noindex/i;
+const NOINDEX_META = /<meta\s+[^>]*name="robots"[^>]*content="[^"]*\bnoindex\b/i;
 
 /** 预渲染所有静态路由和 `paths` 指定的动态路由，返回状态为 200、非跳转且允许索引的路径 */
 async function prerenderPages(distDir: string) {
