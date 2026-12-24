@@ -503,6 +503,7 @@ fn type_ref_name(type_ref: &TsTypeRef) -> String {
             TsEntityName::TsQualifiedName(qualified) => {
                 format!("{}.{}", entity_name(&qualified.left), qualified.right.sym)
             }
+            _ => String::new(),
         }
     }
     entity_name(&type_ref.type_name)
