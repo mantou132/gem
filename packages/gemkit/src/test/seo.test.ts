@@ -11,6 +11,7 @@ import { layout, page } from '../page';
 import { layoutRoute, pageRoute } from '../route';
 import { createRenderer } from '../server';
 import { formatSitemap, formatSitemapIndex, sitemap, sitemapIndex } from '../sitemap';
+import { htmlTemplate } from '../template';
 
 @layout()
 class RootLayout extends GemElement {
@@ -143,4 +144,11 @@ test('server SEO: 未配置 site 时不输出 canonical；prerenderPage 返回 r
 
   const pageResult = await prerenderPage(renderer, TEMPLATE, '/en/compare');
   assert.equal(pageResult?.redirect, false);
+});
+
+test('htmlTemplate: 将静态 HTML 字符串作为模版渲染并复用缓存的 TemplateStringsArray', () => {
+  const first = htmlTemplate('<p>hello</p>');
+  const second = htmlTemplate('<p>hello</p>');
+  assert.equal(first.strings, second.strings);
+  assert.deepEqual(first.strings.raw, ['<p>hello</p>']);
 });

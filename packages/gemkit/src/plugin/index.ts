@@ -143,6 +143,7 @@ const AUTO_IMPORT_MEMBERS = {
     'action',
     'revalidatePath',
     'getRequestEvent',
+    'htmlTemplate',
   ],
   '$gemkit/i18n': ['i18n'],
   '$gemkit/api': ['apis'],

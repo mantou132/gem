@@ -40,6 +40,7 @@ export {
   sitemap,
   sitemapIndex,
 } from './sitemap';
+export { htmlTemplate } from './template';
 export { formatTitle, type TitleOptions } from './title';
 export type {
   ActionResult,
