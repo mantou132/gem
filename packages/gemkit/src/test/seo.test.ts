@@ -146,9 +146,9 @@ test('server SEO: 未配置 site 时不输出 canonical；prerenderPage 返回 r
   assert.equal(pageResult?.redirect, false);
 });
 
-test('htmlTemplate: 将静态 HTML 字符串作为模版渲染并复用缓存的 TemplateStringsArray', () => {
+test('htmlTemplate: 将静态 HTML 字符串作为模版渲染，服务端不写入全局缓存', () => {
   const first = htmlTemplate('<p>hello</p>');
   const second = htmlTemplate('<p>hello</p>');
-  assert.equal(first.strings, second.strings);
   assert.deepEqual(first.strings.raw, ['<p>hello</p>']);
+  assert.notEqual(first.strings, second.strings);
 });

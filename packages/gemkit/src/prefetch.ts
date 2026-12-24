@@ -24,26 +24,26 @@ function getAnchorTarget(anchor: HTMLAnchorElement) {
   if (!anchor.hasAttribute('href') || anchor.hasAttribute('download') || anchor.hasAttribute('data-reload')) return;
   if (anchor.target && anchor.target !== '_self') return;
   if (anchor.relList?.contains('external')) return;
-  const url = new URL(anchor.href, location.href);
-  if (url.origin !== location.origin) return;
+  if (anchor.origin !== location.origin) return;
   const { basePath } = history;
-  if (basePath && url.pathname !== basePath && !url.pathname.startsWith(`${basePath}/`)) return;
-  const path = trimTrailingSlash(url.pathname.slice(basePath.length) || '/');
+  if (basePath && anchor.pathname !== basePath && !anchor.pathname.startsWith(`${basePath}/`)) return;
+  const path = trimTrailingSlash(anchor.pathname.slice(basePath.length) || '/');
   if (!matchPage(path)) return;
-  return { path, search: url.search, hash: url.hash };
+  return { path, search: anchor.search, hash: anchor.hash };
 }
 
-// 指向站内页面的链接（支持 `<gem-link>` 和原生 `<a>`），返回不包含语言前缀的路径
+// 指向站内页面的链接（支持 `<gem-link>` 和原生 `<a>`），单次遍历 `composedPath`，返回不包含语言前缀的路径
 function getLinkTarget(event: Event) {
-  const composed = event.composedPath();
-  const link = composed.find((node) => node instanceof GemLinkElement);
-  if (link) {
-    if (link.target === '_blank') return;
-    const url = new URL(link._getLocationString(), location.href);
-    if (url.origin !== location.origin) return;
-    return { path: trimTrailingSlash(url.pathname), search: url.search, hash: url.hash, isGemLink: true };
+  let anchor: HTMLAnchorElement | undefined;
+  for (const node of event.composedPath()) {
+    if (node instanceof GemLinkElement) {
+      if (node.target === '_blank') return;
+      const url = new URL(node._getLocationString(), location.href);
+      if (url.origin !== location.origin) return;
+      return { path: trimTrailingSlash(url.pathname), search: url.search, hash: url.hash, isGemLink: true };
+    }
+    if (!anchor && node instanceof HTMLAnchorElement) anchor = node;
   }
-  const anchor = composed.find((node) => node instanceof HTMLAnchorElement);
   if (!anchor) return;
   const target = getAnchorTarget(anchor);
   return target && { ...target, isGemLink: false };
