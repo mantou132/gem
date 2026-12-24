@@ -13,12 +13,11 @@ import {
   template,
 } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import { layout, routeStore } from '@mantou/gemkit';
+import { htmlTemplate, layout, routeStore } from '@mantou/gemkit';
 
 import { i18n, localizePath } from '$gemkit/i18n';
 import { icons } from '../lib/icons';
 import { getContent, getSidebar, getVersion, isHomePage } from '../lib/site';
-import { htmlTemplate } from '../lib/template';
 import { primaryTextColor, theme } from '../lib/theme';
 import type { SidebarItem, Site } from '../lib/types';
 import { bookStore } from '../plugin';

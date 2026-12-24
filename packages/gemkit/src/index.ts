@@ -32,6 +32,8 @@ export {
   json,
   revalidatePath,
 } from './request';
+export { type SitemapEntry, sitemap } from './sitemap';
+export { htmlTemplate } from './template';
 export { formatTitle, type TitleOptions } from './title';
 export type {
   ActionResult,

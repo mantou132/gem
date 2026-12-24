@@ -167,79 +167,6 @@ export interface GemBookOptions extends Omit<GemBookConfig, 'title' | 'theme' | 
   theme?: Partial<typeof defaultTheme>;
 }
 
-interface HtmlFile {
-  /** 页面路径，例如 `/en/guide` */
-  page: string;
-  file: string;
-  html: string;
-  /** gemkit 和 frontmatter 的跳转页面 */
-  redirect: boolean;
-}
-
-/** 预渲染的页面，不包括搜索索引 */
-function getHtmlFiles(webDir: string, dir = webDir): HtmlFile[] {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) return entry.name === 'search-index' ? [] : getHtmlFiles(webDir, file);
-    if (entry.name !== 'index.html') return [];
-    const html = fs.readFileSync(file, 'utf8');
-    const page = `/${toPosix(path.relative(webDir, dir))}`;
-    return { page, file, html, redirect: html.includes('http-equiv="refresh"') };
-  });
-}
-
-/** 预渲染的页面，不包括跳转页面 */
-const getPages = (webDir: string) =>
-  getHtmlFiles(webDir)
-    .filter(({ redirect }) => !redirect)
-    .map(({ page }) => page);
-
-interface SeoOptions {
-  languages: string[];
-  defaultLanguage: string;
-  i18n: boolean;
-  site?: string;
-}
-
-/**
- * 页面的 `<link rel="canonical">` 和其他语言的 `<link rel="alternate" hreflang>`，配置了 `site` 时是完整的网址；
- * 没有语言前缀的跳转页面由 gemkit 根据用户的语言跳转
- */
-function writeSeo(webDir: string, { languages, defaultLanguage, i18n, site }: SeoOptions) {
-  const files = getHtmlFiles(webDir).filter(({ redirect }) => !redirect);
-  const pages = new Set(files.map(({ page }) => page));
-  const toUrl = (page: string) => (site ? new URL(page, site).href : page);
-  /** 页面在各个语言中的路径，`rest` 是不包括语言前缀的路径 */
-  const getLocalized = (rest: string) =>
-    languages
-      .map((lang) => ({ lang, page: rest === '/' ? `/${lang}` : `/${lang}${rest}` }))
-      .filter(({ page }) => pages.has(page));
-  for (const { page, file, html } of files) {
-    const [, first] = page.split('/');
-    const rest = page.slice(first.length + 1) || '/';
-    const links = [`<link rel="canonical" href="${toUrl(page)}">`];
-    const alternates = i18n && languages.includes(first) ? getLocalized(rest) : [];
-    if (alternates.length > 1) {
-      links.push(
-        ...alternates.map(({ lang, page: href }) => `<link rel="alternate" hreflang="${lang}" href="${toUrl(href)}">`),
-      );
-      const fallback = alternates.find(({ lang }) => lang === defaultLanguage);
-      if (fallback) links.push(`<link rel="alternate" hreflang="x-default" href="${toUrl(fallback.page)}">`);
-    }
-    fs.writeFileSync(file, html.replace('</head>', `${links.join('')}</head>`));
-  }
-}
-
-function writeSitemap(webDir: string, site: string) {
-  const urls = getPages(webDir).map((page) => `  <url><loc>${new URL(page, site).href}</loc></url>`);
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.join('\n')}
-</urlset>
-`;
-  fs.writeFileSync(path.join(webDir, 'sitemap.xml'), xml);
-}
-
 /**
  * 把 `llms` 页面的数据文件输出成 `llms.txt`、`llms-full.txt` 和每个页面的 `.md`，
  * 多语言时根目录的 `llms.txt` 是默认语言的
@@ -416,14 +343,6 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
       const defaultLanguage = fallbackLanguage || (languages.includes('en') ? 'en' : languages[0]);
       // 在 gemkit 预渲染之后执行
       api.onAfterBuild({ order: 'post', handler: () => writeLlms(webDir, languages, defaultLanguage, i18n) });
-      api.onAfterBuild({
-        order: 'post',
-        handler: () => writeSeo(webDir, { languages, defaultLanguage, i18n, site: options.site }),
-      });
-      if (options.site) {
-        const { site } = options;
-        api.onAfterBuild({ order: 'post', handler: () => writeSitemap(webDir, site) });
-      }
       api.modifyRsbuildConfig((userConfig, { mergeRsbuildConfig }) =>
         mergeRsbuildConfig(userConfig, {
           source: {
@@ -491,6 +410,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
     plugin,
     pluginGemkit({
       srcDir: SRC_DIR,
+      site: options.site,
       title,
       titleTemplate: `%s - ${title}`,
       defaultLanguage: fallbackLanguage,

@@ -7,7 +7,8 @@ import { createStore } from '@mantou/gem';
 
 import type { Doc, Site, SiteConfig } from './lib/types';
 
-export { htmlTemplate } from './lib/template';
+export { htmlTemplate } from '@mantou/gemkit';
+
 export { type Theme, theme } from './lib/theme';
 export type { Content, Doc, Heading, LinkItem, SidebarItem, Site, SiteConfig } from './lib/types';
 export { getGlobal } from './lib/utils';

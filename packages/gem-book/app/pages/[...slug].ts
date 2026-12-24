@@ -1,13 +1,12 @@
 import { adoptedStyle, css, effect, GemElement, history, html, memo, property, template } from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
-import { page } from '@mantou/gemkit';
+import { htmlTemplate, page } from '@mantou/gemkit';
 
 import { i18n } from '$gemkit/i18n';
 import { trackPageView } from '../lib/ga';
 import { icons } from '../lib/icons';
 import { markdownStyle } from '../lib/markdown-style';
 import { getPathState, isGitLab } from '../lib/site';
-import { htmlTemplate } from '../lib/template';
 import { primaryTextColor, theme } from '../lib/theme';
 import type { Doc, Home } from '../lib/types';
 import { bookStore } from '../plugin';

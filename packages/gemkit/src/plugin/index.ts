@@ -23,6 +23,7 @@ import {
   writeFiles,
 } from '../node';
 import type { Renderer } from '../server';
+import { formatSitemap } from '../sitemap';
 import type { GemkitAdapter } from './adapter';
 import {
   CLIENT_QUERY,
@@ -47,6 +48,11 @@ export interface GemkitOptions extends GemkitConfig {
    * @default true
    */
   prerender?: boolean;
+  /**
+   * 配置了 `site` 且存在预渲染页面时自动生成 `sitemap.xml`，项目自定义了 `sitemap.xml.server.ts` 时不覆盖
+   * @default true
+   */
+  sitemap?: boolean;
   /**
    * 部署平台，构建时输出平台需要的文件，默认根据平台的环境变量或者 Wrangler 配置识别，
    * 没有识别出来或者为 `false` 时使用 Node.js（`gemkit start` 或者静态托管）
@@ -132,6 +138,7 @@ const AUTO_IMPORT_MEMBERS = {
     'action',
     'revalidatePath',
     'getRequestEvent',
+    'htmlTemplate',
   ],
   '$gemkit/i18n': ['i18n'],
   '$gemkit/api': ['apis'],
@@ -180,11 +187,14 @@ async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: b
   }
 }
 
-/** 预渲染所有静态路由和 `paths` 指定的动态路由 */
+const NOINDEX_META = /<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)/i;
+
+/** 预渲染所有静态路由和 `paths` 指定的动态路由，返回状态为 200、非跳转且允许索引的路径 */
 async function prerenderPages(distDir: string) {
   const { webDir, cacheDir } = getDistPaths(distDir);
   const { renderer, template: html } = await loadRenderer(distDir);
   const paths = await renderer.getPaths();
+  const indexedPaths: string[] = [];
   // 每个请求的状态是独立的，可以并行渲染
   await Promise.all(
     Array.from({ length: PRERENDER_CONCURRENCY }, async () => {
@@ -194,13 +204,18 @@ async function prerenderPages(distDir: string) {
         // 使用 ISR 的页面写到缓存中，`gemkit start` 按 `revalidate` 重新渲染
         const isr = (await renderer.getRevalidate(pathname)) !== undefined;
         await writeFiles(isr ? cacheDir : webDir, result.files);
+        const pageHtml = result.files.get(path.posix.join(pathname, 'index.html')) || '';
+        if (result.status === 200 && !NOINDEX_META.test(pageHtml)) {
+          indexedPaths.push(pathname);
+        }
       }
     }),
   );
+  return { indexedPaths, hasSitemapEndpoint: !!renderer.matchEndpoint('/sitemap.xml') };
 }
 
 export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
-  const { prerender = true, adapter: adapterOption, gem, ...config } = options;
+  const { prerender = true, sitemap: sitemapOption = true, adapter: adapterOption, gem, ...config } = options;
   const { autoImport, ...gemOptions } = gem ?? {};
   const userAutoImport = typeof autoImport === 'object' ? autoImport : {};
   return {
@@ -364,8 +379,16 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
         // 上次构建的 ISR 缓存属于旧的代码
         fs.rmSync(cacheDir, { recursive: true, force: true });
         if (prerender) {
-          await prerenderPages(distDir);
+          const { indexedPaths, hasSitemapEndpoint } = await prerenderPages(distDir);
           logger.info(`gemkit: prerendered pages to ${path.relative(rootPath, webDir)}`);
+          const sitemapFile = path.join(webDir, 'sitemap.xml');
+          if (config.site && sitemapOption && !hasSitemapEndpoint && !fs.existsSync(sitemapFile)) {
+            const urls = indexedPaths.sort().map((pathname) => new URL(pathname, config.site).href);
+            if (urls.length) {
+              fs.writeFileSync(sitemapFile, formatSitemap(urls));
+              logger.info(`gemkit: wrote sitemap.xml (${urls.length} URLs)`);
+            }
+          }
         }
         // 单页应用不需要预渲染也能静态托管
         if (prerender || spa) await writeFallbackPages(distDir, spa, clientRoutes);
