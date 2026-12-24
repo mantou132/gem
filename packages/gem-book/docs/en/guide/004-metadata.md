@@ -10,6 +10,7 @@ to set how documents appear in the sidebar and navigation bar. For example:
 title: Sidebar title
 description: The description of the page, the first paragraph is used by default
 sidebarIgnore: true
+llmsIgnore: true
 
 isNav: true
 navTitle: Navigation bar title

@@ -1,3 +1,7 @@
+---
+llmsIgnore: true
+---
+
 # Gem Evolution
 
 With [WebComponents](https://developer.mozilla.org/en-US/docs/Web/Web_Components) officially supported by various browsers, Gem began to sprout, from the earliest component abstraction to the current complete WebApp development Program.

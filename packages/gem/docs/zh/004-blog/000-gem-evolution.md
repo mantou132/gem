@@ -1,3 +1,7 @@
+---
+llmsIgnore: true
+---
+
 # Gem 的演进
 
 随着 [WebComponents](https://developer.mozilla.org/en-US/docs/Web/Web_Components) 被各个浏览器正式支持，Gem 便开始萌芽，从最早的单文件到现在开发 WebApp 的完整解决方案。
