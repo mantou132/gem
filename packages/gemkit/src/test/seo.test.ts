@@ -10,7 +10,7 @@ import { setOutlets } from '../outlet';
 import { layout, page } from '../page';
 import { layoutRoute, pageRoute } from '../route';
 import { createRenderer } from '../server';
-import { formatSitemap, formatSitemapIndex, sitemap, sitemapIndex } from '../sitemap';
+import { formatSitemap, sitemap } from '../sitemap';
 import { htmlTemplate } from '../template';
 
 @layout()
@@ -78,27 +78,6 @@ test('formatSitemap / sitemap: 转义、去重并输出标准 XML 与响应头',
   assert.match(body, /<loc>https:\/\/example\.com\/a\?x=1&amp;y=2<\/loc>/);
   assert.match(body, /<lastmod>2026-12-24T00:00:00\.000Z<\/lastmod>/);
   assert.match(body, /<changefreq>daily<\/changefreq><priority>0\.8<\/priority>/);
-});
-
-test('formatSitemapIndex / sitemapIndex: 输出分片索引 XML', async () => {
-  const res = sitemapIndex([
-    'https://example.com/sitemaps/static.xml',
-    { url: 'https://example.com/sitemaps/items-1.xml', lastmod: '2026-12-24' },
-  ]);
-  assert.equal(res.headers.get('content-type'), 'application/xml; charset=utf-8');
-  const body = await res.text();
-  assert.equal(
-    body,
-    formatSitemapIndex([
-      'https://example.com/sitemaps/static.xml',
-      { url: 'https://example.com/sitemaps/items-1.xml', lastmod: '2026-12-24' },
-    ]),
-  );
-  assert.match(body, /<sitemapindex xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  assert.match(
-    body,
-    /<sitemap><loc>https:\/\/example\.com\/sitemaps\/items-1\.xml<\/loc><lastmod>2026-12-24<\/lastmod><\/sitemap>/,
-  );
 });
 
 test('server SEO: 配置 site 时在 200 页面输出 canonical 和多语言 hreflang，404 页面不输出', async () => {
