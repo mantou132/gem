@@ -1,10 +1,6 @@
-const escapeXml = (value: string) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&apos;');
+import { escapeHtml } from './constants';
+
+const escapeXml = (value: string) => escapeHtml(value).replaceAll('>', '&gt;').replaceAll("'", '&apos;');
 
 export interface SitemapEntry {
   url: string;
@@ -15,8 +11,6 @@ export interface SitemapEntry {
 
 const XML_TYPE = 'application/xml; charset=utf-8';
 
-const formatLastmod = (value: string | Date) => (value instanceof Date ? value.toISOString() : value);
-
 /** 生成标准 `sitemap.xml` 字符串，重复 URL 会自动去重 */
 export function formatSitemap(entries: Iterable<string | SitemapEntry>): string {
   const seen = new Set<string>();
@@ -26,7 +20,10 @@ export function formatSitemap(entries: Iterable<string | SitemapEntry>): string 
     if (seen.has(entry.url)) continue;
     seen.add(entry.url);
     const parts = [`<loc>${escapeXml(entry.url)}</loc>`];
-    if (entry.lastmod !== undefined) parts.push(`<lastmod>${escapeXml(formatLastmod(entry.lastmod))}</lastmod>`);
+    if (entry.lastmod !== undefined) {
+      const lastmod = entry.lastmod instanceof Date ? entry.lastmod.toISOString() : entry.lastmod;
+      parts.push(`<lastmod>${escapeXml(lastmod)}</lastmod>`);
+    }
     if (entry.changefreq) parts.push(`<changefreq>${escapeXml(entry.changefreq)}</changefreq>`);
     if (entry.priority !== undefined) parts.push(`<priority>${entry.priority}</priority>`);
     rows.push(`  <url>${parts.join('')}</url>`);
