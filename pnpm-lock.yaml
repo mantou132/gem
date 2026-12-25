@@ -158,7 +158,7 @@ importers:
         specifier: ^2.3.5
         version: link:../gem
       '@mantou/gemkit':
-        specifier: ^0.2.4
+        specifier: ^0.2.5
         version: link:../gemkit
       '@rsbuild/core':
         specifier: ^2.0.15
