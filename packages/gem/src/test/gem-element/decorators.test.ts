@@ -166,11 +166,11 @@ describe('装饰器', () => {
     expect(getComputedStyle(el2).color).to.equal('rgb(0, 0, 255)');
 
     const elLight: DecoratorThemeLightDemo = await fixture(
-      html`<decorator-theme-light-demo></decorator-theme-light-demo>`,
+      html`<decorator-theme-light-demo active></decorator-theme-light-demo>`,
     );
-    expect(getComputedStyle(elLight).color).to.equal('rgb(255, 0, 0)');
-    elLight.active = true;
-    await Promise.resolve();
     expect(getComputedStyle(elLight).color).to.equal('rgb(0, 0, 255)');
+    elLight.active = false;
+    await Promise.resolve();
+    expect(getComputedStyle(elLight).color).to.equal('rgb(255, 0, 0)');
   });
 });

@@ -125,16 +125,17 @@ export function createDecoratorTheme<T extends Record<string, unknown>>(themeObj
         this.internals.sheets.push(style);
         this.memo(
           () => {
+            const next = access.get(this).apply(this);
             // https://bugs.webkit.org/show_bug.cgi?id=326327
             // SSR 需要更新样式表文本
-            if (isServer || CSS.supports(`font:-apple-system-body`)) return theme(access.get(this).apply(this));
-            const next = access.get(this).apply(this);
-            const rule = style.cssRules[0] as CSSStyleRule;
-            const eleTarget = this.shadowRoot
-              ? rule
-              : ((style.element?.sheet?.cssRules[0] as CSSStyleRule)?.cssRules?.[0] as CSSStyleRule);
+            if (isServer || CSS.supports(`font:-apple-system-body`)) return theme(next);
+            const rule = this.shadowRoot
+              ? style.cssRules[0]
+              : (style.element.sheet?.cssRules[0] as CSSScopeRule | undefined)?.cssRules[0];
+            // Light DOM 首次渲染时 <style> 还未插入，sheet 为空。
+            if (!(rule instanceof CSSStyleRule)) return theme(next);
             for (const key in props) {
-              eleTarget?.style.setProperty(props[key], next[key]);
+              rule.style.setProperty(props[key], next[key]);
             }
           },
           getDep && (() => getDep(this) as any),
