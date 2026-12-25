@@ -1,0 +1,7 @@
+<% if (it.options.tailwind) { -%>
+export default {
+  plugins: {
+    '@tailwindcss/postcss': {},
+  },
+};
+<% } -%>

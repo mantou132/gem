@@ -15,7 +15,13 @@
   },
   "devDependencies": {
     "@rsbuild/core": "<%= it.deps['@rsbuild/core'] %>",
+<% if (it.options.tailwind) { -%>
+    "@tailwindcss/postcss": "^4.3.5",
+<% } -%>
     "@types/node": "^22.13.10",
+<% if (it.options.tailwind) { -%>
+    "tailwindcss": "^4.3.5",
+<% } -%>
     "typescript": "^5.6.2"
   }
 }

@@ -14,6 +14,8 @@ are all still available.
 npm create gemkit@latest my-app
 # or
 npx @mantou/gemkit init my-app
+# with Tailwind CSS v4 (Light DOM; global utility classes do not style inside `@shadow()`)
+npm create gemkit@latest my-app -- --tailwind
 ```
 
 The directory must be empty or not exist. Then:
