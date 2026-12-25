@@ -5,11 +5,27 @@ import test from 'node:test';
 import { createState, customElement, fallback, GemElement, html, mounted, template } from '@mantou/gem';
 import { GemLightRouteElement } from '@mantou/gem/elements/route';
 import { GemUseElement } from '@mantou/gem/elements/use';
+import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 
 import { render, renderServerElement, renderToString } from '..';
 import { getServerElementKey, server, ssrContext } from '../decorators';
 import { clientElement } from './fixtures/client-element';
 import { lazyElement, serverElement } from './fixtures/server-element';
+
+const labelTheme = createDecoratorTheme({ color: '' }, 'label');
+
+@customElement('app-themed-label')
+export class ThemedLabel extends GemElement {
+  @labelTheme()
+  #theme = () => ({ color: 'green' });
+}
+
+test('流式输出：同一批 Light DOM 实例主题更新后一起输出', async ({ assert }) => {
+  const chunks = render(html`<app-themed-label></app-themed-label><app-themed-label></app-themed-label>`);
+  const first = await chunks.next();
+  assert.deepEqual(first.value.match(/--color-label:[^;]*;/g), ['--color-label:green;', '--color-label:green;']);
+  assert.equal((await chunks.next()).done, true);
+});
 
 let calls = 0;
 

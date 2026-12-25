@@ -208,7 +208,8 @@ export class DuoyunSideNavigationElement extends DuoyunScrollBaseElement {
 
   render = () => {
     if (!this.items?.length) return html``;
-    this.compact = this.contentRect.width < 100;
+    const { width } = this.contentRect;
+    this.compact = width > 0 && width < 100;
     return html`${this.items.map((item) =>
       'group' in item
         ? html`

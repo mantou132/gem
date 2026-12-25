@@ -16,6 +16,7 @@ import { I18n } from '@mantou/gem/helper/i18n';
 
 import { renderToString, runInRequest } from '..';
 import { server } from '../decorators';
+import { theme, themed } from './fixtures/themes';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -125,4 +126,19 @@ test('并发渲染：每个请求有独立的 I18n 语言', async ({ assert }) =
     ['Hello', '你好'],
   );
   assert.equal(i18n.currentLanguage, 'en', '不修改全局的语言');
+});
+
+test('并发渲染：主题样式只应用到当前请求', async ({ assert }) => {
+  const colors = ['blue', 'green'];
+  const results = await Promise.all(
+    colors.map((textColor) =>
+      runInRequest(async () => {
+        theme({ textColor });
+        await Promise.resolve();
+        return renderToString(themed());
+      }),
+    ),
+  );
+  results.forEach((html, i) => assert.ok(html.includes(`--text-color-app-theme:${colors[i]};`)));
+  assert.match(await renderToString(themed()), /--text-color-app-theme:red;/);
 });

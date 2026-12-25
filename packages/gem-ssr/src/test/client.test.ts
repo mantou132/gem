@@ -36,6 +36,11 @@ test('theme: 有 key 的主题服务端和客户端的变量名一致', async ({
   assert.equal(html.includes(`color: ${theme.textColor};`), true, '服务端使用的变量名');
 });
 
+test('theme: 首次渲染时输出每个元素的实例主题', async ({ assert }) => {
+  const html = await ssr('themes.ts', 'buttons');
+  assert.deepEqual(html.match(/--bg-button:[^;]*;/g), ['--bg-button:red;', '--bg-button:blue;']);
+});
+
 test('@server: 客户端恢复状态，复用节点', async ({ assert }) => {
   const html = await ssr('server.ts', 'outer');
   counter.calls = 0;

@@ -1,6 +1,6 @@
 import type { GemElement, Sheet } from '../lib/reactive';
 import { css, SheetToken } from '../lib/reactive';
-import { isServer } from '../lib/server';
+import { getRequestValue, isServer } from '../lib/server';
 import type { Store } from '../lib/store';
 import { connect, createStore } from '../lib/store';
 import type { Updater } from '../lib/utils';
@@ -48,8 +48,10 @@ function createThemeFromProps<T extends Record<string, unknown>>(
       defineProps();
     }),
     {
-      get(target: any, key: string) {
-        if (!target[key]) {
+      get(target: any, key: string | symbol) {
+        // SSR 的主题值和样式表都要按请求隔离。
+        if (isServer && key === SheetToken) return getRequestValue(styleSheet, () => updateContent(css({})[SheetToken]));
+        if (typeof key === 'string' && !target[key]) {
           const [_, origin, weight] = key.match(/^(\w*Color)(\d+)$/) || [];
           if (origin) target[key] = `oklch(from ${target[origin]} calc(l - ${(Number(weight) - 400) / 1000}) c h)`;
         }
@@ -60,19 +62,17 @@ function createThemeFromProps<T extends Record<string, unknown>>(
   themePropsMap.set(theme, props);
   themeStoreMap.set(theme, store);
 
-  const updateContent = () => {
+  const updateContent = (sheet: typeof styleSheet) => {
     defineProps();
     let rules = '';
     Object.keys(store).forEach((key) => {
       rules += `${props[key]}:${store[key]};`;
     });
-    styleSheet.setContent(`&,:host{${rules}}`);
+    sheet.setContent(`&,:host{${rules}}`);
+    return sheet;
   };
-  updateContent();
-  connect(store, () => {
-    updateContent();
-    styleSheet.updateStyle();
-  });
+  updateContent(styleSheet);
+  connect(store, () => updateContent(theme[SheetToken]).updateStyle());
   return theme as Theme<T>;
 }
 
@@ -120,21 +120,22 @@ export function createDecoratorTheme<T extends Record<string, unknown>>(themeObj
     type Ctx = ClassFieldDecoratorContext<E, V> | ClassMethodDecoratorContext<E, V>;
     return (_: any, { addInitializer, access }: Ctx) => {
       addInitializer(function (this: E) {
-        const theme = createThemeFromProps({ ...themeObj }, props);
+        const theme = createThemeFromProps({ ...themeObj }, props, key);
         const style = theme[SheetToken].getStyle(this, true);
         this.internals.sheets.push(style);
         this.memo(
           () => {
+            const next = access.get(this).apply(this);
             // https://bugs.webkit.org/show_bug.cgi?id=326327
             // SSR 需要更新样式表文本
-            if (isServer || CSS.supports(`font:-apple-system-body`)) return theme(access.get(this).apply(this));
-            const next = access.get(this).apply(this);
-            const rule = style.cssRules[0] as CSSStyleRule;
-            const eleTarget = this.shadowRoot
-              ? rule
-              : ((style.element?.sheet?.cssRules[0] as CSSStyleRule)?.cssRules?.[0] as CSSStyleRule);
+            if (isServer || CSS.supports(`font:-apple-system-body`)) return theme(next);
+            const rule = this.shadowRoot
+              ? style.cssRules[0]
+              : (style.element.sheet?.cssRules[0] as CSSScopeRule | undefined)?.cssRules[0];
+            // Light DOM 首次渲染时 <style> 还未插入，sheet 为空。
+            if (!(rule instanceof CSSStyleRule)) return theme(next);
             for (const key in props) {
-              eleTarget?.style.setProperty(props[key], next[key]);
+              rule.style.setProperty(props[key], next[key]);
             }
           },
           getDep && (() => getDep(this) as any),
