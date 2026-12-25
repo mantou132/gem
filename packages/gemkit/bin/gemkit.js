@@ -2,15 +2,11 @@
 import { Command } from 'commander';
 
 import { start } from '../dist/node.js';
-import { init } from './init.js';
+import { configureInitCommand } from './init.js';
 
 const program = new Command('gemkit');
 
-program
-  .command('init')
-  .description('create an app in the directory, it must be empty or not exist')
-  .argument('[dir]', 'project directory', '.')
-  .action((dir) => init(dir));
+configureInitCommand(program.command('init'));
 
 program
   .command('sync')

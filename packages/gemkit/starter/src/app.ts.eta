@@ -1,0 +1,3 @@
+<% if (it.options.tailwind) { -%>
+import './app.css';
+<% } -%>

@@ -12,6 +12,8 @@ Gemkit 是一个 Rsbuild 插件，Rsbuild 的配置、开发服务器、构建�
 npm create gemkit@latest my-app
 # 或者
 npx @mantou/gemkit init my-app
+# 附带 Tailwind CSS v4（适用于默认 Light DOM，全局原子类不会作用于 `@shadow()` 内部）
+npm create gemkit@latest my-app -- --tailwind
 ```
 
 目录必须为空或者不存在。然后：

@@ -16,6 +16,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./client": "./src/client.ts",
+    "./init": "./bin/init.js",
     "./internal": "./src/internal.ts",
     "./internal/server": "./src/server.ts",
     "./handler": "./src/runtime.ts",
