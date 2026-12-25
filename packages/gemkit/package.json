@@ -1,6 +1,6 @@
 {
   "name": "@mantou/gemkit",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Gem application framework: file-based routing, layouts, i18n, SSR and SSG",
   "keywords": [
     "gem",
