@@ -1,9 +1,18 @@
-import { history } from '../lib/history';
+import { createHistoryParams, history } from '../lib/history';
 import { aTimeout, expect, nextFrame, waitForPopState } from './utils';
 
 describe('history 测试', () => {
   afterEach(() => {
     history.basePath = '';
+  });
+
+  it('createHistoryParams 用 params 生成路径，保留其他导航选项', () => {
+    const options = { query: '?tab=info', hash: '#details', data: { from: '/' } };
+    expect(createHistoryParams({ pattern: '/game/:gid' }, { ...options, params: { gid: '42' } })).to.deep.equal({
+      ...options,
+      path: '/game/42',
+    });
+    expect(createHistoryParams({ pattern: '/' })).to.deep.equal({ path: '/' });
   });
 
   it('hash', async () => {

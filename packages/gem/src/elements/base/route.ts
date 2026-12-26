@@ -1,15 +1,16 @@
 import type { Emitter } from '../../lib/decorators';
 import { adoptedStyle, boolattribute, effect, emitter, light, property, shadow, template } from '../../lib/decorators';
 import { createState, css, GemElement, html } from '../../lib/element';
-import type { RouteOptions, UpdateHistoryParams } from '../../lib/history';
-import { createPath, history, matchPath, titleStore } from '../../lib/history';
+import type { UpdateHistoryParams } from '../../lib/history';
+import { history, titleStore } from '../../lib/history';
 import type { TemplateResult } from '../../lib/lit-html';
 import type { Store } from '../../lib/store';
 import { connect, createStore } from '../../lib/store';
 import type { QueryString } from '../../lib/utils';
-import { addListener } from '../../lib/utils';
+import { addListener, createPath, matchPath } from '../../lib/utils';
 
-export { createHistoryParams, createPath, matchPath, type RouteOptions } from '../../lib/history';
+export { createHistoryParams, type RouteOptions } from '../../lib/history';
+export { createPath, matchPath } from '../../lib/utils';
 
 type Params = Record<string, string>;
 
@@ -222,7 +223,7 @@ export class GemLightRouteElement extends GemElement {
     const { redirect, content, getContent } = route || {};
     if (redirect) {
       this.trigger.replace({
-        path: createPath({ pattern: redirect }, { params }),
+        path: createPath(redirect, params),
         query,
         hash,
       });

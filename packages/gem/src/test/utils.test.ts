@@ -2,8 +2,10 @@ import { css, SheetToken } from '../lib/element';
 import {
   absoluteLocation,
   classMap,
+  createPath,
   exportPartsMap,
   LinkedList,
+  matchPath,
   QueryString,
   raw,
   styled,
@@ -19,6 +21,22 @@ declare global {
 }
 
 describe('utils 测试', () => {
+  it('matchPath', () => {
+    expect(matchPath('/games', '/games')).to.deep.equal({});
+    expect(matchPath('/games', '/Games')).to.equal(null);
+    expect(matchPath('/game/:gid/', '/game/42')).to.deep.equal({ gid: '42' });
+    expect(matchPath('/a/*/:b/*', '/a/x/y/42/z')).to.deep.equal({ 0: 'x/y', b: '42', 1: 'z' });
+    expect(matchPath('*', '/a/b')).to.deep.equal({ 0: '/a/b' });
+  });
+
+  it('createPath 一次替换参数和通配符，保留参数值和已有编码', () => {
+    const params = { id: ':id2', id2: '$&', 0: 'a/b', 1: 'c' };
+    expect(createPath('/:id/*/:id2/*', params)).to.equal('/:id2/a/b/$&/c');
+    expect(createPath('/:id.json', params)).to.equal('/:id2.json');
+    const matched = matchPath('/old/:name', '/old/a%20b')!;
+    expect(createPath('/new/:name', matched)).to.equal('/new/a%20b');
+  });
+
   it('absoluteLocation', () => {
     expect(absoluteLocation('/a', '/a/b')).to.equal('/a/b');
     expect(absoluteLocation('/a/c', './b')).to.equal('/a/b');

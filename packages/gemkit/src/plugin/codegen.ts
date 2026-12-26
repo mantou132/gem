@@ -27,7 +27,7 @@ export interface GemkitConfig extends TitleOptions {
 /**
  * 可以通过 `$gemkit/*` 导入的生成模块，其他生成文件是入口或内部模块，导入会产生副作用
  */
-const PUBLIC_MODULES = ['i18n', 'api'];
+const PUBLIC_MODULES = ['i18n', 'api', 'links'];
 
 /** `$gemkit/*` 到生成文件的映射，供 alias 和 tsconfig `paths` 使用 */
 export const getPublicModules = (genDir: string) =>
@@ -308,6 +308,7 @@ function generateRoutes(genDir: string, srcDir: string) {
   const serverRoutes: { tag: string; server: string }[] = [];
   const addServerRoute = ({ tag, server }: { tag: string; server?: string }) =>
     server && serverRoutes.push({ tag, server });
+  const pages: PageNode[] = [];
   const outlets: { tag: string; routes: object[]; error: boolean }[] = [];
   // 根 layout 也通过路由加载，这样可以和其他 layout 一样加载数据
   if (root.file) {
@@ -316,6 +317,7 @@ function generateRoutes(genDir: string, srcDir: string) {
     addServerRoute(root);
   }
   const collect = (layout: LayoutNode) => {
+    pages.push(...layout.pages);
     layout.pages.forEach(addServerRoute);
     layout.layouts.forEach(({ layout: sub }) => addServerRoute(sub));
     const routes = [
@@ -329,6 +331,7 @@ function generateRoutes(genDir: string, srcDir: string) {
   };
   collect(root);
 
+  render(genDir, 'links.ts', 'links', { pages });
   render(genDir, 'routes.ts', 'routes', {
     rootLayout: root.file && importPath(root.file, root.ssr),
     layouts,

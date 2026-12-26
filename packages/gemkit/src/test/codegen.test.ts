@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -188,6 +189,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
     'client.ts',
     'env.d.ts',
     'i18n.ts',
+    'links.ts',
     'package.json',
     'routes.ts',
     'server.ts',
@@ -227,7 +229,12 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
 
   assert.deepEqual(JSON.parse(read('tsconfig.json')), {
     compilerOptions: {
-      paths: { '$gemkit/i18n': ['./i18n.ts'], '$gemkit/api': ['./api.ts'], 'src/*': ['../src/*'] },
+      paths: {
+        '$gemkit/i18n': ['./i18n.ts'],
+        '$gemkit/api': ['./api.ts'],
+        '$gemkit/links': ['./links.ts'],
+        'src/*': ['../src/*'],
+      },
       rootDirs: ['../src', './types'],
     },
     files: ['./env.d.ts', './auto-import.d.ts'],
@@ -445,4 +452,56 @@ test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只�
   assert.deepEqual(generate(mixed, {}), { spa: false, clientRoutes: true, warnings: [] });
   assert.match(fs.readFileSync(path.join(ssr, '.gemkit/server.ts'), 'utf8'), /import "..\/src\/app";/);
   assert.doesNotMatch(fs.readFileSync(path.join(ssr, '.gemkit/server.ts'), 'utf8'), /app.client/);
+});
+
+test('generate: links 只包含页面，路径和参数随文件更新', ({ assert }) => {
+  const root = createFixture([
+    'src/pages/index.ts',
+    'src/pages/_error.ts',
+    'src/pages/api.server.ts',
+    'src/pages/(app)/_layout.ts',
+    'src/pages/(app)/[id]/[...rest].ts',
+    'src/pages/about.ts',
+  ]);
+  const modules = path.join(root, 'node_modules/@mantou');
+  fs.mkdirSync(modules, { recursive: true });
+  fs.symlinkSync(path.resolve(__dirname, '../..'), path.join(modules, 'gemkit'), 'dir');
+  generate(root, {});
+  const file = path.join(root, '.gemkit/links.ts');
+  const links = require(file);
+  assert.deepEqual(links.routes, {
+    '/': { pattern: '/' },
+    '/about': { pattern: '/about' },
+    '/:id/*': { pattern: '/:id/*', rest: 'rest' },
+  });
+  assert.equal(links.path('/'), '/');
+  assert.equal(links.path('/:id/*', { id: 'a/b #', rest: 'x/y' }), '/a%2Fb%20%23/x/y');
+  fs.renameSync(path.join(root, 'src/pages/(app)/[id]'), path.join(root, 'src/pages/(app)/[gid]'));
+  fs.unlinkSync(path.join(root, 'src/pages/index.ts'));
+  generate(root, {});
+  fs.writeFileSync(
+    path.join(root, 'check.ts'),
+    `import { path, routes } from './.gemkit/links';
+    path('/about');
+    path('/:gid/*', { gid: '42', rest: 'a/b' });
+    // @ts-expect-error 已删除页面
+    routes['/'];
+    // @ts-expect-error 参数已改名
+    path('/:id/*', { id: '42', rest: 'a/b' });
+    // @ts-expect-error 缺少参数
+    path('/:gid/*');
+    // @ts-expect-error 参数名错误
+    path('/:gid/*', { id: '42', rest: 'a/b' });
+    // @ts-expect-error 静态页面不接受参数
+    path('/about', {});
+    `,
+  );
+  execFileSync(
+    'tsc',
+    ['--strict', '--noEmit', '--skipLibCheck', '--module', 'preserve', '--target', 'esnext', 'check.ts'],
+    {
+      cwd: root,
+      stdio: 'inherit',
+    },
+  );
 });

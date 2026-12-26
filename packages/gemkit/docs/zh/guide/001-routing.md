@@ -23,6 +23,25 @@
 
 动态参数和通配路由只有在路径已知时才会预渲染，见[动态路径](./002-pages.md#动态路径)。
 
+## 页面链接
+
+`gemkit sync` 和开发服务根据页面文件生成 `$gemkit/links`。输入路径时编辑器会提示可用页面，
+改名或删除页面后，类型检查能找出失效的链接。导入链接不会加载目标页面。
+
+```ts
+import { path, routes } from '$gemkit/links';
+
+html`<gem-link .route=${routes['/about']}>关于</gem-link>`;
+html`<gem-link .path=${path('/blog/:slug', { slug })}>文章</gem-link>`;
+history.push({ path: path('/blog/*', { rest: 'a/b' }) });
+```
+
+`routes` 的键是去掉路由分组的页面路径模板，可以用
+`createPath(routes['/blog/:slug'].pattern, { slug })` 填入已编码的参数，也可以用
+`matchPath(routes['/blog/:slug'].pattern, pathname)` 匹配路径。
+`path` 检查参数名，普通参数使用 `encodeURIComponent` 编码，`[...rest]` 的值原样保留。
+静态页面直接使用 `path('/about')`。返回的路径不含语言前缀。
+
 ## 布局
 
 目录中可以包含 `_layout.ts`。默认导出是用 `@layout` 标记的 Gem 元素，在子路由的位置渲染

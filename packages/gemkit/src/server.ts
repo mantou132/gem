@@ -21,9 +21,10 @@ import {
 import { createCookies } from './cookies';
 import { ActionFailure, HttpError, Redirect, type RouteError } from './error';
 import { getBasePath, LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
+import { createPagePath } from './links';
 import { formatMeta } from './meta';
 import { actionStore, getRouteMeta, getSSRRoutes } from './navigation';
-import { getPageOptions, type Params } from './page';
+import { getPageOptions } from './page';
 import {
   createServerContext,
   getRequestEvent,
@@ -128,13 +129,6 @@ function formatPreload(routeChunks: RouteChunks) {
     result += `<link rel="preload" as="${file.endsWith('.css') ? 'style' : 'script'}" href="${escapeHtml(file)}">`;
   }
   return result;
-}
-
-/** `rest` 是 `[...rest]` 的参数名，它的值可以包含 `/` */
-function fillPattern(pattern: string, params: Params, rest?: string) {
-  return pattern
-    .replace(/:([^/]+)/g, (_, name) => encodeURIComponent(params[name]))
-    .replace('*', () => (rest && params[rest]) || '');
 }
 
 const redirectResponse = ({ status, location }: Redirect) =>
@@ -612,7 +606,8 @@ export function createRenderer({
           continue;
         }
         const getParams = (await getServerModule(info.tag))?.paths || getPageOptions((await info.load()).default).paths;
-        for (const params of (await getParams?.({ lang })) || []) paths.push(fillPattern(pattern, params, info.rest));
+        for (const params of (await getParams?.({ lang })) || [])
+          paths.push(createPagePath({ pattern, rest: info.rest }, params));
       }
       for (const path of paths) pathLanguages.set(path, [...(pathLanguages.get(path) || []), lang]);
       localized.push(...(languages.length ? paths.map((path) => localize(lang, path)) : paths));

@@ -18,6 +18,7 @@
     "./client": "./src/client.ts",
     "./init": "./bin/init.js",
     "./internal": "./src/internal.ts",
+    "./internal/links": "./src/links.ts",
     "./internal/server": "./src/server.ts",
     "./handler": "./src/runtime.ts",
     "./adapters/*": "./src/adapters/*/runtime.ts",

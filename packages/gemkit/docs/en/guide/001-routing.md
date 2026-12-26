@@ -27,6 +27,25 @@ and a few special names define layouts, dynamic segments and error pages.
 Dynamic segments and catch-all routes are only prerendered when their paths are known. See
 [dynamic paths](./002-pages.md#dynamic-paths).
 
+## Page links
+
+`gemkit sync` and the dev server generate `$gemkit/links` from page files. Editors can suggest available
+pages and TypeScript can flag stale links after a rename or deletion. Importing links does not load the target pages.
+
+```ts
+import { path, routes } from '$gemkit/links';
+
+html`<gem-link .route=${routes['/about']}>About</gem-link>`;
+html`<gem-link .path=${path('/blog/:slug', { slug })}>Post</gem-link>`;
+history.push({ path: path('/blog/*', { rest: 'a/b' }) });
+```
+
+The keys of `routes` are page patterns without route groups. Use
+`createPath(routes['/blog/:slug'].pattern, { slug })` with an already encoded slug or use
+`matchPath(routes['/blog/:slug'].pattern, pathname)` to match a URL path.
+`path` checks parameter names, applies `encodeURIComponent` to single segments and preserves the value of
+`[...rest]` as supplied. For static pages, use `path('/about')`. The result excludes the language prefix.
+
 ## Layouts
 
 A directory can contain `_layout.ts`. The default export is a Gem element marked with `@layout`, and it renders

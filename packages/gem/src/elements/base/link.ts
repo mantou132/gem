@@ -14,9 +14,9 @@ import {
 } from '../../lib/decorators';
 import { css, GemElement, html } from '../../lib/element';
 import type { RouteOptions } from '../../lib/history';
-import { basePathStore, createHistoryParams, createPath, history, matchPath } from '../../lib/history';
+import { basePathStore, createHistoryParams, history } from '../../lib/history';
 import { isServer } from '../../lib/server';
-import { absoluteLocation } from '../../lib/utils';
+import { absoluteLocation, createPath, matchPath } from '../../lib/utils';
 import type { RouteItem } from './route';
 
 function isExternal(path: string) {
@@ -158,7 +158,7 @@ export class GemLinkElement extends GemElement {
     if (this.route) {
       const queryProp = this.#routeOptions?.query || '';
       const hashProp = this.#routeOptions?.hash || '';
-      return createPath(this.route, this.#routeOptions) + queryProp + hashProp;
+      return createPath(this.route.pattern, this.#routeOptions?.params) + queryProp + hashProp;
     } else {
       const url = this.href || this.path + this.query + this.hash;
       const { path, query } = history.getParams();
