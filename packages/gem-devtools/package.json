@@ -13,12 +13,12 @@
     "start": "pnpm build && concurrently -k npm:watch npm:browser"
   },
   "dependencies": {
-    "@mantou/gem": "^2.3.5",
+    "@mantou/gem": "^2.4.0",
     "webextension-polyfill": "^0.10.0"
   },
   "devDependencies": {
     "@gemjs/config": "^2.1.4",
-    "@mantou/gem-ssr": "^0.1.5",
+    "@mantou/gem-ssr": "^0.2.0",
     "@rsbuild/core": "^2.0.15",
     "@types/webextension-polyfill": "^0.10.7",
     "web-ext": "^7.8.0"
