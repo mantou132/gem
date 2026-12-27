@@ -50,7 +50,8 @@ function createThemeFromProps<T extends Record<string, unknown>>(
     {
       get(target: any, key: string | symbol) {
         // SSR 的主题值和样式表都要按请求隔离。
-        if (isServer && key === SheetToken) return getRequestValue(styleSheet, () => updateContent(css({})[SheetToken]));
+        if (isServer && key === SheetToken)
+          return getRequestValue(styleSheet, () => updateContent(css({})[SheetToken]));
         if (typeof key === 'string' && !target[key]) {
           const [_, origin, weight] = key.match(/^(\w*Color)(\d+)$/) || [];
           if (origin) target[key] = `oklch(from ${target[origin]} calc(l - ${(Number(weight) - 400) / 1000}) c h)`;

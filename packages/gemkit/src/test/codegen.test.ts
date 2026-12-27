@@ -505,3 +505,23 @@ test('generate: links 只包含页面，路径和参数随文件更新', ({ asse
     },
   );
 });
+
+test('语言目录和无前缀的嵌套路由组', ({ assert }) => {
+  const root = createFixture([
+    'src/locales/en/basic.json',
+    'src/locales/ja/basic.json',
+    'src/pages/index.ts',
+    'src/pages/(app)/_layout.ts',
+    ['src/pages/(app)/_layout.server.ts', 'export const ssr = false;\nexport const localePrefix = false;'],
+    'src/pages/(app)/games.ts',
+    'src/pages/(app)/room/[id].ts',
+  ]);
+  generate(root, { localeFile: 'basic.json', prefixDefaultLanguage: true });
+  const code = fs.readFileSync(path.join(root, '.gemkit/i18n.ts'), 'utf8');
+  assert.match(code, /ja\/basic.json/);
+  assert.match(code, /export const i18n: I18n</);
+  assert.doesNotMatch(code, /export const usesLocalePrefix|preloadFallback/);
+  assert.match(code, /\["\/room\/:id",false\]/);
+  assert.match(code, /\["\/games",false\]/);
+  assert.match(code, /\["\/",true\]/);
+});

@@ -95,7 +95,7 @@ class DuoyunTestElement extends GemElement {
   get #src() {
     return this.src || 'test';
   }
-  
+
   // Use `@memo` for expensive computations, its argument receives the instance and returns a dependency array
   // Runs before each render, the body only runs when dependencies change
   // `@willMount` is built on `@memo`
@@ -112,7 +112,7 @@ class DuoyunTestElement extends GemElement {
   #print = () => {
     console.log('updated');
     return () => console.log('clear');
-  }
+  };
 
   // `@template` marks the render function, its optional argument is a condition to render different content
   // Without a condition it always applies
@@ -127,7 +127,7 @@ class DuoyunTestElement extends GemElement {
       <div class=${classMap({ div: true })} v-if=${this.show}>Show</div>
       <div v-else class=${style1.content} style=${styleMap({ fontSize: '10px' })}>None</div>
     `;
-  }
+  };
 
   // After each update, recompute the theme when dependencies change; without dependencies it updates every time
   @elementTheme((i) => [i.show])
@@ -137,13 +137,12 @@ class DuoyunTestElement extends GemElement {
   @fallback()
   #errorContent = (err) => {
     return html`Error: ${err}`;
-  }
+  };
 
   // Gem elements use ES decorators, which fully describe the element, no extra custom element declarations needed
   // Don't use lifecycle methods, they are deprecated! Decorate plain functions instead
   // Prefer ES private fields (`#aaa`) over class methods to avoid `this` binding issues
 }
-
 ```
 
 ## Gem Best Practices

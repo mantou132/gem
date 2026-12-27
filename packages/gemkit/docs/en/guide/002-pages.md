@@ -166,7 +166,8 @@ export function paths() {
 }
 ```
 
-`paths` is called for each language with `{ lang }`, so different languages can have different pages.
+By default, Gemkit calls `paths({ lang })` for each language, so languages can have different pages.
+With `localePrefix = false`, it calls `paths` once with the default language.
 The page `paths` option is enough for routes without a server module. The server module `paths` is useful
 when the list comes from the file system or a database.
 

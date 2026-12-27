@@ -32,7 +32,7 @@ The root layout is `src/pages/_layout.ts`. It wraps every page, including the er
 URL of its own; it is matched by the directory it is in.
 
 Nested layouts are kept when navigating between pages under the same layout. The root layout stays for
-the whole session unless the language changes, and a nested layout stays while its params don't change.
+client-side navigation, and a nested layout stays while its params don't change.
 This is useful for sidebars, tabs and other UI that should not be recreated on every navigation.
 
 ## Layout data

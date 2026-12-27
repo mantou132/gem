@@ -1,4 +1,14 @@
-import { connect, createStore, history, QueryString, titleStore } from '@mantou/gem';
+import {
+  connect,
+  createStore,
+  getInternalPath,
+  getUrlBarPath,
+  history,
+  QueryString,
+  setPathTransform,
+  titleStore,
+} from '@mantou/gem';
+import { I18n } from '@mantou/gem/helper/i18n';
 import { isolate, isServer } from '@mantou/gem/lib/server';
 import { waitServerElements } from '@mantou/gem-ssr/decorators';
 
@@ -15,7 +25,8 @@ import {
 import { getActionName } from './constants';
 import { loadPageElements } from './elements';
 import { type ActionFailure, type ErrorData, HttpError, Redirect, type RouteError } from './error';
-import { type Meta, updateMeta } from './meta';
+import { localizePath, saveLanguage, splitLanguage } from './i18n';
+import { getSeoLinks, type Meta, updateMeta, updateSeoLinks } from './meta';
 import { getPageOptions, type Params } from './page';
 import { requestState, runServerLoad, setSSRData, setSSRError, setSSRReady, toRouteError } from './request';
 import { errorPage, hasServerLoad, type MatchedRoute, matchRoutes, type RouteInfo } from './route';
@@ -86,6 +97,7 @@ interface RouteResult {
   data: unknown;
   title?: string;
   meta: Meta;
+  headRevision: number;
 }
 
 // 已提交（正在显示）的路由，`path` 是提交时的页面路径；不使用 store，避免被当作需要同步的 store 输出
@@ -124,12 +136,74 @@ export function getLevel(owner: string, routes: RouteResult[]) {
 
 type ElementModule = { default: CustomElementConstructor };
 
-// 应用的 i18n，加载模块后等待模块中创建的子模块加载语言包
-let i18n: { ready: Promise<unknown> } | undefined;
+let i18n: RouteI18n<any> | undefined;
+const siteUrl = process.env.GEMKIT_SITE;
+let localizedPath: (lang: string, path: string) => string;
+let split: (pathname: string) => { path: string; lang: string };
 
-/** 设置应用的 i18n，加载 layout 和页面模块后等待语言包加载完成再渲染 */
-export function setI18n(value: typeof i18n) {
+export function setI18n(value: RouteI18n<any>, prefixDefault: boolean, usesPrefix?: (path: string) => boolean) {
   i18n = value;
+  if (usesPrefix) value.usesLocalePrefix = usesPrefix;
+  if (isServer) return;
+  connect(value.store, () => {
+    headRevision++;
+    if (!navigationStore.pending && !pendingLanguageUpdate && !refreshing) {
+      refreshing = refreshHead().finally(() => {
+        refreshing = undefined;
+      });
+    }
+  });
+  const languages = Object.keys(value.resources);
+  split = (pathname) => splitLanguage(pathname, languages, value.fallbackLanguage, prefixDefault);
+  localizedPath = (lang, path) =>
+    value.usesLocalePrefix(path) ? localizePath(lang, path, value.fallbackLanguage, prefixDefault) : path;
+  setPathTransform({
+    encode: (path) => localizedPath(value.currentLanguage, path),
+    decode: (pathname) => split(pathname).path,
+  });
+  // Gem 在语言模块之前初始化，重新解析首条记录，不改写浏览器地址。
+  const path = getInternalPath(location.pathname);
+  history.updateParams({ path });
+  routeStore({ path });
+}
+
+// 语言路径需要重新加载数据。在同一轮提交中更新现有元素，避免新翻译配上旧数据。
+let pendingLanguageUpdate: (() => void) | undefined;
+
+function flushLanguageUpdate() {
+  const update = pendingLanguageUpdate;
+  pendingLanguageUpdate = undefined;
+  update?.();
+}
+
+export class RouteI18n<T> extends I18n<T> {
+  usesLocalePrefix: (path: string) => boolean = () => true;
+
+  protected override scheduleLanguageUpdate(update: () => void) {
+    if (!isServer && this === i18n && this.usesLocalePrefix(history.getParams().path)) {
+      pendingLanguageUpdate = update;
+    } else {
+      super.scheduleLanguageUpdate(update);
+    }
+  }
+
+  override async setLanguage(lang: string, fromHistory = false) {
+    const previous = this.currentLanguage;
+    const result = await super.setLanguage(lang);
+    if (isServer || this !== i18n || previous === lang || this.currentLanguage !== lang) return result;
+    const { path, query } = history.getParams();
+    const saving = saveLanguage(lang);
+    // 前进后退时地址已经改变，不再创建历史记录。
+    if (fromHistory) {
+      await saving;
+    } else if (this.usesLocalePrefix(path)) {
+      history.push({ path, query, hash: location.hash });
+      await Promise.all([saving, startNavigation({ invalidate: true, keepScroll: true })]);
+    } else {
+      await Promise.all([saving, refreshing]);
+    }
+    return result;
+  }
 }
 
 // 服务端渲染时加载的 layout 和页面（包括错误页面），以及由客户端渲染的路由，水合时客户端会加载它们的模块
@@ -173,6 +247,7 @@ interface Navigation {
   key: string;
   /** 不复用 layout 的数据，提交表单或者 `invalidate()` 后 */
   invalidate?: boolean;
+  keepScroll?: boolean;
   /** 加载前就确定出错的路由，例如 `handle`、action 的错误，在它的位置渲染错误页面 */
   error?: RouteError;
   /** 服务端数据，layout 和页面共用一个请求 */
@@ -223,16 +298,45 @@ async function loadRoute(nav: Navigation, { info, params }: MatchedRoute, error?
   const cls = await loadModule(info);
   const reused = info.layout && !nav.invalidate && getReusableLayout(info.tag, params);
   const data = error || (reused ? reused.data : await loadData(nav, cls, info, params));
-  const ctx = { params, data };
-  const { title, meta } = getPageOptions(cls);
+  return withHead({ info, cls, params, data });
+}
+
+let headRevision = 0;
+let refreshing: Promise<void> | undefined;
+
+async function withHead(route: Pick<RouteResult, 'info' | 'cls' | 'params' | 'data'>): Promise<RouteResult> {
+  const { title, meta } = getPageOptions(route.cls);
+  const ctx = { params: route.params, data: route.data };
   return {
-    info,
-    cls,
-    params,
-    data,
+    ...route,
+    headRevision,
     title: typeof title === 'function' ? await title(ctx) : title,
     meta: (typeof meta === 'function' ? await meta(ctx) : meta) || {},
   };
+}
+
+// 各层路由并行加载。等待后备翻译时，其他层也可能已经计算过标题，提交前统一检查。
+async function settleHeads(routes: RouteResult[]) {
+  if (!i18n || isServer) return routes;
+  await i18n.ready;
+  while (routes.some((route) => route.headRevision !== headRevision)) {
+    routes = await Promise.all(routes.map((route) => (route.headRevision === headRevision ? route : withHead(route))));
+    await i18n.ready;
+  }
+  return routes;
+}
+
+// 翻译更新时复用当前路由的数据，不重新执行 load。
+async function refreshHead() {
+  const { routes, path } = committed;
+  if (path === undefined) return;
+  const updated = await settleHeads(routes);
+  if (routes !== committed.routes) return;
+  const previousTitle = getCommittedTitle();
+  committed.routes = updated;
+  const title = getCommittedTitle();
+  if (title !== previousTitle) titleStore({ title });
+  updateMeta(getRouteMeta(path));
 }
 
 /**
@@ -300,7 +404,26 @@ function commit({ path, query }: Navigation, routes: RouteResult[]) {
   committed.path = path;
   committed.routes = routes;
   for (const outlet of outlets) outlet.update();
-  if (!isServer) updateMeta(getRouteMeta(path));
+  if (!isServer) {
+    flushLanguageUpdate();
+    updateMeta(getRouteMeta(path));
+    // 水合时保留服务端精确的语言列表。动态参数对应的语言由服务端 paths 决定，客户端不猜测。
+    if (siteUrl && navigated) {
+      const languages =
+        i18n?.usesLocalePrefix(path) && page && !Object.keys(page.params).length ? Object.keys(i18n.resources) : [];
+      updateSeoLinks(
+        !page || page.info === errorPage
+          ? []
+          : getSeoLinks(
+              siteUrl,
+              getUrlBarPath(path),
+              languages,
+              i18n?.fallbackLanguage || '',
+              (lang) => history.basePath + localizedPath(lang, path),
+            ),
+      );
+    }
+  }
   // 水合时定义元素后立即升级，在更新 `routeStore` 之后
   for (const { info, cls } of routes) defineElement(info.tag, cls);
   setSSRReady();
@@ -386,12 +509,13 @@ async function restoreScrollPosition({ key }: Navigation) {
 async function run(nav: Navigation) {
   const isCurrent = () => navigation.current === nav;
   try {
-    const routes = await loadRoutes(nav);
+    const routes = await settleHeads(await loadRoutes(nav));
     if (!isCurrent()) return;
     await render(nav, routes);
     if (!isCurrent()) return;
     if (!isServer) {
-      restoreScrollPosition(nav);
+      if (nav.keepScroll) scrolledKey = nav.key;
+      else restoreScrollPosition(nav);
       navigationStore({ pending: false });
     }
     nav.done.resolve();
@@ -399,13 +523,16 @@ async function run(nav: Navigation) {
     if (!isCurrent()) return;
     // 替换当前导航
     if (!isServer && err instanceof Redirect) return navigate(err.location, { replace: true });
-    if (!isServer) navigationStore({ pending: false });
+    if (!isServer) {
+      flushLanguageUpdate();
+      navigationStore({ pending: false });
+    }
     nav.done.reject(err);
   }
 }
 
 /** 开始导航到当前地址，取代进行中的导航 */
-function startNavigation(options: Pick<Navigation, 'invalidate' | 'error'> = {}) {
+function startNavigation(options: Pick<Navigation, 'invalidate' | 'error' | 'keepScroll'> = {}) {
   const { path, query } = history.getParams();
   // 已经知道出错的路由时，不再加载更内层的路由
   const matched = matchRoutes(path);
@@ -448,8 +575,17 @@ export function loadServerRoutes() {
 /** 客户端开始路由：水合服务端渲染的页面，路径或者查询参数改变时导航，记录和恢复页面的滚动位置 */
 export function startRouter() {
   history.addEventListener('beforechange', rememberScrollPosition);
-  connect(history.store, () => {
+  connect(history.store, async () => {
     const { path, query } = history.getParams();
+    if (i18n?.usesLocalePrefix(path)) {
+      const { lang } = split(location.pathname.slice(history.basePath.length));
+      if (lang !== i18n.currentLanguage) {
+        const key = history.currentKey;
+        await i18n.setLanguage(lang, true);
+        if (key === history.currentKey) startNavigation({ invalidate: true });
+        return;
+      }
+    }
     const { current } = navigation;
     // 只有 hash 或者历史记录的状态改变
     if (current && path === current.path && String(query) === String(current.query)) return;
@@ -459,7 +595,7 @@ export function startRouter() {
 }
 
 /**
- * 客户端跳转到 `href`，语言（`basePath`）不同时重新加载页面，和当前地址相同时重新加载路由，
+ * 客户端跳转到 `href`，跨站或显式跳转到另一种语言的完整 URL 时重新加载页面，和当前地址相同时重新加载路由，
  * 页面渲染后 resolve；`invalidate` 时不使用缓存，`error` 是需要渲染错误页面的路由
  */
 export function navigate(
@@ -473,7 +609,11 @@ export function navigate(
     location.assign(href);
     return new Promise<void>(() => {});
   }
-  const path = pathname.slice(basePath.length) || '/';
+  const path = getInternalPath(pathname);
+  if (i18n?.usesLocalePrefix(path) && pathname !== getUrlBarPath(path)) {
+    location.assign(href);
+    return new Promise<void>(() => {});
+  }
   const current = history.getParams();
   // `QueryString` 的字符串包含 `?`，统一成 `URLSearchParams` 再比较
   if (path !== current.path || String(new URLSearchParams(search)) !== String(new URLSearchParams(current.query))) {

@@ -225,10 +225,9 @@ data file.
 
 ## Switch language
 
-Language links are normal `<a href>` links, switching language reloads the whole page.
-
-The base path, language pack and all content change, so a reload is the simplest and most consistent
-behavior, and it matches the server-rendered result.
+When you call [`i18n.setLanguage()`](./009-i18n.md#switching-language), Gemkit waits for the main pack and submodules.
+Localized routes navigate on the client, reload layout and page data for the new URL, and reuse page elements.
+Routes with prefixes disabled update translations and page metadata in place.
 
 ## Content sources
 

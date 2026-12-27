@@ -1,4 +1,16 @@
-import { adoptedStyle, createRef, css, customElement, GemElement, history, html, mounted, template } from '@mantou/gem';
+import {
+  adoptedStyle,
+  createRef,
+  css,
+  customElement,
+  GemElement,
+  getInternalPath,
+  getUrlBarPath,
+  history,
+  html,
+  mounted,
+  template,
+} from '@mantou/gem';
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 
 import { i18n } from '$gemkit/i18n';
@@ -150,7 +162,7 @@ const globalStyle = `
 
 /** 本地搜索的索引，由 `search-index` 页面的数据文件提供 */
 const fetchSearchIndex = async (): Promise<SearchItem[]> => {
-  const res = await fetch(`${history.basePath}/search-index/__data.json`);
+  const res = await fetch(`${getUrlBarPath('/search-index')}/__data.json`);
   const { data } = await res.json();
   return data['gemkit-page-search-index'];
 };
@@ -168,7 +180,7 @@ export class GbpDocsearchElement extends GemElement {
   /** 站内链接客户端导航，链接包含语言前缀 */
   #navigate = (url: string) => {
     const { pathname, search, hash } = new URL(url, location.href);
-    history.push({ path: pathname.slice(history.basePath.length) || '/', query: search, hash });
+    history.push({ path: getInternalPath(pathname), query: search, hash });
   };
 
   #timer = 0;
@@ -202,6 +214,7 @@ export class GbpDocsearchElement extends GemElement {
   #init = async () => {
     if (docsearch === 'local') this.#miniSearch = this.#initLocalSearch();
     const { default: docSearch } = await import(/* webpackIgnore: true */ moduleLink);
+    if (!this.isConnected) return;
     const locale = locales[i18n.currentLanguage];
     const { appId, apiKey = '', indexName = '' } = typeof docsearch === 'object' ? docsearch : {};
     // https://docsearch.algolia.com/docs/api

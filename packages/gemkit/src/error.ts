@@ -1,6 +1,6 @@
 // 跳转和错误，`load`、`actions`、`handle` 和 API 路由中使用
 
-import { history } from '@mantou/gem';
+import { getUrlBarPath } from '@mantou/gem';
 
 import type { SchemaIssue } from './types';
 
@@ -12,13 +12,14 @@ export class Redirect {
 }
 
 /**
- * `/` 开头的应用路径加上当前语言的前缀（`basePath`），和 `history.push` 一样，其他地址（例如完整的 URL）不变；
+ * `/` 开头的应用路径按目标路由添加前缀，和 `history.push` 一样，其他地址（例如完整的 URL）不变；
  * API 路由没有语言，`$gemkit/api` 在客户端加上当前页面的前缀
  */
 export function localizeLocation(location: string) {
-  const { basePath } = history;
-  if (!basePath || !location.startsWith('/') || location.startsWith('//')) return location;
-  return location === '/' ? basePath : basePath + location;
+  if (!location.startsWith('/') || location.startsWith('//')) return location;
+  const [path] = location.split(/[?#]/, 1);
+  const target = getUrlBarPath(path);
+  return (path === '/' && target !== '/' ? target.replace(/\/$/, '') : target) + location.slice(path.length);
 }
 
 /**

@@ -52,7 +52,7 @@ export default defineConfig({
 - 类型：`boolean`
 - 默认值：`false`
 
-默认语言也使用路径前缀，例如 `/en/about`。没有前缀的路径跳转到用户上次使用的语言、浏览器偏好的语言或者默认语言，
+默认语言也使用路径前缀，例如 `/en/about`。除 `localePrefix = false` 的页面外，没有前缀的路径跳转到用户上次使用的语言、浏览器偏好的语言或者默认语言，
 静态托管时也一样，见[国际化](../guide/009-i18n.md#没有前缀的路径)。
 
 ### `prerender`

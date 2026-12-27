@@ -59,6 +59,8 @@ test('i18n SSR：`ready` 等待渲染时创建的子模块加载语言包', asyn
 
 // 下面在客户端执行，使用第一个测试的服务端输出
 test('i18n 客户端：使用服务端输出的语言包，不再加载', async ({ assert }) => {
+  const storage = mockStorage();
+  storage.set('gem-i18n:current', 'en');
   const container = document.createElement('div');
   container.innerHTML = await ssr('i18n.ts', 'page', 'zh', true);
   document.body.append(container);
@@ -69,6 +71,7 @@ test('i18n 客户端：使用服务端输出的语言包，不再加载', async 
   assert.equal(sub.get('title'), '子模块');
   await i18n.ready;
   assert.deepEqual(loads, []);
+  assert.equal(storage.get('gem-i18n:current'), 'en', '水合不覆盖语言偏好');
 });
 
 test('i18n 客户端：没有服务端输出的子模块只加载当前语言', async ({ assert }) => {
@@ -134,10 +137,17 @@ test('i18n 客户端：缓存语言包，加载完成前先使用缓存，加载
 
   // 模拟刷新页面
   version = 2;
+  const { connect } = await import('@mantou/gem');
   const second = create();
+  let translation = '';
+  const disconnect = connect(second.store, () => {
+    translation = second.get('text');
+  });
   assert.equal(second.get('text'), '你好 1', '构造后同步使用缓存');
   await second.ready;
   await tick();
+  disconnect();
+  assert.equal(translation, '你好 2');
   assert.equal(second.get('text'), '你好 2', '加载完成后更新');
   assert.equal(storage.get('packs:pack:zh'), JSON.stringify({ text: '你好 2' }));
 
@@ -227,4 +237,34 @@ test('i18n 客户端：快速切换时加载慢的语言包不覆盖后选择的
   assert.equal(sub.get('title'), 'サブ');
   await main.ready;
   assert.equal(main.get('text'), 'こんにちは');
+});
+
+test('i18n 客户端：订阅主模块能收到子模块的后备翻译和语言切换，取消订阅后停止', async ({ assert }) => {
+  const { connect } = await import('@mantou/gem');
+  const { I18n } = await import('@mantou/gem/helper/i18n');
+  const main = new I18n({
+    currentLanguage: 'ja',
+    fallbackLanguage: 'en',
+    cachePrefix: 'head',
+    resources: { en: {}, ja: {}, zh: {} },
+  });
+  const sub = main.createSubModule<{ description: string }>('meta', {
+    en: async () => ({ description: 'Description' }),
+    ja: {},
+    zh: { description: '描述' },
+  });
+  const updates: string[] = [];
+  const disconnect = connect(main.store, () => updates.push(sub.get('description')));
+  await main.ready;
+  assert.deepEqual(updates, []);
+  assert.equal(sub.get('description'), '[description]');
+  await main.ready;
+  assert.deepEqual(updates, ['Description']);
+  await main.setLanguage('zh');
+  await tick();
+  assert.deepEqual(updates, ['Description', '描述']);
+  disconnect();
+  await main.setLanguage('en');
+  await tick();
+  assert.equal(updates.length, 2);
 });

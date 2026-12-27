@@ -24,3 +24,13 @@ Gem 导出 `history` 对象，在 [History API](https://developer.mozilla.org/en
 | --------------- | -------------------------------- |
 | `titleStore`    | 文档标题对应的 Store             |
 | `basePathStore` | 保存 `history.basePath` 的 Store |
+
+## 路径转换
+
+从 `@mantou/gem` 导入以下 API。
+- `setPathTransform(transform: PathTransform)` 注册一对路径转换函数。SSR 按请求隔离。
+- `getUrlBarPath(path)` 先调用 `encode`，再加上 `history.basePath`。
+- `getInternalPath(pathname)` 先移除 `history.basePath`，再调用 `decode`。
+
+例如应用部署在 `/docs`，转换函数为日语页面添加 `/ja` 时，应用路径 `/about` 对应地址栏路径
+`/docs/ja/about`。这两个函数只处理路径，查询参数和锚点单独传递。

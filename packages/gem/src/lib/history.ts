@@ -1,6 +1,6 @@
 // https://github.com/WICG/navigation-api#stakeholder-feedback
 
-import { getRequestValue } from './server';
+import { getRequestValue, isolate } from './server';
 import { connect, createStore } from './store';
 import { absoluteLocation, cleanObject, createPath, GemError, QueryString } from './utils';
 
@@ -62,13 +62,27 @@ function validData(data: any) {
   }
 }
 
-function getUrlBarPath(internalPath: string) {
-  return gemHistory.basePath ? gemHistory.basePath + internalPath : internalPath;
+// 框架在应用路径和地址栏路径之间转换，部署目录始终在最外层。SSR 按请求隔离。
+export interface PathTransform {
+  encode(path: string): string;
+  decode(pathname: string): string;
 }
 
-function getInternalPath(urlBarPath: string) {
-  if (urlBarPath === gemHistory.basePath) return '/';
-  return urlBarPath.replace(new RegExp(`^${gemHistory.basePath}/`), '/');
+const paths = isolate<{ transform?: PathTransform }>({});
+
+export function setPathTransform(transform: PathTransform) {
+  paths.transform = transform;
+}
+
+export function getUrlBarPath(path: string) {
+  return gemHistory.basePath + (paths.transform?.encode(path) ?? path);
+}
+
+export function getInternalPath(pathname: string) {
+  const { basePath } = gemHistory;
+  const path =
+    pathname === basePath ? '/' : pathname.startsWith(basePath + '/') ? pathname.slice(basePath.length) : pathname;
+  return paths.transform?.decode(path) ?? path;
 }
 
 // 切换到新的历史记录状态

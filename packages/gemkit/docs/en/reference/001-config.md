@@ -55,7 +55,7 @@ language file.
 - Type: `boolean`
 - Default: `false`
 
-Put the default language under a prefix too, for example `/en/about`. Unprefixed paths redirect to the
+Put the default language under a prefix too, for example `/en/about`. Except on routes with `localePrefix = false`, unprefixed paths redirect to the
 language the user used last, the browser's preferred language or the default language, including on a
 static host. See [Internationalization](../guide/009-i18n.md#unprefixed-paths).
 

@@ -6,6 +6,7 @@ import test from 'node:test';
 import { GemElement, html, template } from '@mantou/gem';
 
 import { prerenderPage } from '../handler';
+import { getSeoLinks } from '../meta';
 import { setOutlets } from '../outlet';
 import { layout, page } from '../page';
 import { layoutRoute, pageRoute } from '../route';
@@ -130,4 +131,24 @@ test('htmlTemplate: 将静态 HTML 字符串作为模版渲染，服务端不写
   const second = htmlTemplate('<p>hello</p>');
   assert.deepEqual(first.strings.raw, ['<p>hello</p>']);
   assert.notEqual(first.strings, second.strings);
+});
+
+test('SEO：官网、无前缀页面和仅部分语言可用的动态页面', () => {
+  const links = (path: string, languages: string[]) =>
+    getSeoLinks('https://example.com', path, languages, 'en', (lang) => `/${lang}/privacy`);
+  assert.deepEqual(
+    links('/ja/privacy', ['en', 'ja']).map(({ href }) => href),
+    [
+      'https://example.com/ja/privacy',
+      'https://example.com/en/privacy',
+      'https://example.com/ja/privacy',
+      'https://example.com/en/privacy',
+    ],
+  );
+  assert.deepEqual(links('/login', []), [{ rel: 'canonical', hreflang: '', href: 'https://example.com/login' }]);
+  assert.equal(links('/ja/posts/1', ['ja']).length, 1);
+  assert.deepEqual(
+    links('/ja/privacy', ['zh', 'ja']).map(({ hreflang }) => hreflang),
+    ['', 'zh', 'ja'],
+  );
 });

@@ -3,7 +3,7 @@
 // 必须在 Gem 之前执行，用来模拟 DOM 环境
 import '@mantou/gem-ssr';
 
-import { history, matchPath, type TemplateResult, titleStore } from '@mantou/gem';
+import { matchPath, setPathTransform, type TemplateResult, titleStore } from '@mantou/gem';
 import type { I18n } from '@mantou/gem/helper/i18n';
 import { type RenderOptions, render, renderServerElement, runInRequest } from '@mantou/gem-ssr';
 
@@ -20,10 +20,10 @@ import {
 } from './constants';
 import { createCookies } from './cookies';
 import { ActionFailure, HttpError, Redirect, type RouteError } from './error';
-import { getBasePath, LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
+import { LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
 import { createPagePath } from './links';
-import { formatMeta } from './meta';
-import { actionStore, getRouteMeta, getSSRRoutes } from './navigation';
+import { formatMeta, formatSeoLinks, getSeoLinks } from './meta';
+import { actionStore, getRouteMeta, getSSRRoutes, RouteI18n } from './navigation';
 import { getPageOptions } from './page';
 import {
   createServerContext,
@@ -72,6 +72,7 @@ interface RendererOptions extends TitleOptions {
   defaultLanguage?: string;
   /** 默认语言也使用路径前缀，没有前缀的路径跳转到默认语言 */
   prefixDefaultLanguage?: boolean;
+  usesLocalePrefix?: (path: string) => boolean;
   /** 网站的完整地址，例如 `https://example.com`，配置后在 `<head>` 输出 `canonical` 和多语言 `hreflang` */
   site?: string;
   /** 客户端构建中 layout 和页面的标签名对应的 chunk 文件，渲染页面时预加载 */
@@ -148,6 +149,7 @@ export function createRenderer({
   languages = [],
   defaultLanguage = '',
   prefixDefaultLanguage = false,
+  usesLocalePrefix = i18n instanceof RouteI18n ? i18n.usesLocalePrefix : () => true,
   site,
   routeChunks = {},
   version,
@@ -177,26 +179,8 @@ export function createRenderer({
   };
 
   const split = (pathname: string) => splitLanguage(pathname, languages, defaultLanguage, prefixDefaultLanguage);
-  const localize = (lang: string, path: string) => localizePath(lang, path, defaultLanguage, prefixDefaultLanguage);
-
-  /** 配置了 `site` 时输出规范地址和多语言 `hreflang`（仅在 200 页面输出） */
-  const formatSeoLinks = (lang: string, path: string) => {
-    if (!site) return '';
-    const toUrl = (p: string) => new URL(p, site).href;
-    const links = [`<link rel="canonical" href="${escapeHtml(toUrl(localize(lang, path)))}">`];
-    const langs = pathLanguages.get(path) || languages;
-    if (langs.length > 1) {
-      for (const l of langs) {
-        links.push(`<link rel="alternate" hreflang="${escapeHtml(l)}" href="${escapeHtml(toUrl(localize(l, path)))}">`);
-      }
-      if (langs.includes(defaultLanguage)) {
-        links.push(
-          `<link rel="alternate" hreflang="x-default" href="${escapeHtml(toUrl(localize(defaultLanguage, path)))}">`,
-        );
-      }
-    }
-    return links.join('');
-  };
+  const localize = (lang: string, path: string) =>
+    usesLocalePrefix(path) ? localizePath(lang, path, defaultLanguage, prefixDefaultLanguage) : path;
 
   /** 预渲染的路径（不包含语言前缀）存在的语言，没有前缀的路径的跳转页面只跳转到这些语言 */
   const pathLanguages = new Map<string, string[]>();
@@ -229,7 +213,8 @@ export function createRenderer({
 
   const setLanguage = async (pathname: string) => {
     const { lang, path } = split(trimTrailingSlash(pathname));
-    history.basePath = getBasePath(lang, defaultLanguage, prefixDefaultLanguage);
+    if (languages.length)
+      setPathTransform({ encode: (target) => localize(lang, target), decode: (url) => split(url).path });
     await i18n?.setLanguage(lang);
     return { lang, path };
   };
@@ -327,7 +312,18 @@ export function createRenderer({
       ? `<script type="application/json" id="${DATA_SCRIPT_ID}">${JSON.stringify(ssrData.current).replaceAll('<', '\\u003c')}</script>`
       : '';
     const status = requestState.error?.status ?? (matchPage(path) ? 200 : 404);
-    const seoLinks = status === 200 ? formatSeoLinks(lang, path) : '';
+    const seoLinks =
+      site && status === 200
+        ? formatSeoLinks(
+            getSeoLinks(
+              site,
+              localize(lang, path),
+              usesLocalePrefix(path) ? pathLanguages.get(path) || languages : [],
+              defaultLanguage,
+              (target) => localize(target, path),
+            ),
+          )
+        : '';
     let html = template
       .replace(
         /<title>[\s\S]*?<\/title>/,
@@ -371,7 +367,11 @@ export function createRenderer({
       if (typeof input === 'string' && !(await isPrerenderable(path))) throw new NotPrerenderable();
       return runHandle(url, path, async (err) => {
         // 所有语言都有前缀时，没有前缀的路径跳转到用户的语言
-        if (localize(lang, path) !== trimTrailingSlash(url.pathname)) return redirectToLanguage(path, url.search);
+        if (localize(lang, path) !== trimTrailingSlash(url.pathname)) {
+          if (!usesLocalePrefix(path))
+            return new Response(null, { status: 302, headers: { location: path + url.search } });
+          return redirectToLanguage(path, url.search);
+        }
         if (err instanceof Redirect) return redirectResponse(err);
         // 在对应路由的位置渲染错误页面
         const error = err === undefined ? undefined : toRouteError(getErrorTarget(path), err);
@@ -601,6 +601,7 @@ export function createRenderer({
     for (const lang of languages.length ? languages : [defaultLanguage]) {
       const paths: string[] = [];
       for (const { pattern, info } of getPageRoutes()) {
+        if (lang !== defaultLanguage && !usesLocalePrefix(pattern)) continue;
         if (!/[:*]/.test(pattern)) {
           paths.push(pattern);
           continue;
@@ -612,7 +613,7 @@ export function createRenderer({
       for (const path of paths) pathLanguages.set(path, [...(pathLanguages.get(path) || []), lang]);
       localized.push(...(languages.length ? paths.map((path) => localize(lang, path)) : paths));
       // 没有前缀的路径输出跳转页面，静态托管时也能跳转到默认语言
-      if (prefixDefaultLanguage && lang === defaultLanguage) localized.push(...paths);
+      if (prefixDefaultLanguage && lang === defaultLanguage) localized.push(...paths.filter(usesLocalePrefix));
     }
     return localized;
   };

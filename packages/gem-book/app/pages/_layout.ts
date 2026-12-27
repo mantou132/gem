@@ -8,6 +8,7 @@ import {
   GemElement,
   history,
   html,
+  keyed,
   memo,
   property,
   template,
@@ -15,7 +16,7 @@ import {
 import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 import { htmlTemplate, layout, routeStore } from '@mantou/gemkit';
 
-import { i18n, localizePath } from '$gemkit/i18n';
+import { i18n } from '$gemkit/i18n';
 import { icons } from '../lib/icons';
 import { getContent, getSidebar, getVersion, isHomePage } from '../lib/site';
 import { primaryTextColor, theme } from '../lib/theme';
@@ -313,9 +314,8 @@ export default class RootLayout extends GemElement {
 
   #toggleMenu = () => this.#state({ menuOpen: !this.#state.menuOpen });
 
-  // 切换语言需要重新加载页面
   #changeLanguage = (evt: Event) => {
-    location.href = localizePath((evt.target as HTMLSelectElement).value);
+    return i18n.setLanguage((evt.target as HTMLSelectElement).value);
   };
 
   #changeVersion = (evt: Event) => {
@@ -327,7 +327,7 @@ export default class RootLayout extends GemElement {
   #updateBookStore = () => bookStore({ lang: i18n.currentLanguage, site: this.data });
 
   // 新页面显示时关闭菜单
-  @effect(() => [routeStore.path])
+  @effect(() => [routeStore.path, i18n.currentLanguage])
   #closeMenu = () => this.#state({ menuOpen: false });
 
   // 导航可能是目录，目录中的页面都高亮
@@ -413,7 +413,7 @@ export default class RootLayout extends GemElement {
           <span>${title}</span>
         </gem-link>
         <nav class="nav">${this.#renderNav('nav-link')}</nav>
-        ${docsearch ? html`<gbp-docsearch></gbp-docsearch>` : ''}
+        ${docsearch ? keyed(i18n.currentLanguage, html`<gbp-docsearch></gbp-docsearch>`) : ''}
         <div class="slot" data-gbp-slot="nav-inside"></div>
         ${this.#renderActions()}
       </header>

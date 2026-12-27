@@ -24,3 +24,13 @@ The `params` argument uses `UpdateHistoryParams`, including `path`, `query`, `ha
 | --------------- | ----------------------------------- |
 | `titleStore`    | Store for the document title        |
 | `basePathStore` | Store containing `history.basePath` |
+
+## Path conversion
+
+Import these APIs from `@mantou/gem`.
+- `setPathTransform(transform: PathTransform)` registers a pair of path converters. Each SSR request has its own transform.
+- `getUrlBarPath(path)` calls `encode` and then prepends `history.basePath`.
+- `getInternalPath(pathname)` removes `history.basePath` before calling `decode`.
+
+For example, if the app is deployed under `/docs` and the transform adds `/ja` for Japanese pages,
+the app path `/about` maps to `/docs/ja/about` in the address bar. Pass the query and fragment separately.

@@ -229,6 +229,6 @@ is the element `app-counter`; change it or add other elements with the
 
 ## Languages
 
-Language prefixes are not part of the page tree. With locales in `src/locales`, every path above is also
-available under `/{lang}`, for example `/zh/about`. The default language has no prefix by default.
+Language prefixes are not part of the page tree. With locales in `src/locales`, all pages except those with
+`localePrefix = false` are also available under `/{lang}`, for example `/zh/about`. The default language has no prefix by default.
 See [Internationalization](./009-i18n.md).

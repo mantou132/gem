@@ -219,5 +219,5 @@ export const POST = endpoint(schema, ({ params }, { count }) =>
 
 ## 语言
 
-语言前缀不属于页面目录树。有 `src/locales` 时，上面的每个路径也会出现在 `/{lang}` 下，
+语言前缀不属于页面目录树。有 `src/locales` 时，除 `localePrefix = false` 的页面外，其他页面也会出现在 `/{lang}` 下，
 例如 `/zh/about`。默认语言默认没有前缀，见[国际化](./009-i18n.md)。

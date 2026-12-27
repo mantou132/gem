@@ -7,20 +7,29 @@ export const defaultLanguage = '';
 export const prefixDefaultLanguage = false;
 <% } else { -%>
 <% const id = (lang) => `lang_${lang.replace(/\W/g, '_')}` -%>
-import { history } from '@mantou/gem';
-import { I18n } from '@mantou/gem/helper/i18n';
-import { getBasePath, localizePath as localize, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
+import type { I18n } from '@mantou/gem/helper/i18n';
+import { history<% if (it.patterns) { %>, matchPath<% } %> } from '@mantou/gem';
+import { <% if (it.patterns) { %>getPreferredLanguage, <% } %>localizePath as localize, RouteI18n, saveLanguage, setI18n, splitLanguage } from '@mantou/gemkit/internal';
 import type <%= id(it.defaultLanguage) %> from <%= it.languages.find(({ lang }) => lang === it.defaultLanguage).path %>;
 
 export const languages = <%= JSON.stringify(it.languages.map(({ lang }) => lang)) %>;
 export const defaultLanguage = '<%= it.defaultLanguage %>';
 export const prefixDefaultLanguage = <%= it.prefixDefaultLanguage %>;
 
+<% if (it.patterns) { -%>
+const patterns: [string, boolean][] = <%= JSON.stringify(it.patterns) %>;
+const usesLocalePrefix = (path: string) => patterns.find(([pattern]) => matchPath(pattern, path))?.[1] ?? true;
+const route = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
+const localized = usesLocalePrefix(route.path);
+const lang = localized ? route.lang : getPreferredLanguage(languages, defaultLanguage);
+<% } else { -%>
+const usesLocalePrefix = undefined;
+const localized = true;
 const { lang } = splitLanguage(location.pathname, languages, defaultLanguage, prefixDefaultLanguage);
-history.basePath = getBasePath(lang, defaultLanguage, prefixDefaultLanguage);
-saveLanguage(lang, prefixDefaultLanguage);
+<% } -%>
+if (localized && prefixDefaultLanguage && location.pathname.split('/')[1] === lang) void saveLanguage(lang);
 
-export const i18n = new I18n<typeof <%= id(it.defaultLanguage) %>>({
+const instance = new RouteI18n<typeof <%= id(it.defaultLanguage) %>>({
   // 每个语言单独打包，服务端渲染时输出当前语言包，客户端不需要再加载
   resources: {
 <% for (const { lang, path } of it.languages) { -%>
@@ -31,9 +40,14 @@ export const i18n = new I18n<typeof <%= id(it.defaultLanguage) %>>({
   currentLanguage: lang,
 });
 
-setI18n(i18n);
+setI18n(instance, prefixDefaultLanguage, usesLocalePrefix);
+export const i18n: I18n<typeof <%= id(it.defaultLanguage) %>> = instance;
 
-/** 切换语言的路径，需要使用 `<a>` 跳转使页面重新加载 */
+/** 返回目标语言的链接，当前页面可用 i18n.setLanguage 切换语言。 */
 export const localizePath = (lang: string, path = history.getParams().path) =>
+<% if (it.patterns) { -%>
+  usesLocalePrefix(path) ? localize(lang, path, defaultLanguage, prefixDefaultLanguage) : path;
+<% } else { -%>
   localize(lang, path, defaultLanguage, prefixDefaultLanguage);
+<% } -%>
 <% } -%>

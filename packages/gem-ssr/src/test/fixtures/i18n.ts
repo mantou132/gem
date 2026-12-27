@@ -14,6 +14,7 @@ export const loader =
 
 // zh 缺少部分条目，显式指定类型
 export const i18n = new I18n<{ hello: string; onlyEn: string }>({
+  cache: true,
   fallbackLanguage: 'en',
   resources: {
     en: loader('main', 'en', { hello: 'Hello', onlyEn: 'Only en' }),

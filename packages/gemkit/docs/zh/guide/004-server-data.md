@@ -47,7 +47,8 @@ export default class PostPage extends GemElement {
 
 ## 动态路径
 
-动态路由需要预渲染的路径列表通过 `paths` 导出。每种语言调用一次，参数是 `{ lang }`：
+动态路由需要预渲染的路径列表通过 `paths` 导出。默认每种语言调用一次，
+设置 `localePrefix = false` 时只传入默认语言。
 
 ```ts
 // src/pages/blog/[slug].server.ts

@@ -14,7 +14,7 @@ import {
 } from '../../lib/decorators';
 import { css, GemElement, html } from '../../lib/element';
 import type { RouteOptions } from '../../lib/history';
-import { basePathStore, createHistoryParams, history } from '../../lib/history';
+import { basePathStore, createHistoryParams, getUrlBarPath, history } from '../../lib/history';
 import { isServer } from '../../lib/server';
 import { absoluteLocation, createPath, matchPath } from '../../lib/utils';
 import type { RouteItem } from './route';
@@ -127,7 +127,8 @@ export class GemLinkElement extends GemElement {
   #getHint = () => {
     const locationString = this._getLocationString();
     if (isExternal(locationString)) return locationString;
-    const url = new URL(history.basePath + locationString, location.origin);
+    const url = new URL(locationString, location.origin);
+    url.pathname = getUrlBarPath(url.pathname);
     // 客户端输出完整 URL 便于打印，服务端（尤其是预渲染）的 origin 不可靠，使用根相对路径
     return isServer ? url.pathname + url.search + url.hash : url.toString();
   };

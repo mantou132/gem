@@ -12,24 +12,26 @@ export function splitLanguage(pathname: string, languages: string[], defaultLang
   return { lang: defaultLanguage, path: pathname };
 }
 
-export function getBasePath(lang: string, defaultLanguage: string, prefixDefault = false) {
-  return lang === defaultLanguage && !prefixDefault ? '' : `/${lang}`;
-}
-
 export function localizePath(lang: string, path: string, defaultLanguage: string, prefixDefault = false) {
-  const basePath = getBasePath(lang, defaultLanguage, prefixDefault);
-  return basePath && path === '/' ? basePath : basePath + path;
+  if (lang === defaultLanguage && !prefixDefault) return path;
+  return path === '/' ? `/${lang}` : `/${lang}${path}`;
 }
 
-/** 用户上次使用的语言，所有语言都有前缀时，没有前缀的路径优先跳转到这个语言 */
+/** 用户上次使用的语言 */
 export const LANGUAGE_COOKIE = 'gemkit-lang';
 
-/** 客户端记住用户使用的语言，只在所有语言都有前缀并且路径有前缀时 */
-export function saveLanguage(lang: string, prefixDefault: boolean) {
-  if (isServer || !prefixDefault || location.pathname.split('/')[1] !== lang) return;
+/** 不带语言前缀的应用在客户端沿用网站语言。 */
+export function getPreferredLanguage(languages: string[], fallback: string) {
+  if (isServer) return fallback;
+  const cookie = document.cookie.split(/;\s*/).find((part) => part.startsWith(`${LANGUAGE_COOKIE}=`));
+  return matchLanguage([cookie?.split('=')[1], ...navigator.languages], languages) || fallback;
+}
+
+export function saveLanguage(lang: string) {
+  if (isServer) return;
   // 默认是 `strict`，从其他网站进入时服务端读取不到
   const expires = Date.now() + 365 * 24 * 3600 * 1000;
-  cookieStore.set({ name: LANGUAGE_COOKIE, value: lang, path: '/', expires, sameSite: 'lax' });
+  return cookieStore.set({ name: LANGUAGE_COOKIE, value: lang, path: '/', expires, sameSite: 'lax' });
 }
 
 /** `Accept-Language` 中的语言，按权重排序，例如 `zh-CN,zh;q=0.9,en;q=0.8` */

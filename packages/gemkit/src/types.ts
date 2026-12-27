@@ -1,6 +1,6 @@
 // 请求、部署平台、服务端模块和数据文件的类型
 
-import type { ErrorData, RouteError } from './error';
+import type { RouteError } from './error';
 import type { Params } from './page';
 
 export interface CookieOptions {
@@ -170,6 +170,8 @@ export interface ServerModule {
    * 构建时读取，只能写成 `export const ssr = false`
    */
   ssr?: false;
+  /** 不生成语言前缀，继承到子页面，构建时读取。 */
+  localePrefix?: false;
   /**
    * 增量静态再生成（ISR）的秒数：`gemkit start` 第一次请求时渲染并缓存，过期后先返回旧内容，在后台重新渲染，
    * 构建时预渲染的结果也写到缓存中；layout 和页面都设置时使用最小的，和预渲染的条件一样

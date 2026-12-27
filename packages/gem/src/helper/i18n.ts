@@ -3,6 +3,7 @@ import type { UpdateHistoryParams } from '../lib/history';
 import type { TemplateResult } from '../lib/lit-html';
 import { html, UpdateToken } from '../lib/reactive';
 import { isolate, isServer, ssrHooks } from '../lib/server';
+import { createStore, type Store } from '../lib/store';
 import { addMicrotask, GemError } from '../lib/utils';
 import { logger } from './logger';
 
@@ -26,8 +27,8 @@ export function splice(rawValue: string, ...rest: (((s: string) => TemplateResul
   return html(templateArr, ...values);
 }
 
-// 正在创建子模块，构造函数中用来区分主模块
-let creatingSubModule = false;
+// 构造子模块时沿用主模块的翻译更新通知。
+let parentStore: Store<object> | undefined;
 
 // 更新所有元素，可能会更新许多不必要的元素；通过微任务合并同一轮中多个模块的更新
 const updateElements = () => {
@@ -86,19 +87,20 @@ interface I18nOptions<T> {
 export type I18nSubModule<T> = Pick<I18n<T>, 'get' | 'ready' | 'currentLanguage' | 'resources'>;
 
 export class I18n<T = Record<string, Msg>> implements RouteTrigger {
-  resources: Resources<T>;
-  fallbackLanguage: string;
-  cache?: boolean | 'manual';
+  resources: I18nOptions<T>['resources'];
+  fallbackLanguage: I18nOptions<T>['fallbackLanguage'];
+  cache?: I18nOptions<T>['cache'];
   cachePrefix = 'gem-i18n';
-  urlParamsType?: 'path' | 'querystring' | 'ccTLD' | 'gTLD';
-  urlParamsName?: string;
-  onChange?: (currentLanguage: string) => void;
+  urlParamsType?: I18nOptions<T>['urlParamsType'];
+  urlParamsName?: I18nOptions<T>['urlParamsName'];
+  onChange?: I18nOptions<T>['onChange'];
 
   // SSR 时每个请求使用独立的语言，`pending` 是正在切换的语言
   #state = isolate({ currentLanguage: '', pending: undefined as Promise<string> | undefined });
 
   // 子模块跟随主模块切换语言，不修改文档的语言，也不缓存语言，只缓存语言包
-  #isSub = creatingSubModule;
+  #isSub = !!parentStore;
+  readonly store: Store<object> = parentStore ?? createStore({});
   #subModules = new Set<I18n<any>>();
 
   get currentLanguage() {
@@ -107,7 +109,11 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
 
   /** 等待切换语言完成，包括加载语言包和所有子模块，例如渲染刚加载的模块前 */
   get ready(): Promise<unknown> {
-    return Promise.all([this.#state.pending, ...[...this.#subModules].map((i18n) => i18n.ready)]);
+    // 并发 SSR 时，路由模块可能在其他请求中首次导入，当前请求切换语言时还没有这个子模块。
+    const subs = [...this.#subModules].map((sub) =>
+      isServer && !sub.#state.pending ? sub.setLanguage(this.currentLanguage) : sub.ready,
+    );
+    return Promise.all([this.#state.pending, this.#fallbackLoading, ...subs]);
   }
 
   // 兼容 `<gem-route>`
@@ -181,7 +187,8 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
 
     if (lang) {
       this.#lang = lang;
-      this.setLanguage(lang);
+      // 水合时语言包已经完整，首屏语言不代表用户偏好。
+      if (lang !== ssrData?.currentLanguage) this.setLanguage(lang);
     } else {
       this.resetLanguage();
     }
@@ -267,7 +274,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     const loading = data().then((mod: any) => {
       const pack = (mod && typeof mod.default === 'object' ? mod.default : mod) as Partial<T>;
       this.resources[lang] = pack;
-      if (this.#writePackCache(lang, pack) && cached) this.#updateElements();
+      if (this.#writePackCache(lang, pack) && cached) this.#notify();
       return pack;
     });
     if (!cached) return loading;
@@ -277,13 +284,20 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     return cached;
   }
 
-  #fallbackLoading?: Promise<unknown>;
-  #loadFallback() {
-    this.#fallbackLoading ||= Promise.resolve(this.#loadPack(this.fallbackLanguage)).then(() => this.#updateElements());
+  #notify(changed = false) {
+    this.store();
+    if (changed) this.scheduleLanguageUpdate(updateElements);
+    else addMicrotask(updateElements);
   }
 
-  #updateElements() {
-    addMicrotask(updateElements);
+  #fallbackLoading?: Promise<unknown>;
+  #loadFallback() {
+    this.#fallbackLoading ||= Promise.resolve(this.#loadPack(this.fallbackLanguage)).then(() => this.#notify());
+  }
+
+  /** 路由框架可以在新语言的页面数据提交时再更新元素。 */
+  protected scheduleLanguageUpdate(update: () => void) {
+    addMicrotask(update);
   }
 
   /** 加载主模块和子模块的语言包，全部已经加载时同步返回 */
@@ -304,11 +318,12 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     }
     const modules = [this, ...this.#subModules];
     const commit = () => {
+      const changed = lang !== this.currentLanguage;
       // 加载期间开始了新的切换时，由新的切换提交，避免慢的语言包覆盖后选择的语言
       for (const i18n of modules) {
         if (i18n.#state.pending === promise && lang !== i18n.currentLanguage) i18n.#lang = lang;
       }
-      if (!this.#inConstructor) this.#updateElements();
+      if (!this.#inConstructor && this.#state.pending === promise && (changed || loading)) this.#notify(changed);
       if (this.cache === true && this.#state.pending === promise) this.setCache();
       return lang;
     };
@@ -341,7 +356,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
    * });
    */
   createSubModule<K = Record<string, Msg>>(name: string, resources: Resources<K>): I18nSubModule<K> {
-    creatingSubModule = true;
+    parentStore = this.store;
     try {
       const module = new I18n<K>({
         resources,
@@ -353,7 +368,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
       this.#subModules.add(module);
       return module;
     } finally {
-      creatingSubModule = false;
+      parentStore = undefined;
     }
   }
 }

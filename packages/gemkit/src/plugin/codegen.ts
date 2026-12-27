@@ -15,6 +15,8 @@ export interface GemkitConfig extends TitleOptions {
   srcDir?: string;
   /** 默认语言，默认没有路径前缀，默认为 `en` 或者 `locales` 中的第一个语言 */
   defaultLanguage?: string;
+  /** 按语言分目录时的主语言包文件名，例如 basic.json */
+  localeFile?: string;
   /** 默认语言也使用路径前缀，例如 `/en/about`，没有前缀的路径跳转到默认语言 */
   prefixDefaultLanguage?: boolean;
   /**
@@ -47,6 +49,7 @@ interface ServerInfo {
   server?: string;
   /** 服务端是否渲染，上层 layout 为 `false` 时也为 `false` */
   ssr: boolean;
+  localePrefix: boolean;
   /** `*.server.ts` 可能导出了 `load` */
   load: boolean;
 }
@@ -91,20 +94,26 @@ const findModule = (dir: string, name: string) =>
   fs.readdirSync(dir).find((file) => isModule(file) && file.replace(MODULE_EXT, '') === name);
 
 // 构建时就要确定，所以只能是字面量
+const NO_LOCALE_PREFIX = /^export\s+const\s+localePrefix\s*=\s*false\b/m;
 const SSR_FALSE = /^export\s+const\s+ssr\s*=\s*false\b/m;
 
 // 不能确定时（例如 `export *`）认为导出了 `load`
 const LOAD_EXPORT =
   /^export\s+(?:(?:const|let|var)\s+load\b|(?:async\s+)?function\s*\*?\s*load\b|\*)|^export\s*\{[^}]*\bload\b/m;
 
-/** 页面或 layout 同名的 `*.server.ts` 和其中的配置，`ssr` 是上层 layout 的 */
-const readServerInfo = (file: string, ssr: boolean): ServerInfo => {
+/** 页面或 layout 同名的 `*.server.ts` 和其中的配置，继承上层 layout 的配置 */
+const readServerInfo = (file: string, { ssr, localePrefix }: Pick<ServerInfo, 'ssr' | 'localePrefix'>): ServerInfo => {
   const dir = path.dirname(file);
   const serverFile = findModule(dir, `${path.basename(file).replace(MODULE_EXT, '')}.server`);
-  if (!serverFile) return { ssr, load: false };
+  if (!serverFile) return { ssr, localePrefix, load: false };
   const server = path.join(dir, serverFile);
   const code = fs.readFileSync(server, 'utf8');
-  return { server, ssr: ssr && !SSR_FALSE.test(code), load: LOAD_EXPORT.test(code) };
+  return {
+    server,
+    localePrefix: localePrefix && !NO_LOCALE_PREFIX.test(code),
+    ssr: ssr && !SSR_FALSE.test(code),
+    load: LOAD_EXPORT.test(code),
+  };
 };
 
 const REST_NAME = /^\[\.\.\.(.+)\]$/;
@@ -184,7 +193,7 @@ function scanDir(
         tag: addTag(toTag('layout', relPath), file),
         file,
         params: toParams(subNames),
-        ...readServerInfo(file, layout.ssr),
+        ...readServerInfo(file, layout),
         pages: [],
         layouts: [],
       };
@@ -199,7 +208,7 @@ function scanDir(
         ...toRoute(name === 'index' ? names : [...names, name]),
         file: fullPath,
         tag: addTag(toTag('page', relPath.replace(MODULE_EXT, '')), fullPath),
-        ...readServerInfo(fullPath, layout.ssr),
+        ...readServerInfo(fullPath, layout),
       });
     } else if (isModule(entry.name)) {
       const name = entry.name.replace(MODULE_EXT, '').replace(/\.server$/, '');
@@ -242,7 +251,9 @@ export function scanPages(pagesDir: string) {
     tag: rootLayout ? toTag('layout', '') : '',
     file: rootFile,
     params: [],
-    ...(rootFile ? readServerInfo(rootFile, true) : { ssr: true, load: false }),
+    ...(rootFile
+      ? readServerInfo(rootFile, { ssr: true, localePrefix: true })
+      : { ssr: true, localePrefix: true, load: false }),
     pages: [],
     layouts: [],
   };
@@ -343,7 +354,7 @@ function generateRoutes(genDir: string, srcDir: string) {
     !layout.ssr ||
     layout.pages.some(({ ssr }) => !ssr) ||
     layout.layouts.some(({ layout: sub }) => hasClientRoutes(sub));
-  return { serverRoutes, endpoints, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
+  return { serverRoutes, endpoints, pages, spa: !root.ssr, clientRoutes: hasClientRoutes(root) };
 }
 
 interface ApiNode {
@@ -472,26 +483,31 @@ function generateTypes(genDir: string, srcDir: string, { root, endpoints }: Retu
   removeStale(typesDir, written);
 }
 
-function generateI18n(genDir: string, localesDir: string, config: GemkitConfig) {
+function generateI18n(genDir: string, localesDir: string, config: GemkitConfig, pages: PageNode[]) {
+  const { localeFile } = config;
+  const file = (lang: string) => path.join(localesDir, localeFile ? path.join(lang, localeFile) : `${lang}.json`);
   const languages = fs.existsSync(localesDir)
     ? fs
         .readdirSync(localesDir)
-        .filter((file) => file.endsWith('.json'))
-        .map((file) => file.replace(/\.json$/, ''))
+        .filter((entry) => (localeFile ? fs.existsSync(file(entry)) : entry.endsWith('.json')))
+        .map((entry) => (localeFile ? entry : entry.replace(/\.json$/, '')))
         .sort()
     : [];
   const defaultLanguage = config.defaultLanguage || (languages.includes('en') ? 'en' : languages[0]);
   if (languages.length && !languages.includes(defaultLanguage))
-    throw new Error(
-      `gemkit: not found \`${path.relative(path.dirname(genDir), path.join(localesDir, defaultLanguage))}.json\``,
-    );
+    throw new Error(`gemkit: not found \`${path.relative(path.dirname(genDir), file(defaultLanguage))}\``);
   render(genDir, 'i18n.ts', 'i18n', {
     languages: languages.map((lang) => ({
       lang,
-      path: JSON.stringify(path.relative(genDir, path.join(localesDir, `${lang}.json`))),
+      path: JSON.stringify(path.relative(genDir, file(lang))),
     })),
     defaultLanguage,
     prefixDefaultLanguage: !!config.prefixDefaultLanguage,
+    patterns: pages.some((page) => !page.localePrefix)
+      ? pages
+          .sort((a, b) => comparePattern(a.pattern, b.pattern))
+          .map(({ pattern, localePrefix }) => [pattern, localePrefix])
+      : undefined,
   });
 }
 
@@ -589,7 +605,7 @@ export function generate(rootPath: string, config: GemkitConfig) {
   // 生成的入口依赖副作用导入，避免宿主包的 sideEffects 配置将它们 tree-shake
   writeIfChanged(path.join(genDir, 'package.json'), '{ "type": "module", "sideEffects": true }\n');
   const routes = generateRoutes(genDir, srcDir);
-  generateI18n(genDir, path.join(srcDir, 'locales'), config);
+  generateI18n(genDir, path.join(srcDir, 'locales'), config, routes.pages);
   generateEntries(genDir, srcDir, config, routes);
   const warnings = generateApi(genDir, routes.endpoints);
   return { spa: routes.spa, clientRoutes: routes.clientRoutes, warnings };

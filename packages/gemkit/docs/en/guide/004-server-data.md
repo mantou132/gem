@@ -51,8 +51,8 @@ APIs are safe to use there.
 
 ## Dynamic paths
 
-For a dynamic route, the list of paths to prerender is exported as `paths`. It is called for each
-language with `{ lang }`:
+For a dynamic route, the list of paths to prerender is exported as `paths`. By default, Gemkit calls it for each
+language with `{ lang }`. With `localePrefix = false`, only the default language is passed.
 
 ```ts
 // src/pages/blog/[slug].server.ts

@@ -95,7 +95,7 @@ export async function loadServerElement(
   // 前进后退时使用离开时的 HTML
   const cached = getHistoryEntry(historyKey)?.elements[key];
   if (cached !== undefined) return cached;
-  const pageUrl = history.basePath + history.getParams().path + location.search;
+  const pageUrl = location.pathname + location.search;
   let html: string;
   try {
     html = (await loadPageElements())[key] ?? (await renderElement(pageUrl, { tag, attrs, props }));

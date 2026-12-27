@@ -142,3 +142,21 @@ test('并发渲染：主题样式只应用到当前请求', async ({ assert }) =
   results.forEach((html, i) => assert.ok(html.includes(`--text-color-app-theme:${colors[i]};`)));
   assert.match(await renderToString(themed()), /--text-color-app-theme:red;/);
 });
+
+test('并发请求切换语言后首次导入同一个子模块，每个请求加载自己的语言', async ({ assert }) => {
+  const app = new I18n({ fallbackLanguage: 'en', resources: { en: {}, ja: {} } });
+  const createPage = () =>
+    app.createSubModule('page', {
+      en: async () => ({ default: { title: 'Home' } }),
+      ja: async () => ({ default: { title: 'ホーム' } }),
+    });
+  let page: ReturnType<typeof createPage>;
+  const render = (lang: string) =>
+    runInRequest(async () => {
+      await app.setLanguage(lang);
+      page ||= createPage();
+      await app.ready;
+      return page.get('title');
+    });
+  assert.deepEqual(await Promise.all([render('en'), render('ja')]), ['Home', 'ホーム']);
+});

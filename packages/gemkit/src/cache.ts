@@ -1,8 +1,8 @@
 // 客户端获取和缓存服务端的数据：服务端渲染的数据、预取的请求、历史记录的缓存和数据文件
 
-import { history } from '@mantou/gem';
+import { getUrlBarPath, history } from '@mantou/gem';
 
-import { DATA_SCRIPT_ID, getDataPath } from './constants';
+import { DATA_SCRIPT_ID, getDataPath, trimTrailingSlash } from './constants';
 import { notFound, Redirect } from './error';
 import type { ssrData } from './request';
 import type { DataFile, RouteData, RouteDataFile } from './types';
@@ -113,7 +113,7 @@ export function cacheHistoryData(key: string, tag: string, data: unknown) {
 
 /** 页面路径（不包含语言前缀）对应的数据文件 URL */
 export const getFileUrl = (path: string, search: string, file?: string) =>
-  history.basePath + getDataPath(path, file) + search;
+  getDataPath(trimTrailingSlash(getUrlBarPath(path)), file) + search;
 
 /** 获取页面的数据文件，静态托管时没有预渲染的页面没有数据文件，和没有匹配的路由一样是 404 */
 export async function fetchData(url: string, path: string): Promise<RouteDataFile> {
