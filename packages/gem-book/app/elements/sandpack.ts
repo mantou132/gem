@@ -366,7 +366,7 @@ export class GbpSandpackElement extends GemElement {
     });
     let htmlCode = '';
     /**
-     * Without using `blob:` URLs, where history is not available, the document's URL after `document.open` is the current page's URL.
+     * Does not use `blob:` URLs (where history is unavailable); after `document.open`, the document URL matches the current page URL.
      * Each navigation to `about:blank` creates a new window, and elements cannot be defined repeatedly.
      */
     const render = () => {

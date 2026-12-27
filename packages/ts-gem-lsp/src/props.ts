@@ -89,7 +89,7 @@ async function getRelatedPropTest(project: Project, prop: ElementProp) {
   const entries = await project.languageService.getReferencedSymbolsForNode(prop.name, prop.name.getStart(file));
   // Optional properties have a different symbol at the type level, so comparison of declarations
   const declarations = new Set(entries.flatMap(({ symbol }) => symbol?.declarations.map(declarationKey) ?? []));
-  /** Are homonym properties at the type level considered related properties? */
+  /** Whether same-name properties on the type are related properties */
   return async (type: Type) => {
     const symbol = await type.getProperty(prop.name.text);
     return !!symbol?.declarations.some((handle) => declarations.has(declarationKey(handle)));
@@ -133,13 +133,13 @@ function forEachSpreadObject(template: Template, fn: (tag: string, obj: ObjectLi
     const vOffset = template.toVirtualOffset(expression.getStart(template.file)) - 2;
     const node = html.findNodeAt(vOffset);
     if (!node.tag || node.startTagEnd === undefined || vOffset > node.startTagEnd) continue;
-    // The interpolation in characteristics is not expanded.
+    // Interpolation inside an attribute value is not a spread.
     if (/=\s*["']?\s*$/.test(text.slice(node.start, vOffset))) continue;
     fn(node.tag, expression);
   }
 }
 
-/** Places where attributes are used: template characteristics, expanded object keys, and parameters of methods such as `setAttribute` and `addEventListener` */
+/** Places where attributes are used: template attributes, spread object keys, and parameters of methods such as `setAttribute` and `addEventListener` */
 export async function findPropReferences(project: Project, prop: ElementProp, index: ElementIndex) {
   const isRelated = await getRelatedPropTest(project, prop);
   const elements = await index.get(project);

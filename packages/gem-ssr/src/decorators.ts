@@ -17,13 +17,13 @@ export const ssrContext = {
   tasks: new WeakMap<GemElement, (() => Promise<unknown>)[]>(),
   // Elements that have executed a server-side method need to output their status.
   stateElements: new WeakSet<GemElement>(),
-  // Elements just recovered from SSR state have their side effects removed after the first round of effect execution.
+  // Elements that just restored SSR state have this flag removed after the first effect pass.
   restoredElements: new WeakSet<GemElement>(),
   // Async content awaited during rendering, e.g., gemkit loading routes. Output element's content upon completion, without outputting state. Set before element mounting
   waits: new WeakMap<GemElement, Promise<unknown>>(),
 };
 
-/** `server`: server-side elements, `lazy`: lazy-loaded views, `client`: client-side elements */
+/** `server`: server-side elements, `lazy`: lazy views, `client`: client-side elements */
 export type ServerElementKind = 'server' | 'lazy' | 'client';
 
 const SERVER_ELEMENT = Symbol('gem-ssr-server-element');

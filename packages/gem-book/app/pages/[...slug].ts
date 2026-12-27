@@ -394,7 +394,7 @@ export default class DocPage extends GemElement {
         <article class="markdown">${htmlTemplate(doc.html)}</article>
         ${this.#renderMeta(doc)} ${this.#renderPager(doc)}
       </div>
-      <!-- Occupies space even without a directory, maintaining consistent content width. -->
+      <!-- Reserve space even without a table of contents to keep content width consistent. -->
       <aside class="toc"><gem-book-toc v-if=${!!headings.length} .headings=${headings}></gem-book-toc></aside>
     `;
   };

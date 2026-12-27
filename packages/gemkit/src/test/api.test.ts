@@ -47,7 +47,7 @@ test('createApi: builds paths from properties and arguments and dispatches HTTP 
   assert.equal(await (await apis['rss.xml'].GET()).text(), '<rss></rss>');
   // Error
   await assert.rejects(apis.api.locked.POST(), (err) => err instanceof HttpError && err.status === 403);
-  // On client navigation, after page rendering, a `RedirectError` is rejected. The `finally` block will execute.
+  // On redirect, navigate on the client and reject with `RedirectError` after rendering. The `finally` block will execute.
   const pushed = mock.method(history, 'push', () => {});
   let settled = false;
   await assert.rejects(
@@ -171,7 +171,7 @@ test('EndpointMethods: uses schema input types and falls back to output types fo
   call(methods.PUT, { at: '2026-01-01' });
   // @ts-expect-error
   call(methods.PUT, { at: new Date() });
-  // The handling function returns an output type
+  // The handler receives the output type
   endpoint(schema<{ count?: number } | undefined, { count: number }>(), (_, { count }) => count.toFixed());
 });
 

@@ -132,7 +132,7 @@ test('i18n client: uses cached translations until fresh translations arrive', as
     });
 
   const first = create();
-  assert.equal(first.get('text'), 'Hello', 'Use fallback language before cache is loaded and fully loaded');
+  assert.equal(first.get('text'), 'Hello', 'Uses fallback language before loading completes when uncached');
   await first.ready;
   assert.equal(first.get('text'), '你好 1');
   assert.equal(storage.get('packs:pack:zh'), JSON.stringify({ text: '你好 1' }));
@@ -145,7 +145,7 @@ test('i18n client: uses cached translations until fresh translations arrive', as
   const disconnect = connect(second.store, () => {
     translation = second.get('text');
   });
-  assert.equal(second.get('text'), '你好 1', 'After construction, synchronize with cache');
+  assert.equal(second.get('text'), '你好 1', 'Uses cache synchronously after construction');
   await second.ready;
   await tick();
   disconnect();

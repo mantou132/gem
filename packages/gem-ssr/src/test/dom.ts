@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 const { window } = new JSDOM('', { url: 'http://localhost/' });
 
 window.document.adoptedStyleSheets = [];
-// JSDOM is not supported. Declarative ShadowDOM is not required for testing.
+// Unsupported in jsdom; tests do not need declarative Shadow DOM.
 window.HTMLTemplateElement.prototype.setHTMLUnsafe ??= function (this: HTMLTemplateElement, html: string) {
   this.innerHTML = html;
 };

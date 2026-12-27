@@ -24,7 +24,7 @@ export interface GemBookConfig {
    */
   versions?: string[];
   /**
-   * Ignored documents or directories relative to the language directory. Without a `/` match any directory name.
+   * Ignored documents or directories relative to the language directory. Rules without `/` match names in any directory.
    * `*` matches any character in a name, `**` matches any level of directory, for example `["drafts", "*.draft.md", "guide/**"]`
    */
   ignored?: string[];

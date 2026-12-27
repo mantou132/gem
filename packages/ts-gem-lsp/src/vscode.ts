@@ -15,7 +15,7 @@ export function registerGemMiddleware(
   getConfig: () => Partial<GemConfiguration>,
   /** File modification event with file URI parameter. Middleware does not receive document sync notifications */
   onDidChangeFiles: (listener: (uri: string) => void) => Disposable,
-  /** Called during the initialisation of the language server, beyond the functionality registered by the host middleware. */
+  /** Called during the initial startup of the language server, beyond the functionality registered by the host middleware. */
   onDidActivate: (service: GemService) => void,
 ): Disposable[] {
   let api: Promise<API<true>> | undefined;
@@ -24,7 +24,7 @@ export function registerGemMiddleware(
   const { middleware, invalidate } = service;
 
   // After each language server initialization, load a version-matched API client from the TypeScript it uses. Previous connections become invalid.
-  // A listener registered at initialization will be invoked immediately.
+  // If already initialized, newly registered listeners are invoked immediately.
   const onInitialized = ts7.onLanguageServerInitialized((sdk) => {
     const oldApi = api;
     api = loadTsModules(sdk).then(async (modules) => {

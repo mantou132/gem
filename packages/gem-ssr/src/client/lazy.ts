@@ -13,7 +13,7 @@ export interface LazyOptions {
   on?: 'interaction' | 'load' | 'visible';
 }
 
-// Show lazy view elements during user interaction, and re-trigger the loading event after loading is complete.
+// Load lazy view elements on user interaction and replay the event that triggered loading.
 const INTERACTION_EVENTS = ['pointerdown', 'click', 'focusin', 'keydown', 'input'];
 
 export const lazyElements = new Map<string, { load: () => Promise<unknown>; on: NonNullable<LazyOptions['on']> }>();
@@ -80,7 +80,7 @@ async function onInteraction(event: Event) {
   event.stopImmediatePropagation();
   if (event.type === 'click') event.preventDefault();
   await loadElement(host.localName);
-  // No listeners on the element before loading. Redeliver to the original target
+  // No listeners on the element before loading. Redispatch to the original target
   path[0].dispatchEvent(new (event.constructor as typeof Event)(event.type, event));
 }
 
@@ -97,7 +97,7 @@ async function fillContent(ele: Element) {
   // Server-rendered content is already present, such as lazy view elements nested within fetched content.
   if (ele.hasAttribute(SSR_SERVER)) return;
   const source = await loadServerElement(getServerElementParams(ele));
-  // Fetches the element code loaded by user interaction during the period, already rendered on the client side.
+  // User interaction already loaded the element code while fetching, so the client has already rendered it.
   if (!source || customElements.get(ele.localName)) return;
   // State is restored upon hydration and marked as removed upon upgrade. Elements are not reacquired during movement.
   for (const name of [SSR_STATE, SSR_SERVER]) {

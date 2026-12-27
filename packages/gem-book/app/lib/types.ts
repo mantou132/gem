@@ -82,7 +82,7 @@ export interface SiteConfig {
   versions: string[];
   /** GitHub or GitLab repository URL */
   github?: string;
-  /** Branch used for editing the link */
+  /** Branch used for edit links */
   sourceBranch: string;
   /** Configuration for Algolia DocSearch with `local` using local search */
   docsearch?: 'local' | { appId?: string; apiKey: string; indexName: string };
@@ -95,7 +95,7 @@ export interface SiteConfig {
 /** Code block in the code group */
 export interface CodeFile {
   filename: string;
-  /** `active` defaults to visible, `hidden` to invisible. */
+  /** `active` shows by default; `hidden` hides the tab. */
   status: string;
 }
 

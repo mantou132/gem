@@ -70,7 +70,7 @@ function replaceUrl(rootPath: string, importMap: Record<string, string>, url: st
 /**
  * The `<gbp-import>` imports local files, where the key is the `src` used in server-side rendering (relative path from project directory).
  * `src` relative to the document (starting with `.`) or project directory, `dependencies` specifying the version, e.g. `canvas-confetti, lodash@4`.
- * During `replace`, there are still ESM.js modules from esm.sh in `<gbp-import>` and `<gbp-example>`, with the key being the URL.
+ * During `replace`, there are still esm.sh modules in `<gbp-import>` and `<gbp-example>`, with the key being the URL.
  */
 function getLocalImports(rootPath: string, docsDir: string, importMap: Record<string, string>, replace: boolean) {
   const imports = new Map<string, string>();
@@ -325,7 +325,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
       const iconFile = icon && !isURL(icon) ? path.resolve(rootPath, icon) : undefined;
       const config: SiteConfig = {
         title,
-        // Output the map icon as favicon to the root directory.
+        // Output the local icon as favicon to the root directory.
         icon: iconFile ? `/${path.basename(iconFile)}` : icon,
         i18n,
         displayRank: !!options.displayRank,

@@ -83,7 +83,7 @@ function getSelectorTags(selector: string) {
 }
 
 /**
- * Label in string arguments: `createElement('my-tag')` `customElements.get('my-tag')`
+ * Tags in string arguments: `createElement('my-tag')` `customElements.get('my-tag')`
  * `querySelector('.list my-tag')` expects the offset position within the string content
  */
 function getCallTags(node: Node) {

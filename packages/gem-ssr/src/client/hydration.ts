@@ -67,7 +67,7 @@ export function deferConnect(ele: Element, connect: () => void) {
 let walkerContainer: Node = document;
 const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_ELEMENT, {
   acceptNode: (n) =>
-    // Not all child elements within Shadow DOM custom elements are isolated.
+    // Hide children inside custom elements that do not use Shadow DOM.
     (n.parentNode !== walkerContainer && getSSRRoot(n.parentNode)) || (n as Element).hasAttribute?.(SSR_STYLE)
       ? NodeFilter.FILTER_REJECT
       : NodeFilter.FILTER_ACCEPT,
@@ -184,7 +184,7 @@ function clearMismatch(part: ChildPart, value: TemplateResult, reason: Hydration
 
 // Pre-set `_$committedValue` based on SSR content so existing nodes are reused during rendering.
 function hydrateChildPart(part: ChildPart, value: unknown, indexedNode: IndexedNode) {
-  // Same as in server-side rendering, use the `render` instruction result.
+  // Same as in server-side rendering, use the directive `render` result.
   value = resolveDirective(value, childPartInfo);
   if (value instanceof TemplateResult) {
     // Inconsistent template between server and client rendering (e.g., relying on browser environment or serving `@fallback` content).
@@ -195,7 +195,7 @@ function hydrateChildPart(part: ChildPart, value: unknown, indexedNode: IndexedN
       return;
     }
     const template = (part as any)._$getTemplate(value);
-    // Bound elements in raw-text have no marker in SSR content, causing index mismatches, and are rendered on the client side.
+    // Bindings in raw-text elements have no marker in SSR content, causing index mismatches, and are rendered on the client side.
     if (hasRawTextBinding(template)) {
       console.warn('gem-ssr: bindings inside raw-text elements cannot be hydrated', part.parentNode);
       clearMismatch(part, value, 'raw-text');

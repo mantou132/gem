@@ -1,6 +1,6 @@
 /**
  * Move child nodes to `target` (default `document.head`), marking them with start and end comment nodes.
- * Move or remove `target` together when modifying or uninstalls.
+ * Move or remove `target` together when changing `target` or unmounting.
  *
  * Effects are not executed during server-side rendering. They are triggered after hydration on the client, using `getLogicalParent` to locate the reflect element from the moved node.
  */

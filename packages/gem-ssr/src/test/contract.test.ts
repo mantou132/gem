@@ -20,7 +20,7 @@ import {
 import { t } from './utils';
 
 // ---------------------------------------------------------------------------
-// Accessibility element definitions
+// Helper element definitions
 // ---------------------------------------------------------------------------
 
 // Inner shadow element used for nesting

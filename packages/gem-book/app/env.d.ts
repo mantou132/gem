@@ -1,6 +1,6 @@
 /** Project directory, the directory where commands are executed */
 declare const __GEM_BOOK_PROJECT_DIR__: string;
-/** Document table of contents */
+/** Documentation directory */
 declare const __GEM_BOOK_DOCS_DIR__: string;
 /** Website configuration, client-side can also use */
 declare const __GEM_BOOK_CONFIG__: import('./lib/types').SiteConfig;

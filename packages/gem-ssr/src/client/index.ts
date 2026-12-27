@@ -14,7 +14,7 @@ export type { HydrationMismatch } from './hydration';
 export { defineLazy, type LazyOptions } from './lazy';
 export { GemServerElement, setServerElementLoader } from './server-element';
 
-// Elements with restored state awaiting removal
+// State-restored elements awaiting cleanup
 const restoredList: GemElement[] = [];
 
 function clearRestored() {
@@ -46,7 +46,7 @@ ssrHooks.render = (value, container) => {
   return hydrateContainer(value as TemplateResult, container);
 };
 
-// Delay mounting element restoration until mount time
+// Deferred elements restore state when they mount
 ssrHooks.connect = (ele, connect) => {
   // Server-side content marking for lazy view element, upgraded to be rendered by the element itself
   ele.removeAttribute(SSR_SERVER);

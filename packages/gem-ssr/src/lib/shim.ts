@@ -37,7 +37,7 @@ class SSRShadowRoot extends SSRNode {
   serializable: boolean;
   clonable: boolean;
   slotAssignment: SlotAssignmentMode;
-  /** Returns `undefined` as ShadowDOM content output, without parsing or escaping. */
+  /** Output as Shadow DOM content when the template returns `undefined`, without parsing or escaping. */
   innerHTML = '';
 
   constructor(host: SSRElement, init: ShadowRootInit) {
@@ -344,6 +344,6 @@ Object.assign(globalThis, {
   requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(performance.now())),
   cancelAnimationFrame: clearTimeout,
   matchMedia: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {} }),
-  // Let Gem enter SSR mode, return the current request's scope, and use Gem to isolate each request's global state.
+  // Put Gem into SSR mode and return the current request scope so Gem can isolate global state per request.
   __GEM_SSR__: () => requestScope.getStore(),
 });

@@ -98,7 +98,7 @@ test('renderDocument: redirects unprefixed paths to the preferred language', asy
     ['/', '/en', {}],
     ['/posts/1?a=1', '/en/posts/1?a=1', {}],
     ['/', '/zh', { 'accept-language': 'fr,zh-CN;q=0.9' }],
-    // Prefer the user's last used language priority
+    // Prefer the user's last used language
     ['/posts/1', '/en/posts/1', { 'accept-language': 'zh', cookie: 'gemkit-lang=en' }],
   ] as const) {
     const request = new Request(`http://localhost${url}`, { headers });

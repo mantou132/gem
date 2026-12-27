@@ -147,7 +147,7 @@ async function startProxy(tsDir: string, clientReader: MessageReader, clientWrit
       const response = msg as ResponseMessage;
       const transform = middleware[req.method as Method] as Transformer<unknown, ResponseMessage['result']>;
       if (response.error) {
-        // TypeScript may return incorrect positions in templates (e.g. `prepareRename`), and Gem can handle and replace such errors.
+        // TypeScript may return an error for positions in templates (e.g. `prepareRename`); replace the error when Gem can handle it.
         // The VS Code middleware does not handle error responses.
         const result = await transform(null, { params: req.params }).catch(() => null);
         clientWriter.write(result === null ? response : { jsonrpc: response.jsonrpc, id: response.id, result });

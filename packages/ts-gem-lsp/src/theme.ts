@@ -23,7 +23,7 @@ function findReturnObject(file: SourceFile, offset: number) {
   return inInitializer ? undefined : obj;
 }
 
-/** The decorated member. The returned object in a nested function is not the subject. */
+/** The decorated member. Returned objects inside nested functions are not themes. */
 function findDecoratedMember(obj: Node) {
   for (let node = obj.parent; node; node = node.parent) {
     if (ts.ast.isPropertyDeclaration(node) || ts.ast.isMethodDeclaration(node)) return node;

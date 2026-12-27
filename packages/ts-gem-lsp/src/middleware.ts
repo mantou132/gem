@@ -210,7 +210,7 @@ export function createGemMiddleware(
     }));
   }
 
-  /** Labels in string parameters, such as `createElement('my-tag')`, are handled by the HTML service in templates. */
+  /** Tags in string arguments, such as `createElement('my-tag')`; tags in templates are handled by the HTML service. */
   async function getStringTagDefinition(uri: string, position: Position): Promise<LocationLink[] | undefined> {
     const ctx = await getFileContext(uri);
     if (!ctx) return;
@@ -394,7 +394,7 @@ export function createGemMiddleware(
         const locations = [...declarations, ...references].map((range) => ({ uri: textDocument.uri, range }));
         return { changes: toTextEdits(locations, name) };
       }
-      // Rename the property declaration, then update the feature in all template instances.
+      // Rename the property declaration, then update the attribute in all templates.
       const attrCtx = !ctx && (await getAttributeContext(textDocument.uri, position));
       if (attrCtx) {
         const { project, attr, prop, declaration } = attrCtx;
@@ -404,7 +404,7 @@ export function createGemMiddleware(
         return mergeWorkspaceEdit(edit ?? { changes: {} }, getPropRenameEdits(references, propName));
       }
       if (!ctx) {
-        // Rename a property while simultaneously updating the characteristics bound in the template.
+        // Rename a property while simultaneously updating bound attributes in templates.
         const propCtx = await getPropContext(textDocument.uri, position);
         if (!propCtx || !result) return result;
         const references = await findPropReferences(propCtx.project, propCtx.prop, index);

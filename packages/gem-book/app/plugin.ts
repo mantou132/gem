@@ -32,7 +32,7 @@ export interface BookState {
  * Website and current page data, usable during server-side rendering, updated upon page navigation.
  * Elements use `@connectStore(bookStore)` to stay synchronized with updates.
  */
-// Layout and page update their data before rendering. Server and client values remain consistent, unless a key is specified as empty, in which case synchronization to the client is skipped.
+// Layout and page update their data before rendering. Server and client values match, so pass an empty key to skip syncing to the client.
 export const bookStore = createStore<BookState>(
   { config: __GEM_BOOK_CONFIG__, lang: '', path: '', version: '', site: undefined, doc: undefined },
   undefined,

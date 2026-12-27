@@ -54,7 +54,7 @@ test('scanPages: discovers pages, layouts, and tag names', ({ assert }) => {
 
   assert.equal(layout.tag, 'gemkit-layout-root');
   assert.equal(rel(layout.file), '_layout.ts');
-  // Pages starting with `_`, having `.d.ts` or test files, or directories without a layout belong to the parent layout.
+  // Files starting with `_`, `.d.ts`, and test files are not pages; pages in directories without a layout belong to the parent layout.
   assert.deepEqual(
     layout.pages.map(({ pattern, tag }) => [pattern, tag]),
     [
@@ -196,7 +196,7 @@ test('generate: emits route and entry files', ({ assert }) => {
     'tsconfig.json',
     'types',
   ]);
-  // Generate directory ignoring itself
+  // Ignore the generated directory itself
   assert.equal(read('.gitignore'), '*\n');
   assert.equal(read('package.json'), '{ "type": "module", "sideEffects": true }\n');
   assert.snapshot(read('routes.ts'));

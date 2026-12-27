@@ -269,7 +269,7 @@ const renderer = createRenderer({
     },
   ],
   appServerModule: {
-    // Read `cookies` only when necessary. Responses cannot be shared via caching or prerendered.
+    // Read `cookies` only when needed; once read, the response cannot be shared-cached or prerendered.
     handle: (event, resolve) => {
       if (event.path.startsWith('/admin')) {
         event.locals.user = event.cookies.get('user');
@@ -631,7 +631,7 @@ test('createRequestHandler: prevents shared caching when rendering reads the req
   assert.equal(me.headers.get('cache-control'), 'private, no-store');
   const data = await handler(request('/me/__data.json', { headers: { cookie: 'token=t' } }));
   assert.equal(data.headers.get('cache-control'), 'private, no-store');
-  assert.equal((await handler(request('/posts/1'))).headers.get('cache-control'), null, 'No read request');
+  assert.equal((await handler(request('/posts/1'))).headers.get('cache-control'), null, 'Request was not read');
 });
 
 test('createRequestHandler: uses the configured origin', async ({ assert }) => {
@@ -768,11 +768,11 @@ test('endpoint: dispatches by HTTP method and serializes non-Response values as 
   const del = await handler(request('/api/likes/a', { method: 'DELETE' }));
   assert.equal(del.status, 405);
   assert.equal(del.headers.get('allow'), 'GET, POST');
-  // Error response JSON format for errors
+  // `error` returns a JSON error response
   const locked = await post('locked');
   assert.equal(locked.status, 403);
   assert.deepEqual(await locked.json(), { status: 403, message: 'Locked' });
-  // CORS rejects cross-origin form requests; JSON requests require preflight, limited by CORS.
+  // Cross-origin form requests are rejected; JSON requests require preflight, limited by CORS.
   assert.equal(
     (await post('b', { headers: { 'sec-fetch-site': 'cross-site', 'content-type': 'text/plain' } })).status,
     403,
@@ -789,7 +789,7 @@ test('endpoint: reads `GET` inputs from the query string and other inputs from J
   const put = (body: string, type: string) =>
     handler(request('/echo', { method: 'PUT', body, headers: { 'content-type': type } }));
   assert.deepEqual(await (await put('{"a":[1]}', 'application/json')).json(), { input: { a: [1] } });
-  // When not JSON and no input provided, the handler reads from `request` itself.
+  // When not JSON, `input` is absent and the handler reads `request` itself.
   assert.deepEqual(await (await put('a=1', 'application/x-www-form-urlencoded')).json(), {});
   const invalid = await put('{', 'application/json');
   assert.equal(invalid.status, 400);

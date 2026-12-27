@@ -66,7 +66,7 @@ test('@server: skips execution before the first effect after state restoration',
   counter.methodCalls = 0;
   const restored = container.querySelector<DemoServerMethodElement>('app-server-method')!;
   restored.load();
-  assert.equal(counter.methodCalls, 0, 'Elements in recovery state are skipped');
+  assert.equal(counter.methodCalls, 0, 'Skipped for state-restored elements');
   const created = document.createElement('app-server-method') as DemoServerMethodElement;
   document.body.append(created);
   created.load();
@@ -138,7 +138,7 @@ test('server-only elements: fetch HTML when a hidden element becomes visible', a
   container.remove();
 });
 
-test('deferred views: replay the interaction that triggered loading', async ({ assert }) => {
+test('lazy views: replay the interaction that triggered loading', async ({ assert }) => {
   const clicks: string[] = [];
   let loads = 0;
   class LazyElement extends HTMLElement {
@@ -160,11 +160,11 @@ test('deferred views: replay the interaction that triggered loading', async ({ a
   container.querySelector('button')!.click();
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(loads, 1);
-  assert.deepEqual(clicks, ['button'], 'Replay triggers the load event');
+  assert.deepEqual(clicks, ['button'], 'Replays the event that triggered loading');
   assert.equal(outerClicks, 1, 'Other listeners receive only replayed events');
 });
 
-test('deferred views: load server-rendered elements on page load with `on: load`', async ({ assert }) => {
+test('lazy views: load server-rendered elements on page load with `on: load`', async ({ assert }) => {
   let loads = 0;
   mount('<app-lazy-load ssr-server=""></app-lazy-load>');
   defineLazy(
@@ -185,7 +185,7 @@ test('deferred views: load server-rendered elements on page load with `on: load`
   assert.equal(unused, 0);
 });
 
-test('deferred views: load elements entering the viewport with `on: visible`', async ({ assert }) => {
+test('lazy views: load elements entering the viewport with `on: visible`', async ({ assert }) => {
   const observed: Element[] = [];
   let callback: IntersectionObserverCallback;
   (globalThis as any).IntersectionObserver = class {
@@ -221,7 +221,7 @@ test('deferred views: load elements entering the viewport with `on: visible`', a
   delete (globalThis as any).IntersectionObserver;
 });
 
-test('deferred views: fetch HTML on creation and load the component on interaction', async ({ assert }) => {
+test('lazy views: fetch HTML on creation and load the component on interaction', async ({ assert }) => {
   const calls: unknown[][] = [];
   setServerElementLoader(async (...args) => {
     calls.push(args);
@@ -244,7 +244,7 @@ test('deferred views: fetch HTML on creation and load the component on interacti
   assert.equal(element.hasAttribute('ssr-server'), true, 'Keep upgrade flag, do not retrieve during move');
   element.after(element);
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls.length, 1, 'Nested and movable elements no longer acquire');
+  assert.equal(calls.length, 1, 'Nested and moved elements are not fetched again');
   assert.equal(loads, 0, 'Do not load before interaction');
   element.querySelector('b')!.click();
   await new Promise((resolve) => setTimeout(resolve));

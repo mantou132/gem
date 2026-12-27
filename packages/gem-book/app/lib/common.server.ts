@@ -53,7 +53,7 @@ const ignoredList = __GEM_BOOK_IGNORED__.map(globToRegExp);
 
 /**
  * Documents or directories to be ignored; `rel` is the path within a language directory, for example `guide/draft.md`.
- * No rule with `/` matches filenames in any directory; `node_modules` and files starting with `.` are always ignored.
+ * Rules without `/` match filenames in any directory; `node_modules` and files starting with `.` are always ignored.
  */
 export const isIgnored = (rel: string) => {
   const name = path.posix.basename(rel);
