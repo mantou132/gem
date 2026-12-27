@@ -9,22 +9,22 @@ hero:
       link: https://github.com/mantou132/gem/tree/main/packages/gemkit
 features:
   - title: 文件路由
-    icon: 📁
+    icon: /icons/routing.svg
     desc: '`src/pages` 中的文件就是路由，支持嵌套布局、动态参数，页面按需加载'
   - title: SSR 和 SSG
-    icon: ⚡
+    icon: /icons/rendering.svg
     desc: 页面在服务端渲染、浏览器中水合，不依赖请求的页面预渲染后可部署到静态托管
   - title: 服务端元素
-    icon: 🏝️
+    icon: /icons/server.svg
     desc: '`@server()` 让代码不进入客户端，`@lazy()` 在交互时才加载'
   - title: 感知请求
-    icon: 🔐
+    icon: /icons/request.svg
     desc: 在 `load` 中读取 cookie，用 `actions` 处理表单，用请求钩子保护路径，API 路由就是普通模块
   - title: 国际化
-    icon: 🌐
+    icon: /icons/globe.svg
     desc: 语言包放在 `src/locales`，自动获得带前缀的 URL、翻译后的页面和语言识别
   - title: Rsbuild 原生
-    icon: 🦀
+    icon: /icons/rsbuild.svg
     desc: Gemkit 是 Rsbuild 插件，开发服务器、配置和插件都照常使用
 ---
 

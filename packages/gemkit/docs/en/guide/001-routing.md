@@ -219,8 +219,11 @@ Besides `pages` and `locales`, these optional files configure the app:
 | `src/app.server.ts` | `handle` and `handleError` for server requests.                                                                                  |
 | `src/app.client.ts` | Runs only on the client, imported after `src/app.ts`, for example to register a service worker; `handleError` for client errors. |
 | `src/worker.ts`     | Other Cloudflare Worker exports, see [Deploy](./011-deploy.md#cloudflare).                                                       |
-| `src/index.html`    | Replaces the default HTML template, keep `<!--gemkit-body-->`.                                                                   |
+| `src/index.html`    | Custom HTML template.                                                                                                            |
 | `src/elements/*.ts` | Elements imported automatically from `app-*` tags (see below).                                                                   |
+
+Gemkit updates or adds `<title>` in `<head>` and inserts the page before `</body>` by default.
+Use `<!--gemkit-body-->` in the template to choose a different insertion point.
 
 Elements in `src/elements` can be used in templates without importing them. `src/elements/counter.ts`
 is the element `app-counter`; change it or add other elements with the

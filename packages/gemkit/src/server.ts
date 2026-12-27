@@ -270,7 +270,7 @@ export function createRenderer({
   };
 
   /**
-   * Render the page, inject the rendered output into the HTML template at the position marked by `<!--gemkit-body-->`.
+   * Insert the page at `<!--gemkit-body-->` or before the closing body tag.
    * Output data and title only after they are determined. Stream asynchronous content (e.g. `@server`) thereafter.
    * `error` is a route that renders an error page. During prerendering, it uses `serverElements` to collect HTML for server-only elements.
    */
@@ -324,19 +324,22 @@ export function createRenderer({
             ),
           )
         : '';
-    let html = template
-      .replace(
-        /<title>[\s\S]*?<\/title>/,
-        () => `<title>${escapeHtml(formatTitle(titleStore.title, titleOptions))}</title>`,
-      )
-      .replace('</head>', () => `${formatMeta(getRouteMeta(path))}${seoLinks}${formatPreload(routeChunks)}</head>`);
+    const title = `<title>${escapeHtml(formatTitle(titleStore.title, titleOptions))}</title>`;
+    const head = `${formatMeta(getRouteMeta(path))}${seoLinks}${formatPreload(routeChunks)}`;
+    let html = template.replace(/(<head\b[^>]*>[\s\S]*?)<\/head>/i, (_, content: string) => {
+      const tag = /<title\b[^>]*>[\s\S]*?<\/title>/i;
+      const updated = tag.test(content) ? content.replace(tag, () => title) : content + title;
+      return `${updated}${head}</head>`;
+    });
     if (lang) {
       html = html.replace(
         /<html([^>]*)>/,
         (_, attrs: string) => `<html${attrs.replace(/\s+lang="[^"]*"/, '')} lang="${lang}">`,
       );
     }
-    const [start, end] = html.split('<!--gemkit-body-->');
+    const marker = '<!--gemkit-body-->';
+    if (!html.includes(marker)) html = html.replace(/<\/body>/i, `${marker}$&`);
+    const [start, end = ''] = html.split(marker);
     const stream = toStream(
       (async function* () {
         yield start + body;

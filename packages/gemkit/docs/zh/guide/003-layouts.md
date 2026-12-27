@@ -130,7 +130,7 @@ export default class RootLayout extends GemElement {
 
 ### 滚动容器和视图过渡
 
-渲染页面后 `<gemkit-outlet>` 会恢复或者重置文档的滚动位置。页面在布局中的某个元素中滚动时，
+渲染页面后 `<gemkit-outlet>` 会立即恢复或重置文档的滚动位置。页面在布局中的某个元素中滚动时，
 用 `scrollContainer` 指定这个元素，内层布局的 `<gemkit-outlet>` 没有指定时使用外层的：
 
 ```ts

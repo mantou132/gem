@@ -310,6 +310,20 @@ test('renderDocument: renders the page and its title', async ({ assert }) => {
   assert.doesNotMatch(html, new RegExp(`id="${DATA_SCRIPT_ID}"`));
 });
 
+test('renderDocument: adds a missing title and appends the page to the body', async ({ assert }) => {
+  const template = '<html><head><meta charset="utf-8"></head><body><header>Site</header></body></html>';
+  const html = await (await renderer.renderDocument(template, '/')).text();
+  assert.match(html, /<meta charset="utf-8"><title>Home \| Site<\/title>/);
+  assert.match(html, /<header>Site<\/header>.*<h1>.*home<\/h1>.*<\/body><\/html>$/s);
+});
+
+test('renderDocument: an explicit marker takes precedence over the end of the body', async ({ assert }) => {
+  const template = documentTemplate.replace('</body>', '<footer>Site</footer></body>');
+  const html = await (await renderer.renderDocument(template, '/')).text();
+  assert.match(html, /<h1>.*home<\/h1>.*<footer>Site<\/footer><\/body>/s);
+  assert.doesNotMatch(html, /<!--gemkit-body-->/);
+});
+
 test('renderDocument: uses the declared catch-all parameter name from `[...rest]`', async ({ assert }) => {
   const { html } = await renderPage('/docs/a/b');
   assert.match(html, /<title>Docs a\/b \| Site<\/title>/);

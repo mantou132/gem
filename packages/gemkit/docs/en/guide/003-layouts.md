@@ -141,7 +141,7 @@ parent element.
 
 ### Scroll container and view transitions
 
-After a page is rendered, `<gemkit-outlet>` restores or resets the document's scroll position. When pages
+After a page is rendered, `<gemkit-outlet>` immediately restores or resets the document's scroll position. When pages
 scroll inside an element of the layout, specify it with `scrollContainer`. Outlets in inner layouts use the
 outer one's when not specified:
 

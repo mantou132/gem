@@ -9,22 +9,22 @@ hero:
       link: https://github.com/mantou132/gem/tree/main/packages/gemkit
 features:
   - title: File-based routing
-    icon: 📁
+    icon: /icons/routing.svg
     desc: A file in `src/pages` is a route, with nested layouts, dynamic segments and pages loaded on demand
   - title: SSR and SSG
-    icon: ⚡
+    icon: /icons/rendering.svg
     desc: Pages render on the server and hydrate in the browser; pages that don't depend on the request are prerendered for static hosting
   - title: Server elements
-    icon: 🏝️
+    icon: /icons/server.svg
     desc: '`@server()` keeps code out of the client bundle and `@lazy()` loads it on interaction'
   - title: Request-aware
-    icon: 🔐
+    icon: /icons/request.svg
     desc: Read cookies in `load`, handle forms with `actions`, guard paths with a request hook and write API routes as plain modules
   - title: Internationalization
-    icon: 🌐
+    icon: /icons/globe.svg
     desc: Language packs in `src/locales` give you prefixed URLs, translated pages and language detection
   - title: Rsbuild native
-    icon: 🦀
+    icon: /icons/rsbuild.svg
     desc: Gemkit is an Rsbuild plugin, so its dev server, configuration and plugins all work as usual
 ---
 

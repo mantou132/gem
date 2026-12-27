@@ -72,7 +72,7 @@ src/
   app.ts               optional, imported before pages (global styles, stores)
   app.server.ts        optional, every server request goes through `handle`
   app.client.ts        optional, runs only on the client (service worker, browser APIs)
-  index.html           optional HTML template, use `<!--gemkit-body-->` as the content placeholder
+  index.html           optional HTML template
   elements/            optional, `app-*` tags are imported automatically
   pages/
     _layout.ts         root layout, render `<gemkit-outlet>` for child routes

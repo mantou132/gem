@@ -497,12 +497,12 @@ async function restoreScrollPosition({ key }: Navigation) {
   if (!pushed && scrollTop !== undefined) {
     // Wait for server-only elements to expand the page
     await waitServerElements();
-    if (key === history.currentKey) container.scroll(0, scrollTop);
+    if (key === history.currentKey) container.scroll({ top: scrollTop, left: 0, behavior: 'instant' });
     return;
   }
   // Go forward, backward, or when page loads with unknown position (e.g., after refresh), restore browser's scroll position. Browser restores only the document's scroll position.
   if (!pushed && container === document.scrollingElement) return;
-  if (!history.getParams().hash) container.scroll(0, 0);
+  if (!history.getParams().hash) container.scroll({ top: 0, left: 0, behavior: 'instant' });
 }
 
 /** Load, commit, and render unless a newer navigation takes over. */
