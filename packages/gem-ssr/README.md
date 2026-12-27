@@ -360,7 +360,6 @@ cannot target a marker inside another shadow root.
 Keep the placeholder synchronous. A lazy placeholder is inert and does not trigger a module download.
 If another instance of the same tag is still pending when loading is triggered, registration waits for
 `DOMContentLoaded` to avoid upgrading the placeholder. Prefer separate boundaries for independent content.
-
 - The default URL works without JavaScript. With JavaScript enabled, the demo checks for
   `HTMLTemplateElement.prototype.htmlFor` and redirects unsupported native URLs to the ordered page.
 - The renderer keeps elements with light DOM children and elements inside shadow roots in document order.
