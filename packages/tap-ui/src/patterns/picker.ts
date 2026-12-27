@@ -47,7 +47,7 @@ type PickerGroup = {
 
 const OTHER_INITIAL = '#';
 
-// 每个字母对应的拼音排序最靠前的汉字，`Intl` 无法直接取得拼音首字母
+// The Chinese character corresponding to each letter with the lexicographically earliest pinyin initial, `Intl` cannot directly retrieve the pinyin initial letter.
 const hanAnchors = [...'吖八嚓咑妸发旮哈丌咔垃妈拿喔妑七呥仨他挖夕丫帀'];
 const hanLetters = 'ABCDEFGHJKLMNOPQRSTWXYZ';
 const hanCollator = new Intl.Collator('zh');
@@ -62,7 +62,7 @@ function getInitial(label: string) {
 }
 
 const style = css({
-  // 让 `<tap-page>` 和 `<tap-list-index>` 定位在自身范围内
+  // Position `<tap-page>` and `<tap-list-index>` within their own scopes.
   $: `
     display: block;
     flex-grow: 1;
@@ -82,14 +82,14 @@ const style = css({
 });
 
 /**
- * 可搜索、带字母索引的单选列表页，例如国家/地区、城市、语言
+ * A searchable, alphabetically indexed single-select list page, e.g., country/region, city, language
  *
- * 选择后只发出 `change`，进入下一级或关闭由调用方处理
+ * Emit only `change` upon selection. Navigation to next level or closure is handled by caller.
  */
 @customElement('tap-pat-picker')
 @adoptedStyle(style)
 @connectStore(locale)
-// 条目可传入模板，需要能被调用方样式化
+// Entries can be passed to a template and must be stylizable by the calling side.
 @light({ penetrable: true })
 export class TapPatPickerElement extends GemElement {
   @attribute heading: string;

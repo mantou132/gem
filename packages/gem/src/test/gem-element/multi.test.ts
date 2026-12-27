@@ -23,7 +23,7 @@ export class App extends GemElement {
   childrenRef1 = createRef<Children>();
   childrenRef2 = createRef<Children>();
 
-  // 还未 mounted, 不应该发生错误
+  // Not yet mounted. An error should not occur.
   #state = createState({});
   #onSayHi = () => this.#state();
 
@@ -34,7 +34,7 @@ export class App extends GemElement {
     `;
   }
 }
-describe('多个 gem element 一起工作', () => {
+describe('Interactions between Gem elements', () => {
   it('ref & prop & attr', async () => {
     const el: App = await fixture(html`<app-root></app-root>`);
     const children1 = el.childrenRef1.value!;

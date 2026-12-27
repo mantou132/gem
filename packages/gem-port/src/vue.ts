@@ -1,7 +1,7 @@
 import { generateComponents, getComponentInfo, getEventsType, getExposeType, getPropsType, toJs } from './common';
 
 /**
- * Vue 3 自动按 `in` 判断设置 Property，Hydration 也会设置自定义元素的 Property，所以属性和事件都直接透传
+ * Vue 3 automatically sets properties based on `in`, and hydration also sets custom element properties. Thus, both attributes and events are directly passed through.
  */
 const runtime = `import { defineComponent, h, ref } from 'vue';
 
@@ -34,7 +34,7 @@ export function createComponent(name, tag, { members }) {
 `;
 
 /**
- * 类型声明参考：
+ * Type declaration reference:
  * https://vuejs.org/guide/extras/web-components.html#non-vue-web-components-and-typescript
  */
 export async function generateVue(elementsDir: string, outDir: string, ns: string) {
@@ -53,7 +53,7 @@ ${details
       const elements = details.map((detail) => {
         const { name: tag, constructorName } = detail;
         const { componentName, members, events } = getComponentInfo(detail);
-        // 避免和 `HTMLAttributes` 中的同名原生事件（例如 `onChange`）冲突
+        // Avoid conflicts with native events in `HTMLAttributes` (e.g. `onChange`).
         const omitKeys = [`keyof ${componentName}Props`, ...Object.keys(events).map((key) => `'${key}'`)].join(' | ');
         const typeProps = `
           /** @deprecated only for template type checking */

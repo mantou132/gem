@@ -27,7 +27,7 @@ export enum DiagnosticCode {
   SuggestionPropOptional,
   SuggestionPropName,
   SsrRestriction,
-  // 和 ts-gem-plugin 保持一致
+  // Align with ts-gem-plugin
   AttrFormatError = 2552,
 }
 
@@ -36,18 +36,18 @@ enum Severity {
   Hint = 4,
 }
 
-/** 诊断的 `data` 会在代码操作请求中传回，用于生成修复 */
+/** The `data` of diagnosis will be returned in the code operation request and is used to generate a fix. */
 export type AttrFormatData = { replacement: string };
 
 const UNNECESSARY_TAG = 1;
 const DEPRECATED_TAG = 2;
 
-// 未使用的声明：`'xx' is declared but its value is never read.` 等
+// Unused declaration: `'xx'` is declared but its value is never read.
 const UNUSED_CODES = new Set([6133, 6138, 6196]);
 
 const htmlLs = getLanguageService();
 
-// 其他内置元素的属性由 `DiagnosticContext.getPropName` 按小写匹配
+// Properties of other built-in elements are matched in lowercase by `DiagnosticContext.getPropName`.
 const buildInElementNoGlobalAttrPropMap = new Map([
   // <input> list: string
   ['list', 'ariaLabelledby'],
@@ -89,7 +89,7 @@ const ariaBooleanProps = new Set([
   'ariaSelected',
 ]);
 
-/** 从属性键值字符串上解析出不包含装饰符的名称 */
+/** Parse the name without decorators from the attribute key-value string. */
 function parseAttrName(text: string) {
   const attr = text.split('=')[0];
   const decorated = attr.charCodeAt(0) < 65;
@@ -118,7 +118,7 @@ function forEachHtmlNode(roots: HtmlNode[], fn: (node: HtmlNode) => void) {
 }
 
 /**
- * API 没有 `getUnionType`，用候选类型列表表示联合类型：可赋值给其中任意一个即可
+ * API does not have `getUnionType`. Represent union types with a list of candidate types: any type that can be assigned to one of them.
  */
 type TypeList = Type[];
 
@@ -140,7 +140,7 @@ async function getLiteralValues(type: Type) {
 
 type DiagnosticElementType = ElementType & { deprecated: boolean };
 
-/** 单次诊断中共享的类型和元素信息 */
+/** Type and element information shared across a single diagnosis */
 class DiagnosticContext {
   readonly project: Project;
   readonly checker: Checker;
@@ -201,7 +201,7 @@ class DiagnosticContext {
     return tags.some(({ name }) => name === 'deprecated');
   }
 
-  /** HTML 属性名不区分大小写，内置元素的属性名是驼峰式的，例如 `maxlength` 对应 `maxLength` */
+  /** HTML attribute names are case-insensitive; built-in element attribute names follow camelCase, such as `maxlength` corresponding to `maxLength`. */
   async getPropName({ type, isBuiltIn, isSVG }: DiagnosticElementType, attr: string) {
     const propName = getPropName(attr, isBuiltIn);
     if (!isBuiltIn || isSVG || propName !== attr) return propName;
@@ -217,7 +217,7 @@ class DiagnosticContext {
     return this.#isDeprecated(await type.getProperty(propName));
   }
 
-  /** 有模板的 Light DOM 元素 */
+  /** A Light DOM element with a template */
   isLightTemplateElement(tag: string) {
     let result = this.#lightTemplateElements.get(tag);
     if (!result) {
@@ -227,7 +227,7 @@ class DiagnosticContext {
     return result;
   }
 
-  /** `@shadow()` 和 `@template()` 都会被继承，依赖中的声明文件没有装饰器，基类无法确认时不检查 */
+  /** Both `@shadow()` and `@template()` are inherited; decorator checks are skipped when dependency declaration files lack decorators and the base class cannot confirm. */
   async #resolveLightTemplateElement(tag: string) {
     const ref = this.#elements.get(tag);
     let node: ClassDeclaration | undefined = ref && !ref.isDep ? await getElementNode(this.project, ref) : undefined;
@@ -271,7 +271,7 @@ class DiagnosticContext {
   }
 
   async #getEmitterListenerType(propType: Type | undefined) {
-    // `Emitter` 签名中类型参数 `_Listener` 的默认值
+    // Default value for the type parameter `_Listener` in the `Emitter` signature
     const [signature] = (await (await propType?.getNonNullableType())?.getCallSignatures()) ?? [];
     const [typeParameter] = (await signature?.getTypeParameters()) ?? [];
     return typeParameter && (await this.checker.getDefaultFromTypeParameter(typeParameter));
@@ -312,7 +312,7 @@ class DiagnosticContext {
     return result;
   }
 
-  /** 非 `@emitter` 事件允许更具体的事件子类型参数（如 `MouseEvent` / `InputEvent` / `CustomEvent<T>`） */
+  /** Non-`@emitter` events allow more specific event subtype parameters (such as `MouseEvent` / `InputEvent` / `CustomEvent<T>`). */
   async isCompatibleEventHandler(spanType: Type, listenerType: Type): Promise<boolean> {
     const eventType = await this.#getEventParamType(listenerType);
     if (!eventType) return false;
@@ -350,7 +350,7 @@ class DiagnosticContext {
     const propType = await this.checker.getTypeOfPropertyOfType(elementType.type, propName);
     if (decorate !== '@') {
       if (!propType) return;
-      // SVG 特性值是字符串或数字，而非 DOM 属性上的 `SVGAnimated*` 对象
+      // SVG feature values are strings or numbers, not `SVGAnimated*` objects on DOM attributes.
       if (elementType.isSVG && decorate === '' && (await propType.getSymbol())?.name.startsWith('SVGAnimated')) {
         return { types: [primitive.string, primitive.number] };
       }
@@ -364,9 +364,9 @@ class DiagnosticContext {
     };
   }
 
-  /** 属性值插值表达式的类型 */
+  /** The type of the property value interpolation expression */
   async getSpanType(template: Template, attrNameEnd: number) {
-    // 跳过 `="${`
+    // Skip `="${`
     const token = ts.ast.getTokenAtPosition(this.file, template.fromVirtualOffset(attrNameEnd + 4));
     const span = findAncestor(token, ts.ast.isTemplateSpan);
     return span && this.checker.getTypeAtLocation(span.expression);
@@ -451,7 +451,7 @@ async function checkAttribute(
     return result;
   }
 
-  // SVG 大小写敏感
+  // SVG case-sensitive
   if (!elementType.isSVG && decorate === '' && attributeName !== camelToKebabCase(attr)) {
     // <my-element myProp="xx">
     const suggestion = elementType.isBuiltIn ? attr.toLowerCase() : camelToKebabCase(attr);
@@ -459,7 +459,7 @@ async function checkAttribute(
   }
 
   if (!propTypes) {
-    // SVG 元素有很多 css 属性，所以不检查
+    // SVG elements have many CSS properties, so no checking is performed.
     if (!elementType.isSVG && decorate !== '@') {
       // <div unknown>
       report(DiagnosticCode.UnknownProp, `Unknown property '${attr}'`);
@@ -485,7 +485,7 @@ async function checkAttribute(
   }
 
   if (hasValueSpan) {
-    // `raw` 模板中带引号的插值按 JS 字符串拼接处理，不做单插值类型校验
+    // In the `raw` template, interpolated values enclosed in quotes are processed as JS string concatenation, with no validation for single interpolation types.
     if (template.tagName === 'raw') return result;
     const spanType = await ctx.getSpanType(template, end);
     if (!spanType) return result;
@@ -535,7 +535,7 @@ async function checkAttribute(
     if (!values.includes(valueLetter)) report(DiagnosticCode.PropTypeError, `Must be ${values.join(', ')}`);
     return result;
   }
-  // 静态值可以是字符串、数字或者字面量类型中的值
+  // Static values can be strings, numbers, or literal types.
   const isNumber = valueLetter !== '' && !Number.isNaN(Number(valueLetter));
   const literalValues = (await Promise.all(propTypes.map(getLiteralValues))).flat();
   const valid =
@@ -568,7 +568,7 @@ async function checkNode(
     ];
   }
 
-  // 检查自定义元素是否定义
+  // Check if custom element is defined
   if (tag.includes('-') && !ctx.hasElement(tag)) {
     return [
       {
@@ -586,7 +586,7 @@ async function checkNode(
 
   const result: Diagnostic[] = [];
   if (ctx.ssr && (await ctx.isLightTemplateElement(tag))) {
-    // 自闭合或者没有闭合的标签没有 `endTagStart`
+    // Self-closing or unclosed tags do not have an `endTagStart`.
     const content = node.endTagStart ? template.doc.getText().slice(node.startTagEnd, node.endTagStart) : '';
     if (content.trim()) {
       result.push({
@@ -598,7 +598,7 @@ async function checkNode(
       });
     }
   }
-  // 检查元素是否弃用
+  // Check if element is deprecated
   if (elementType.deprecated) {
     for (const start of [node.start + 1, node.endTagStart && node.endTagStart + 2]) {
       if (!start) continue;
@@ -620,7 +620,7 @@ async function checkNode(
   return [...result, ...attributeResults.flat()];
 }
 
-// 有绑定时 lit 会在 raw-text 元素末尾添加 marker 注释，SSR 内容中没有，节点索引对不上
+// When bound, lit appends a marker comment at the end of raw-text elements. No such marker exists in SSR content, causing index mismatches.
 const rawTextHints = new Map([
   ['script', ''],
   ['style', ', use `css` or theme instead'],
@@ -628,7 +628,7 @@ const rawTextHints = new Map([
   ['title', ', use `document.title` instead'],
 ]);
 
-/** gem-ssr 不能 hydrate raw-text 元素中的绑定，整个模板会在客户端重新渲染 */
+/** `gem-ssr` cannot hydrate bindings within `raw-text` elements, causing the entire template to be re-rendered on the client. */
 function checkRawText(template: Template, node: HtmlNode): Diagnostic[] {
   const tag = node.tag!;
   const hint = rawTextHints.get(tag);
@@ -670,7 +670,7 @@ function nodeRange(file: SourceFile, node: Node) {
   return { start: toPosition(file.text, node.getStart(file)), end: toPosition(file.text, node.end) };
 }
 
-/** 元素定义类的建议，严格模式下变成警告 */
+/** Suggested for element definition class. Becomes a warning in strict mode */
 export function getElementClassDiagnostics(file: SourceFile, strict: boolean): Diagnostic[] {
   const suggestion = strict ? Severity.Warning : Severity.Hint;
   const result: Diagnostic[] = [];
@@ -737,7 +737,7 @@ export function getElementClassDiagnostics(file: SourceFile, strict: boolean): D
 }
 
 /**
- * 装饰器会使用被装饰的成员和元素类，过滤掉 TypeScript 的未使用提示
+ * The decorator uses the decorated member and element class to filter TypeScript's unused warnings.
  */
 export function isUnusedDecoratedDiagnostic(file: SourceFile, diagnostic: Diagnostic) {
   const isUnused =
@@ -754,7 +754,7 @@ export function isUnusedDecoratedDiagnostic(file: SourceFile, diagnostic: Diagno
   return false;
 }
 
-/** 属性名格式错误的快速修复 */
+/** Quick fix for invalid property name format */
 export function getAttrFormatFixes(uri: string, diagnostics: readonly Diagnostic[]): CodeAction[] {
   return diagnostics
     .filter((d) => d.source === SOURCE && d.code === DiagnosticCode.AttrFormatError && d.data)

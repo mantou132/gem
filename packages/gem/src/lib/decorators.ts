@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin/no_this_effect: 定义装饰器
+// biome-ignore-all lint/plugin/no_this_effect: Define a decorator
 
 import type { TemplateResult } from './lit-html';
 import type { Metadata, Sheet } from './reactive';
@@ -16,7 +16,7 @@ const gemElementProxyMap = new PropProxyMap<GemElement>();
 function pushStaticField(context: ClassFieldDecoratorContext | ClassDecoratorContext, field: StaticField, member: any) {
   const metadata = context.metadata as Metadata;
   if (!getOwnPropertyDescriptor(metadata, field)) {
-    // 继承基类
+    // Inherit from base class
     defineProperty(metadata, field, {
       value: metadata[field]?.filter((e) => e !== member) || [],
     });
@@ -26,15 +26,15 @@ function pushStaticField(context: ClassFieldDecoratorContext | ClassDecoratorCon
 }
 
 function clearField<T extends GemElement>(instance: T, prop: string) {
-  // hmr 支持不存在属性
+  // hmr supports properties that do not exist
   const { value } = getOwnPropertyDescriptor(instance, prop) || {};
   deleteProperty(instance, prop);
   (instance as any)[prop] = value;
 }
 
 /**
- * 定义响应式的成员：在原型上定义访问器（基类定义过就跳过），移除实例上的同名字段，
- * `field` 记录到元数据中，供外部读取
+ * Define reactive members: define getters (skip if defined in base class), remove corresponding fields from instance.
+ * Store `field` in metadata for external retrieval
  */
 function defineMember(
   context: ClassFieldDecoratorContext,
@@ -51,9 +51,9 @@ function defineMember(
   });
 }
 
-// hack 修改 attribute 行为，如果是观察的，就使用 `setter`
-// 不在 Devtools 中工作 https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts#dom_access
-// 使用 Gem DevTools 注入脚本监听 attribute 变化
+// hack modify attribute behavior. If observed, use `setter`
+// Does not work in DevTools https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Content_scripts#dom_access
+// Use Gem DevTools to inject a script that listens for attribute changes.
 const { setAttribute, toggleAttribute, removeAttribute } = Element.prototype;
 const getObservedPropName = (i: GemElement, n: string) =>
   ((i.constructor as any)[Symbol.metadata] as Metadata | undefined)?.attrProps?.[n];
@@ -74,7 +74,7 @@ GemElement.prototype.toggleAttribute = function (n: string, force?: boolean) {
 };
 
 function emptyFunction() {
-  // 用于占位的空函数
+  // An empty function for placeholder purposes
 }
 
 type DefinePropOptions = {
@@ -115,7 +115,7 @@ function defineProp(
         proxy[prop] = v?.[isEventHandleSymbol]
           ? v
           : async (detail: any, options: any) => {
-              // 事件如果同步触发，则祖先元素可能还没有挂载好，其中就不能更新 state
+              // If events are triggered synchronously, the ancestor element might not be mounted yet, making it impossible to update state.
               // https://github.com/mantou132/gem/issues/203
               await Promise.resolve();
               const evt = new CustomEvent(event, { ...options, ...eventOptions, detail });
@@ -123,7 +123,7 @@ function defineProp(
               await v(detail, options);
             };
         (proxy[prop] as any)[isEventHandleSymbol] = true;
-        // emitter 不触发元素更新
+        // The emitter does not trigger element updates.
       } else {
         proxy[prop] = v;
         this[UpdateToken]();
@@ -150,19 +150,19 @@ function decoratorAttr<T extends GemElement>(context: ClassFieldDecoratorContext
   const prop = context.name as string;
   const attr = camelToKebabCase(prop);
   const metadata = context.metadata as Metadata;
-  // 记录观察的 attribute，用于 hack 的 setAttribute，原型链继承基类的记录
+  // Records the observed attribute for use with hack setAttribute, inheriting the prototype chain from the base class.
   if (!hasOwn(metadata, 'attrProps')) metadata.attrProps = Object.create(metadata.attrProps || null);
   metadata.attrProps![attr] = prop;
-  // `observedAttributes` 没有 observe 的效果
+  // `observedAttributes` has no effect of observing.
   defineMember(context, 'observedAttributes', attr, (target) => defineProp(target, prop, { attr, attrType }));
-  // 延时定义的元素需要继承原实例属性值
+  // Preserve instance properties assigned before the element was defined.
   return function (this: any, initValue: any) {
     return this.getAttribute(attr) ?? initValue;
   };
 }
 
 /**
- * 定义一个响应式的 attribute，驼峰字段名将自动映射到烤串 attribute，默认值为空字符串；不要覆盖定义
+ * Define a reactive attribute with an empty string as its default. CamelCase fields map to kebab-case attributes. Do not override the declaration.
  *
  * @example
  * ```ts
@@ -182,7 +182,7 @@ export function numattribute<T extends GemElement>(_: undefined, context: ClassF
 }
 
 /**
- * 定义一个响应式的 property，注意值可能为 `undefined`；不要覆盖定义
+ * Define a reactive property. Note that the value may be `undefined`. Do not override the definition
  *
  * @example
  * ```ts
@@ -194,14 +194,14 @@ export function numattribute<T extends GemElement>(_: undefined, context: ClassF
 export function property<T extends GemElement>(_: undefined, context: ClassFieldDecoratorContext<T>) {
   const prop = context.name as string;
   defineMember(context, 'observedProperties', prop, defineProp);
-  // 延时定义的元素需要继承原实例属性值
+  // Preserve instance properties assigned before the element was defined.
   return function (this: any, initValue: any) {
     return this[prop] ?? initValue;
   };
 }
 
 /**
- * 依赖 `GemElement.memo`
+ * Depends on `GemElement.memo`
  *
  * @example
  * ```ts
@@ -224,10 +224,10 @@ export function memo<T extends GemElement, V = any, K = any[] | undefined>(
     addInitializer(function (this: T) {
       const dep = getDep && (() => getDep(this) as any);
       if (kind === 'getter') {
-        // 不能设置私有字段 https://github.com/tc39/proposal-decorators/issues/509
+        // Cannot set private fields https://github.com/tc39/proposal-decorators/issues/509
         if (context.private) throw new GemError('not support');
         const target = getDecoratorTarget(this, context as any);
-        // 不能直接用 `access.get.bind(this)` 是现有 builder 工具的 bug？
+        // Is it a bug in the existing builder tool that `access.get.bind(this)` cannot be used directly?
         const getter = getOwnPropertyDescriptor(target, name)!.get!.bind(this);
         this.memo(() => {
           defineProperty(this, name, {
@@ -243,9 +243,9 @@ export function memo<T extends GemElement, V = any, K = any[] | undefined>(
 }
 
 /**
- * - 依赖 `GemElement.effect`
- * - 方法执行在字段前面
- * - 如果没有 oldValue，在为首次执行
+ * - Depends on `GemElement.effect`
+ * - Method execution occurs before the field.
+ * - If oldValue is absent, it's the first execution.
  *
  * @example
  * ```ts
@@ -278,18 +278,18 @@ export function unmounted<T extends GemElement, V extends () => any>() {
   };
 }
 
-/**`@memo` 别名，不能再在回调中使用 `this.memo` */
+/**`@memo` alias, `this.memo` should no longer be used inside callbacks */
 export function willMount() {
   return memo(() => []);
 }
 
-/**`@effect` 别名，不能再在回调中使用 `this.effect` */
+/**`@effect` alias: `this.effect` should no longer be used within callbacks. */
 export function mounted() {
   return effect(() => []);
 }
 
 export function template<T extends GemElement, V extends () => TemplateResult | null | undefined>(
-  /** 当所有 `template` 返回 `false` 时不进行更新，包括 `memo` */
+  /** Skip the entire update, including `memo`, when every `template` returns `false`. */
   condition?: (instance: T) => boolean,
 ) {
   return (_: any, { addInitializer, access }: ClassFieldDecoratorContext<T, V> | ClassMethodDecoratorContext<T, V>) => {
@@ -334,10 +334,10 @@ function defineCSSState(target: GemElementPrototype, prop: string, stateStr: str
 }
 
 /**
- * 定义一个元素[内部](https://html.spec.whatwg.org/multipage/custom-elements.html#elementinternals) state，
- * 类似 `:checked`，用于自定义 css 伪类（:state(xxx)），默认值即为字段名。
- * 重新赋值转换 css 伪类
- * 将来也可能用于 IDE 识别
+ * Define an element state[internal](https://html.spec.whatwg.org/multipage/custom-elements.html#elementinternals)
+ * Similar to `:checked`, used for custom CSS pseudo-classes (`:state(xxx)`), with the default value being the field name.
+ * Reassign conversion of CSS pseudo-classes
+ * May also be used for IDE recognition in the future.
  *
  * @example
  * ```ts
@@ -372,7 +372,7 @@ function defineStaticField(
 }
 
 /**
- * 定义一个内部 slot，默认值即为字段名，不能使用全局属性 `slot`
+ * Define an internal slot with a default value equal to the field name. Do not use the global attribute `slot`.
  *
  * @example
  * ```ts
@@ -389,7 +389,7 @@ export function slot(_: undefined, context: ClassFieldDecoratorContext<any, stri
 }
 
 /**
- * 定义一个内部 part，默认值即为字段名，不能使用全局属性 `part`
+ * Define an internal part with the field name as default. Global attribute `part` is not allowed.
  *
  * @example
  * ```ts
@@ -409,7 +409,7 @@ type EmitterHandler<T> = (evt: CustomEvent<T>) => void;
 type EmitterListener<T> = EmitterHandler<T> | (AddEventListenerOptions & { handleEvent: EmitterHandler<T> });
 
 /**
- * 签名的类型参数 `_Listener` 用来为 ts plugin 提供事件处理函数的类型签名
+ * The type parameter `_Listener` is used to provide the type signature of event handler functions for the TS plugin.
  */
 export type Emitter<T = any> = <_Listener = EmitterListener<T>>(
   detail?: T,
@@ -417,9 +417,9 @@ export type Emitter<T = any> = <_Listener = EmitterListener<T>>(
 ) => Promise<void> | void;
 
 /**
- * 定义一个事件发射器，类似 `HTMLElement.click`，
- * 调用时将在微任务中发送一个和字段名称的烤串式格式的自定义事件，
- * 避免同步触发时祖先元素还没挂载好（https://github.com/mantou132/gem/issues/203）
+ * Define an event emitter similar to `HTMLElement.click`
+ * A custom event in a "spaghetti-style" format matching the field name will be dispatched in a microtask.
+ * Avoid synchronous trigger when ancestor elements are not yet mounted (https://github.com/mantou132/gem/issues/203)
  *
  * @example
  * ```ts
@@ -440,7 +440,7 @@ function defineEmitter(context: ClassFieldDecoratorContext, eventOptions?: Omit<
 }
 
 /**
- * 分配一个构造的样式表，前面的优先级越高（因为装饰器是越近越早执行）
+ * Assign a constructed stylesheet with higher priority for those that come first (since decorators closer to the front are executed earlier).
  *
  * @example
  * ```ts
@@ -455,7 +455,7 @@ export function adoptedStyle(sheet: Sheet<unknown>) {
 }
 
 /**
- * 链接一个 store，当 store 更新时更新元素
+ * Link a store. Update the element when the store is updated.
  *
  * @example
  * ```ts
@@ -484,8 +484,8 @@ export function light({ penetrable }: Pick<Metadata, 'penetrable'>) {
 }
 
 /**
- * 将元素标记为可中断异步渲染
- * 例如：https://examples.gemjs.org/async
+ * Mark elements as interruptible async rendering
+ * For example: https://examples.gemjs.org/async
  */
 export function async() {
   return (_: any, context: ClassDecoratorContext) => {
@@ -495,7 +495,7 @@ export function async() {
 }
 
 /**
- * 定义元素的可访问性属性
+ * Define the accessibility properties of an element
  */
 export function aria(info: Metadata['aria']) {
   return (_: any, context: ClassDecoratorContext) => {
@@ -505,7 +505,7 @@ export function aria(info: Metadata['aria']) {
 }
 
 /**
- * 定义自定义元素
+ * Define custom elements
  *
  * @example
  * ```ts

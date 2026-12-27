@@ -77,8 +77,8 @@ export class TapListElement extends GemElement {
   /**@deprecated */
   @property data?: any[];
   @property items?: any[];
-  @emitter backward: Emitter; // 滚动到最后触发
-  @property key?: any; // 除了 items 提供另外一种方式来更新
+  @emitter backward: Emitter; // Triggered when scrolling to the end
+  @property key?: any; // Besides items, another way to update is provided.
   @property renderItem?: (item: any) => TemplateResult;
   @boolattribute debug: boolean;
 
@@ -86,7 +86,7 @@ export class TapListElement extends GemElement {
   @boolattribute infinite: boolean;
   /**If infinite scrolling is enabled, this method must be provided */
   @property getKey?: (item: any) => Key;
-  // 切换容器？
+  // Switch container?
   @property scrollContainer = document.documentElement;
   /**only infinite */
   @emitter forward: Emitter;
@@ -109,7 +109,7 @@ export class TapListElement extends GemElement {
     return this.#afterItemRef.value?.visible;
   }
 
-  // 防止网格布局渲染不是整数行
+  // Prevent grid layout from rendering non-integer rows
   get #appendCount() {
     return this.#itemCountPerScreen - (this.#state.renderList.length % this.#itemColumnCount);
   }
@@ -149,13 +149,13 @@ export class TapListElement extends GemElement {
   #updateItem = ([items]: any[], oldDeps?: any[]) => {
     if (!this.infinite) return;
     if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
-      // 同序追加
+      // Append in order
       this.#appendItems(items!, oldDeps.at(0));
     } else if (oldDeps && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
-      // 同序删除
+      // Delete by same order
       this.#removeItems();
     } else {
-      // 列表改了，需要重排
+      // The list has been updated, requiring a reorganization.
       this.#setState({ beforeHeight: 0, renderList: [], afterHeight: 0 });
       this.#reLayout();
     }
@@ -167,7 +167,7 @@ export class TapListElement extends GemElement {
 
     let beforeDelta = 0;
     let afterDelta = 0;
-    // 有渲染窗口时，才需要按窗口前/后调整占位高度
+    // Only adjust placeholder height when a rendering window is present, based on window front/back order.
     if (renderList.length) {
       const renderSet = new Set(renderList);
       const firstKey = renderList[0];
@@ -194,7 +194,7 @@ export class TapListElement extends GemElement {
       afterHeight: Math.max(0, afterHeight - afterDelta),
     });
 
-    // 前面占位变矮后，减小 scrollTop 抵消，保持当前渲染列表在视口中的位置
+    // After the placeholder shrinks, reduce scrollTop to compensate, maintaining the current rendered list's position within the viewport.
     if (beforeDelta) {
       queueMicrotask(() => {
         this.scrollContainer.scrollBy({
@@ -208,7 +208,7 @@ export class TapListElement extends GemElement {
     if (!nextRenderList.length) this.#reLayout();
   };
 
-  // 切换 infinite 时，在渲染前进行重排，以使用正确的 scrollTop
+  // Re-layout before rendering when switching infinite to use the correct scrollTop
   @memo((i) => [i.infinite])
   #preLayout = (_: boolean[], oldDeps?: boolean[]) => oldDeps && this.infinite && this.#reLayout();
 
@@ -231,11 +231,11 @@ export class TapListElement extends GemElement {
 
   #isLeftItem = (count: number) => !(count % this.#itemColumnCount);
 
-  // 没有渲染内容时
+  // No rendering content present
   #reLayout = (options: { silent?: boolean; resize?: boolean } = {}) => {
     this.#log('reLayout', options);
     const { beforeHeight, afterHeight, renderList } = this.#state;
-    // 初始状态
+    // Initial state
     if (!renderList.length && !beforeHeight && !afterHeight) {
       this.#appendAfter(this.#itemLinked.first);
       return;
@@ -246,7 +246,7 @@ export class TapListElement extends GemElement {
     const containerRect = this.scrollContainer.getBoundingClientRect();
     // Padding?
     const firstElementY = this === this.scrollContainer ? thisRect.top - this.scrollTop : thisRect.top;
-    // 上下安全余量
+    // Safety margins for upper and lower bounds
     const safeHeight = containerRect.height;
 
     let beforeHeightSum = 0;
@@ -258,8 +258,8 @@ export class TapListElement extends GemElement {
     while (node) {
       const ele = this.#getElement(node.value);
 
-      // 修正那些尚未显示的元素高度，只适用于高度相同的情况
-      // 因为之后触发 before visible 需要用到
+      // Fix the height of elements that were not displayed, applicable only when heights are the same.
+      // Because the before visible event needs to be triggered later.
       if (options.resize) ele.borderBoxSize.blockSize = this.#itemHeight;
 
       const isLeft = this.#isLeftItem(count);
@@ -282,7 +282,7 @@ export class TapListElement extends GemElement {
       count++;
       node = node.next;
 
-      // 让没有渲染过的项目至少存在一个，预留一点滚动空间
+      // Ensure at least one unrendered item exists to reserve some scrolling space.
       if (!ele.borderBoxSize.blockSize) {
         break;
       }
@@ -291,7 +291,7 @@ export class TapListElement extends GemElement {
 
     if (options.silent) return;
 
-    // 如果滚动到最前/后时
+    // When scrolling to the first/last position:
     if (this.#isEnd(0)) {
       this.forward(null);
     }
@@ -309,7 +309,7 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // 隐藏后面不可见的
+    // Hide the invisible ones behind
     let afterHeight = 0;
     let len = this.#state.renderList.length;
     let count = 0;
@@ -322,7 +322,7 @@ export class TapListElement extends GemElement {
       count++;
     }
     this.#setState({
-      // 同一行 visible 值可能不一样，但高度已经被计算
+      // Visible values might differ on the same line, but the height has already been calculated.
       renderList: this.#state.renderList.splice(0, len - (len % this.#itemColumnCount)),
       afterHeight: this.#state.afterHeight + afterHeight,
     });
@@ -333,7 +333,7 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // 显示前面的
+    // Show the previous one
     this.#appendBefore(this.#itemLinked.find(newRenderedFirstKey)?.prev);
   };
 
@@ -349,7 +349,7 @@ export class TapListElement extends GemElement {
     }
     this.#setState({
       renderList: appendList.concat(this.#state.renderList),
-      // itemHeight 改变，这里可能为负值，需要矫正？
+      // itemHeight changes and might be negative. Should we adjust it?
       beforeHeight: Math.max(0, this.#state.beforeHeight - beforeHeight),
     });
   };
@@ -365,9 +365,9 @@ export class TapListElement extends GemElement {
       }
     }
     if (beforeHeight) {
-      // 有向前（上）加载数据，必须是列数的倍数
+      // Data loading forward (upward) must be a multiple of the number of columns.
       this.#setState({ beforeHeight: this.#state.beforeHeight + beforeHeight });
-      // 等待渲染后再滚动
+      // Wait for rendering before scrolling
       queueMicrotask(() => {
         this.scrollContainer.scrollBy({
           left: 0,
@@ -387,7 +387,7 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // 隐藏前面不可见的
+    // Hide the invisible ones at the front
     let len = 0;
     let beforeHeight = 0;
     let count = 0;
@@ -399,7 +399,7 @@ export class TapListElement extends GemElement {
       }
       count++;
     }
-    // 同一行 visible 值可能不一样，但高度已经被计算
+    // Visible values might differ on the same line, but the height has already been calculated.
     const mod = len % this.#itemColumnCount;
     const difference = mod ? this.#itemColumnCount - mod : 0;
     this.#setState({
@@ -413,7 +413,7 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // 显示后面的
+    // Show the latter
     this.#appendAfter(this.#itemLinked.find(newRenderedLastKey)?.next);
   };
 
@@ -432,19 +432,19 @@ export class TapListElement extends GemElement {
     });
   };
 
-  // 初次渲染可能没有排满, 初始值 itemCountPerScreen 一般能够排满
-  // 不重复执行
-  // 延迟执行确保读取 afterVisible 正确
+  // Initial rendering might not be fully populated. The initial value `itemCountPerScreen` is usually sufficient to fill the screen.
+  // Do not execute repeatedly
+  // Delay execution ensures correct reading of afterVisible
   #initCheckOnce = once((silent: boolean) => setTimeout(() => this.#afterVisible && this.#reLayout({ silent }), 60));
 
-  // 用于计算那些没有显示过的元素，item 高度不一致时需要用户提供函数？
+  // Do we need a user-provided function when calculating heights of elements that haven't been rendered, especially when item heights are inconsistent?
   #itemHeight = 0;
   #itemColumnCount = 1;
   #rowGap = 0;
   #columnGap = 0;
-  // 跟用户初始 Items 长度相同会触发两次 backward 事件，用户配置？
+  // Will trigger two backward events if the length of user's initial items is the same. Caused by user configuration?
   #itemCountPerScreen = 19;
-  // 初次渲染
+  // First render
   #initLayout = (ele: TapListItemElement) => {
     this.#initCheckOnce(this.items!.length > this.#itemCountPerScreen);
 
@@ -466,8 +466,8 @@ export class TapListElement extends GemElement {
     if (!ele.borderBoxSize.blockSize) return;
     this.#onItemResizeInit(ele);
 
-    // 视口宽度改变导致的 Resize，使用 `itemHeight` 是避免滚动时再次触发
-    // Chrome 有精度问题
+    // Viewport width changes causing resize. Using `itemHeight` prevents re-triggering during scrolling.
+    // Chrome has precision issues
     if (this.#itemHeight && Math.abs(this.#itemHeight - ele.borderBoxSize.blockSize) > 1) {
       this.#reLayoutByResize(ele);
     }
@@ -486,7 +486,7 @@ export class TapListElement extends GemElement {
       ele.addEventListener('resize', this.#onItemResize);
       ele.addEventListener('show', () => this.itemshow(this.#keyItemMap.get(key)));
       ele.intersectionRoot = this.scrollContainer;
-      // 赋值初始值，用于没渲染的计算高度
+      // Assign initial value for unrendered computed height
       ele.borderBoxSize.blockSize = this.#itemHeight;
       this.#keyElementMap.set(key, ele);
     }
@@ -502,14 +502,14 @@ export class TapListElement extends GemElement {
     if (this.#afterVisible) this.#onAfterItemVisible();
   };
 
-  // 用于保证渲染内容，但不应该运行太频繁
+  // Used to ensure rendering content, but should not be executed too frequently
   #onScroll = throttle(
     () => {
       const { renderList } = this.#state;
       if (renderList.length && renderList.every((key) => !this.#getElement(key).visible)) {
         this.#reLayout();
       } else {
-        // 防止只显示半屏
+        // Prevent displaying only half the screen
         this.#reCheck();
       }
     },
@@ -529,7 +529,7 @@ export class TapListElement extends GemElement {
     return addListener(this.scrollContainer, 'scroll', this.#onScroll);
   };
 
-  // 已经等到新值需要检查
+  // Already waiting for new value to be checked
   @effect((i) => [i.#items])
   #check = () => this.infinite && this.#reCheck();
 
@@ -570,7 +570,7 @@ export class TapListElement extends GemElement {
       >
       </tap-list-outside>
       <slot name=${TapListElement.after}>
-        <!-- 无限滚动时避免找不到 "tap-list-outside", e.g: tap-list docs -->
+        <!-- Avoid missing "tap-list-outside" when infinite scrolling, e.g.: tap-list docs -->
         <div class="placeholder" style="height: 1px"></div>
       </slot>
     `;
@@ -606,7 +606,7 @@ export class TapListItemElement extends TapResizeBaseElement implements VisibleB
 
   @property item?: any;
   @property renderItem?: (item: any) => TemplateResult;
-  @property key?: any; // 提供另外一种方式来更新
+  @property key?: any; // Provide an alternative way to update
 
   @effect((i) => [i.intersectionRoot])
   #observer1 = () => visibilityObserver(this);

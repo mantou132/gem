@@ -134,9 +134,9 @@ export class TapToastElement extends GemElement {
     const toast = TapToastElement.instance || new this();
     if (!toast.isConnected) document.body.append(toast);
     const item = toast.items?.find((e) => e.key === key) || { key, type, content, action };
-    // 如果 item 正在执行删除动画，这里会导致一点小瑕疵
+    // If item is undergoing a deletion animation, this will cause a minor flaw.
     toast.items = [...(toast.items || []).filter((e) => e !== item), item];
-    // 取消正在执行移除动画的删除定时器
+    // Cancel the deletion timer currently executing a removal animation
     removedSet.delete(item);
     clearTimeout(itemTimerMap.get(item));
     const timeout = debug ? 1000000 : duration;

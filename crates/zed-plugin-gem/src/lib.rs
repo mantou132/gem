@@ -100,8 +100,8 @@ impl GemExtension {
         })
     }
 
-    /// TypeScript 7 不加载 tsserver 插件，使用代理 `tsc --lsp` 的 ts-gem-lsp 取代 vtsls + ts-gem-plugin
-    /// 项目不是 TypeScript 7 时 ts-gem-lsp 不提供任何能力
+    /// TypeScript 7 does not load tsserver plugins. Instead, `tsc --lsp` is used with ts-gem-lsp, replacing vtsls + ts-gem-plugin.
+    /// TS-gem-lsp provides no capabilities when the project is not TypeScript 7.
     fn ts_lsp_command(
         &mut self,
         language_server_id: &zed::LanguageServerId,

@@ -1,16 +1,16 @@
 import { agentTool } from '@mantou/gemkit';
 class App {
     /**
-   * 删除条目
-   * @param {string} id 条目 ID
+   * Delete an item
+   * @param {string} id Item ID
    */ @agentTool({
-        "description": "删除条目",
+        "description": "Delete an item",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "id": {
                     "type": "string",
-                    "description": "条目 ID"
+                    "description": "Item ID"
                 }
             },
             "required": [
@@ -23,16 +23,16 @@ class App {
     })
     remove(id) {}
     /**
-   * 打开面板
-   * @param tab 标签
+   * Open a panel
+   * @param tab Tab
    */ @agentTool({
-        "description": "打开面板",
+        "description": "Open a panel",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "tab": {
                     "type": "string",
-                    "description": "标签"
+                    "description": "Tab"
                 }
             },
             "required": [
@@ -74,15 +74,15 @@ class App {
     })
     sum(value: number) {}
     /**
-   * 打开无类型面板
-   * @param tab 标签
+   * Open an untyped panel
+   * @param tab Tab
    */ @agentTool({
-        "description": "打开无类型面板",
+        "description": "Open an untyped panel",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "tab": {
-                    "description": "标签"
+                    "description": "Tab"
                 }
             },
             "required": [

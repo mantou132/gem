@@ -1,32 +1,32 @@
 export const DATA_SCRIPT_ID = 'gemkit-data';
 export const DATA_FILE = '__data.json';
-/** 预渲染的页面中纯服务端元素的 HTML，客户端导航时使用 */
+/** Prerendered HTML for server-only elements used during client navigation. */
 export const ELEMENTS_FILE = '__elements.json';
-/** 渲染纯服务端元素（POST），没有预渲染的元素时使用，例如交互后才出现的元素 */
+/** Render server-only elements (POST), to be used when there are no prerendered elements, e.g., elements appearing after interaction. */
 export const ELEMENT_PATH = '/__gemkit_element';
-/** 纯服务端元素和 `$gemkit/api` 请求的响应头，`handle` 或处理函数中跳转的地址，客户端收到后导航 */
+/** Server-only elements and `$gemkit/api` response headers. The redirect URL passed to the `handle` or handler function, which the client then navigates to. */
 export const REDIRECT_HEADER = 'x-gemkit-redirect';
-/** `$gemkit/api` 的请求头，跳转时响应 `REDIRECT_HEADER`，而不是 3xx（`fetch` 会自动跟随） */
+/** The request headers for `$gemkit/api`, on redirect, return `REDIRECT_HEADER` instead of a 3xx response (fetch automatically follows). */
 export const CLIENT_HEADER = 'x-gemkit-client';
 export const HTML_TYPE = 'text/html; charset=utf-8';
-/** ISR 的页面由 CDN 缓存时，过期后最多返回一年内的旧内容，同时在后台重新渲染 */
+/** When CDN caches ISR pages, upon expiration, it may return up to one year of stale content, while simultaneously re-rendering in the background. */
 export const CDN_STALE_SECONDS = 60 * 60 * 24 * 365;
 
-/** API 路由的处理函数名，也是 `$gemkit/api` 中发送请求的方法 */
+/** The handler function name for API routes, which is also the method used in `$gemkit/api` to send requests */
 export const REQUEST_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 
 /**
- * `$gemkit/api` 不能作为路径静态部分的名称：请求方法会被当作发送请求，`then` 会让 `await` 把它当作 Promise，
- * 包含它们的 API 路由不在 `apis` 中，使用 `fetch` 请求
+ * `$gemkit/api` cannot be used as a static path part: the request method would be interpreted as sending the request, and `then` would cause `await` to treat it as a Promise.
+ * Their API routes are not in `apis`. Use `fetch` request
  */
 export const RESERVED_API_SEGMENTS: ReadonlySet<string> = new Set(['then', ...REQUEST_METHODS]);
 
-/** 表单提交的 action 名称，`?/login` 中的 `login` */
+/** The action name of the form submission, `login` in `?/login` */
 export function getActionName(searchParams: URLSearchParams) {
   return [...searchParams.keys()].find((key) => key.startsWith('/'))?.slice(1);
 }
 
-/** 去掉 action 名称的查询参数，表单提交后回到的页面地址和渲染页面的地址 */
+/** Remove the action name from query parameters. The URL after form submission and the URL for page rendering. */
 export function removeActionName(searchParams: URLSearchParams) {
   const params = new URLSearchParams(searchParams);
   const name = getActionName(params);
@@ -35,15 +35,15 @@ export function removeActionName(searchParams: URLSearchParams) {
   return search && `?${search}`;
 }
 
-/** 页面路径对应的数据文件路径 */
+/** Page path corresponds to the data file path */
 export function getDataPath(path: string, file = DATA_FILE) {
   return `${path === '/' ? '' : path}/${file}`;
 }
 
-/** 静态托管服务会给目录加上末尾的 `/`，路由不匹配末尾的 `/` */
+/** The static hosting service appends a trailing `/` to the directory, causing route mismatches when the trailing `/` is not matched. */
 export function trimTrailingSlash(path: string) {
   return path.length > 1 ? path.replace(/\/+$/, '') || '/' : path;
 }
 
-/** 转义 HTML 文本和双引号属性值 */
+/** Escape HTML text and double-quote attribute values */
 export const escapeHtml = (s: string) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

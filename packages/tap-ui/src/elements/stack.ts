@@ -364,7 +364,7 @@ export class TapStackElement extends GemElement {
     };
   };
 
-  // 渲染后非栈顶页面的 `data-inactive` 已经切换
+  // The `data-inactive` of non-top pages has been toggled after rendering.
   @effect((i) => [i.#store.pages])
   #notifyActivity = () => activityStore();
 

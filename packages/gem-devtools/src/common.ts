@@ -26,7 +26,7 @@ export async function execution<Func extends (...rest: any) => any>(
       }),
     ),
   );
-  // func 不要返回数组，不然很难分辨格式
+  // func Do not return an array. Otherwise, it's hard to distinguish the format.
   const [data, errorInfo] = Array.isArray(evalResult) ? evalResult : [evalResult, undefined];
   if (errorInfo) {
     throw {

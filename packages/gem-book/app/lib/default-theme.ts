@@ -11,7 +11,7 @@ export const defaultTheme = {
   normalRound: '0.5rem',
   smallRound: '0.25rem',
 
-  // 深色主题设置为 `dark`，滚动条、表单控件和代码高亮使用深色
+  // Dark theme set to `dark`, with scrollbars, form controls, and code highlighting using dark mode.
   colorScheme: 'light',
   backgroundColor: 'white',
   borderColor: '#eaeaea',
@@ -24,5 +24,5 @@ export const defaultTheme = {
   cautionColor: 'rgb(209, 36, 47)',
 };
 
-/** 主题的 CSS 变量名，例如 `textColor` => `--gem-book-text-color` */
+/** CSS variable names for themes, for example `textColor` => `--gem-book-text-color` */
 export const toThemeProp = (key: string) => `--gem-book-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;

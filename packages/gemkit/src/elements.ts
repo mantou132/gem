@@ -1,4 +1,4 @@
-// 客户端获取页面中纯服务端元素的 HTML
+// Client retrieves HTML of purely server-side elements on the page
 
 import { history } from '@mantou/gem';
 
@@ -17,16 +17,16 @@ import { Redirect } from './error';
 import { navigate } from './navigation';
 import type { ElementsFile, ElementsResult, ServerElementParams } from './types';
 
-// 页面中纯服务端元素的 HTML，同一个页面的元素共用一个请求
+// HTML for server-only elements in a page. Shared single request among all elements in the same page
 let elementsRequest: { url: string; promise: Promise<Record<string, string>> } | undefined;
 
-// 同一轮渲染中需要服务端渲染的元素合并成一个请求
+// Merge server-rendered elements into a single request within the same rendering round.
 let renderBatch: { url: string; elements: ServerElementParams[]; promise: Promise<string[]> } | undefined;
 
 function renderElement(url: string, element: ServerElementParams) {
   if (renderBatch?.url !== url) {
     const batch = { url, elements: [] as ServerElementParams[], promise: Promise.resolve([] as string[]) };
-    // 等同一轮的元素都加入后再请求
+    // Request only after all elements in the round have been added.
     batch.promise = Promise.resolve().then(async () => {
       if (renderBatch === batch) renderBatch = undefined;
       const res = await fetch(ELEMENT_PATH, {
@@ -34,7 +34,7 @@ function renderElement(url: string, element: ServerElementParams) {
         body: JSON.stringify({ url, elements: batch.elements }),
       });
       if (!res.ok) throw new Error(`gemkit: failed to render server elements of \`${url}\``);
-      // `handle` 中的跳转，例如没有登录
+      // Redirects within `handle`, for example, if not logged in
       const redirectTo = res.headers.get(REDIRECT_HEADER);
       if (redirectTo) {
         navigate(redirectTo, { replace: true });
@@ -58,23 +58,23 @@ async function fetchElements(url: string) {
   return elements;
 }
 
-// 预渲染时才有页面中纯服务端元素的 HTML 文件，在构建时确定
+// HTML files for server-only elements in the page are generated during prerendering, determined at build time.
 const hasElementsFile = process.env.GEMKIT_PRERENDER !== 'false';
 
-/** 预取页面中纯服务端元素的 HTML */
+/** Prefetch HTML of purely server-side elements in a page */
 export function prefetchElements(path: string, search: string) {
   if (!hasElementsFile) return;
   const url = getFileUrl(path, search, ELEMENTS_FILE);
   prefetchRequest(url, () => fetchElements(url));
 }
 
-/** 获取当前页面中纯服务端元素的 HTML，导航时调用可以和页面模块、数据并行，没有预渲染时为空 */
+/** Retrieve HTML of server-only elements on the current page, callable during navigation to execute in parallel with page modules and data. Returns empty if no prerendering has occurred. */
 export function loadPageElements() {
   if (!hasElementsFile) return Promise.resolve({} as Record<string, string>);
   const url = getFileUrl(history.getParams().path, location.search, ELEMENTS_FILE);
   if (elementsRequest?.url !== url) {
     const promise: Promise<Record<string, string>> = takePrefetched(url) || fetchElements(url);
-    // 导航时总会请求，页面中没有纯服务端元素时不使用
+    // Navigation always requests this resource. Skip it for pages without server-only elements.
     promise.catch(() => {});
     elementsRequest = { url, promise };
   }
@@ -82,8 +82,8 @@ export function loadPageElements() {
 }
 
 /**
- * 客户端创建纯服务端元素或者延时视图元素时获取 HTML，先从预渲染的 `__elements.json` 中获取，
- * 没有时（例如没有预渲染或者交互后才出现的元素）请求服务端渲染，静态托管时不可用
+ * When the client retrieves HTML for server-only elements or delayed view elements, it first retrieves from the prerendered `__elements.json`.
+ * No when (e.g., no prerendering or elements appearing after interaction), server-side rendering request is not available during static hosting.
  */
 export async function loadServerElement(
   key: string,
@@ -92,7 +92,7 @@ export async function loadServerElement(
   props: ServerElementParams['props'],
 ) {
   const historyKey = history.currentKey;
-  // 前进后退时使用离开时的 HTML
+  // Use leave HTML when advancing or retreating.
   const cached = getHistoryEntry(historyKey)?.elements[key];
   if (cached !== undefined) return cached;
   const pageUrl = location.pathname + location.search;
@@ -100,7 +100,7 @@ export async function loadServerElement(
   try {
     html = (await loadPageElements())[key] ?? (await renderElement(pageUrl, { tag, attrs, props }));
   } catch (err) {
-    // 不能把新版本的 HTML 放到旧的页面中
+    // Cannot embed new version HTML into an old page.
     if (err instanceof Outdated) return reload();
     throw err;
   }

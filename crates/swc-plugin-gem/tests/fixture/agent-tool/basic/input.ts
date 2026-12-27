@@ -2,8 +2,8 @@ import { agentTool } from '@mantou/gemkit';
 
 class App {
   /**
-   * 打开设置
-   * @param tab 设置标签
+   * Open settings
+   * @param tab Settings tab
    */
   @agentTool()
   openSettings(tab: 'general' | 'account') {}
@@ -11,6 +11,6 @@ class App {
   @agentTool()
   async save(input: { id: string; force?: boolean }) {}
 
-  @agentTool({ name: 'custom', description: '显式描述' })
+  @agentTool({ name: 'custom', description: 'Explicit description' })
   run(count: number) {}
 }

@@ -22,7 +22,7 @@ describe('GemTitleElement', () => {
     expect(document.title).to.equal('prefix-Page');
     expect(ele.shadowRoot!.textContent).to.equal('Page');
 
-    // 只改变 hash 时保持标题，不重复添加前缀
+    // Change only the hash while preserving the title and avoid adding a prefix repeatedly.
     location.hash = '#a';
     await nextFrame();
     await nextFrame();

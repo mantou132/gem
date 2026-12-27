@@ -1,22 +1,22 @@
-//! SSR 支持
+//! SSR support
 //!
-//! 客户端和服务端构建：模块顶层 `const x = createStore(...)` 添加 key 参数，
-//! 改为 `createStore(..., "{文件哈希}_x")`，服务端和客户端用 key 同步 store 的值
-//! （只识别直接调用 `createStore` 标识符，和 HMR 保留 store 的规则一样，已经有第二个参数时不处理）；
-//! `createTheme` `createScopedTheme` `createDecoratorTheme` 同样添加 key，用作 css 变量名的后缀
+//! In both builds, give each top-level `const x = createStore(...)` a stable key.
+//! The resulting `createStore(..., "{fileHash}_x")` synchronizes values across server and client.
+//! As in HMR, only direct calls qualify. Preserve explicit second arguments.
+//! Apply the same key to `createTheme`, `createScopedTheme`, and `createDecoratorTheme` as a CSS variable suffix.
 //!
-//! 改写 `@server()` `@lazy()` `@client()` 标记的元素类，
-//! `GemServerElement` 从导入 `server` 的模块导入，`defineLazy` 从导入 `lazy` 的模块导入
+//! Transform classes marked with `@server()`, `@lazy()`, or `@client()`.
+//! Import `GemServerElement` and `defineLazy` from the modules providing `server` and `lazy`, respectively.
 //!
-//! - `@server()`：纯服务端元素，客户端构建时模块替换成只保留 `@customElement` 的 `GemServerElement` 子类，
-//!   模块中的服务端代码和副作用导入都不会进入客户端构建产物
-//! - `@lazy()`：延时视图，客户端构建时模块替换成 `defineLazy(tag, () => import('./self?gem-lazy'), options)`，
-//!   `options` 是 `@lazy()` 的参数，只能是字面量，例如 `{ on: 'visible' }`，
-//!   带 `?gem-lazy` 的模块（`LazyChunk`）是元素真正的代码，不改写延时视图
-//! - `@client()`：纯客户端元素，服务端构建时模块替换成空模块，模块中只在浏览器中运行的代码不会在服务端执行
+//! - `@server()` replaces the client module with a `GemServerElement` subclass retaining only `@customElement`.
+//!   This keeps server code and side-effect imports out of the client bundle.
+//! - `@lazy()` replaces the client module with `defineLazy(tag, () => import('./self?gem-lazy'), options)`.
+//!   The decorator options must be literals, such as `{ on: 'visible' }`.
+//!   The `?gem-lazy` module (`LazyChunk`) contains the original element and bypasses this transform.
+//! - `@client()` emits an empty server module so browser-only code never runs on the server.
 //!
-//! 这些装饰器只能用在有 `@customElement` 的类上（不能用在基类上），一个类只能用其中一个，
-//! `@server()` `@lazy()` `@client()` 都会替换整个模块，所以模块中不能有其他导出或元素
+//! These decorators are mutually exclusive and require a class registered with `@customElement`.
+//! Each replaces the entire module, which must contain no other exports or elements.
 
 use std::path::Path;
 
@@ -40,13 +40,13 @@ use super::hash_string;
 pub enum SsrTarget {
     Server,
     Client,
-    /// 客户端构建中延时视图元素真正的代码（`?gem-lazy` 模块），由 `unplugin-gem` 设置
+    /// The actual code of the delayed view element in client-side build is injected via the `?gem-lazy` module, set by `unplugin-gem`.
     LazyChunk,
-    /// 不知道是客户端还是服务端构建，只添加 key，不改写元素
+    /// Unknown if client-side or server-side build. Only add key, do not rewrite elements
     Unknown,
 }
 
-/// `true` 等同于 `"unknown"`
+/// `true` is equivalent to `"unknown"`
 #[derive(Deserialize, Debug, Clone, PartialEq, Default)]
 #[serde(untagged)]
 pub enum SsrConfig {
@@ -67,10 +67,10 @@ impl SsrConfig {
 }
 
 static SERVER_ELEMENT: &str = "_GemServerElement";
-/// 元素类装饰器，也是导入的名称
+/// Element class decorator, also the imported name
 static ELEMENT_KINDS: [&str; 3] = ["server", "lazy", "client"];
 static DEFINE_LAZY: &str = "_defineLazy";
-/// 第二个参数是 key 的函数
+/// The second parameter is a function for the key.
 static KEYED_FNS: [&str; 4] = [
     "createStore",
     "createTheme",
@@ -97,7 +97,7 @@ fn emit_error(span: Span, msg: &str) {
 
 static LAZY_ON: [&str; 3] = ["interaction", "load", "visible"];
 
-/// `@lazy()` 的参数，改写后的模块需要知道，所以只能是 `{ on: 'visible' }` 这样的字面量，不合法时报错
+/// The parameters of `@lazy()` must be literal values known to the rewritten module. Thus, only literals like `{ on: 'visible' }` are valid. Any invalid input will throw an error.
 fn get_lazy_options(expr: &Expr) -> Result<Option<Expr>, ()> {
     let Some(arg) = expr.as_call().and_then(|call| call.args.first()) else {
         return Ok(None);
@@ -200,7 +200,7 @@ fn is_element(item: &ModuleItem) -> bool {
     })
 }
 
-/// 导入 `name` 的本地名称和模块
+/// Import the local name and module of `name`
 fn find_import(items: &[ModuleItem], name: &str) -> Option<(Atom, String)> {
     items.iter().find_map(|item| {
         let import = item.as_module_decl()?.as_import()?;
@@ -245,7 +245,7 @@ impl TransformVisitor {
         }
     }
 
-    /// 检查并改写 `@server()` `@lazy()` `@client()` 标记的元素类，模块被整个替换时返回 `true`
+    /// Check and rewrite the class of elements annotated with `@server()`, `@lazy()`, and `@client()`, return `true` when the module is entirely replaced.
     fn rewrite_elements(&self, items: &mut Vec<ModuleItem>) -> bool {
         let imports: Vec<_> = ELEMENT_KINDS
             .iter()
@@ -254,7 +254,7 @@ impl TransformVisitor {
         if imports.is_empty() {
             return false;
         }
-        // 替换整个模块的元素：类型、位置、`@customElement` 和元素类装饰器
+        // Replace elements of the entire module: type, position, `@customElement`, and element class decorator
         let mut module_element = None;
         for (index, item) in items.iter_mut().enumerate() {
             let Some(class) = get_class(item) else {
@@ -304,7 +304,7 @@ impl TransformVisitor {
             return false;
         };
 
-        // 模块会被整个替换，其他导出和元素会丢失
+        // The module will be completely replaced. Other exports and elements will be lost.
         if let Some(other) = items.iter().enumerate().find(|(index, item)| {
             *index != element_index && (is_value_export(item) || is_element(item))
         }) {

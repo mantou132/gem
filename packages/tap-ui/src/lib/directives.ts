@@ -4,13 +4,13 @@ import { Directive, directive, PartType } from '@mantou/gem/lib/directive';
 export type RepeatPressAction = () => boolean | void | unknown;
 
 export interface RepeatPressOptions {
-  /** 首次长按等待时间，默认 350ms */
+  /** Initial long press wait time, default 350ms */
   delay?: number;
-  /** 连发间隔时间，默认 100ms */
+  /** The interval between consecutive shots, default 100ms */
   interval?: number;
-  /** 是否禁用 */
+  /** Is disabled? */
   disabled?: boolean;
-  /** 触发的鼠标按键，默认 0（左键） */
+  /** The mouse button that was triggered, default 0 (left button) */
   button?: number;
 }
 
@@ -104,24 +104,24 @@ class RepeatPressDirective extends Directive {
 }
 
 /**
- * 长按连续触发指令
- * - 按下第一下立即触发 `action`
- * - 持续按住超过 `delay`（默认 350ms）后，以 `interval`（默认 100ms）间隔连发
- * - 松开、取消、失去焦点或 `action` 返回 `false` 时停止
- * - 支持键盘（Space/Enter）无障碍激活（通过 click detail === 0）
+ * Repeat an action while the user holds the control.
+ * - Invoke `action` immediately on press.
+ * - After `delay` (350 ms by default), repeat at each `interval` (100 ms by default).
+ * - Stop on release, cancellation, loss of focus, or when `action` returns `false`.
+ * - Support Space and Enter via keyboard-generated clicks with `detail === 0`.
  */
 export const repeatPress = directive(RepeatPressDirective);
 
 export interface LongPressOptions {
-  /** 按住多久触发，默认 500ms */
+  /** Hold for how long to trigger, default 500ms */
   delay?: number;
-  /** 是否禁用 */
+  /** Is disabled? */
   disabled?: boolean;
-  /** 触发后松开时调用，处于用户手势中（如 iOS 只在用户手势中弹出键盘，需要在这里聚焦） */
+  /** Called when triggered and released, during a user gesture (e.g., on iOS, to focus the input when the keyboard is popped up by user interaction). */
   release?: () => void;
 }
 
-/** 移动超过该距离视为滑动，不再触发 */
+/** Consider movement beyond this distance as a swipe. No longer trigger */
 const LONG_PRESS_MOVE_TOLERANCE = 10;
 
 class LongPressDirective extends Directive {
@@ -170,7 +170,7 @@ class LongPressDirective extends Directive {
     if (fired) this.#options?.release?.();
   };
 
-  // 长按会弹出系统菜单（粘贴、选词等），启用时以及已触发未松开时屏蔽
+  // Long press shows system menu (paste, select word, etc.). Suppress during activation and while triggered but not released.
   #onContextMenu = (evt: Event) => {
     if (!this.#options?.disabled || this.#press?.fired) evt.preventDefault();
   };
@@ -185,7 +185,7 @@ class LongPressDirective extends Directive {
     this.#action = action;
     this.#options = options;
 
-    // 已触发时保留，松开时仍要调用 `release`
+    // Trigger retains; `release` is still called when released.
     if (options?.disabled && !this.#press?.fired) {
       this.#cancel();
     }
@@ -215,9 +215,9 @@ class LongPressDirective extends Directive {
 }
 
 /**
- * 长按触发指令
- * - 按住超过 `delay`（默认 500ms）触发 `action`；松开、取消或移动超过 10px 则不触发
- * - 触发后松开时调用 `release`
- * - 未禁用时屏蔽系统长按菜单
+ * Long press to trigger instruction
+ * - Trigger `action` if hold duration exceeds `delay` (default 500ms). Do not trigger if released, canceled, or moved by more than 10px.
+ * - Called when triggered and then released.
+ * - Shield system long-press menu when not disabled
  */
 export const longPress = directive(LongPressDirective);

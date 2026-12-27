@@ -1,11 +1,11 @@
 import { render } from '@mantou/gem';
 
-// 新建全局数据对象
+// Create a global data object
 const store = createStore({
   a: 1,
 });
 
-// 定义自定义元素
+// Define custom elements
 @customElement('app-root')
 @connectStore(store)
 export class HelloWorld extends GemElement {

@@ -30,7 +30,7 @@ const { lang } = splitLanguage(location.pathname, languages, defaultLanguage, pr
 if (localized && prefixDefaultLanguage && location.pathname.split('/')[1] === lang) void saveLanguage(lang);
 
 const instance = new RouteI18n<typeof <%= id(it.defaultLanguage) %>>({
-  // 每个语言单独打包，服务端渲染时输出当前语言包，客户端不需要再加载
+  // Bundle languages separately. SSR embeds the active language pack to avoid another download on the client.
   resources: {
 <% for (const { lang, path } of it.languages) { -%>
     <%= JSON.stringify(lang) %>: () => import(<%= path %>),
@@ -43,7 +43,7 @@ const instance = new RouteI18n<typeof <%= id(it.defaultLanguage) %>>({
 setI18n(instance, prefixDefaultLanguage, usesLocalePrefix);
 export const i18n: I18n<typeof <%= id(it.defaultLanguage) %>> = instance;
 
-/** 返回目标语言的链接，当前页面可用 i18n.setLanguage 切换语言。 */
+/** Returns a link to the target language. The current page supports language switching via i18n.setLanguage. */
 export const localizePath = (lang: string, path = history.getParams().path) =>
 <% if (it.patterns) { -%>
   usesLocalePrefix(path) ? localize(lang, path, defaultLanguage, prefixDefaultLanguage) : path;

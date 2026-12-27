@@ -128,8 +128,8 @@ const compilerOptions = {
   moduleResolution: ModuleResolutionKind.Bundler,
   skipLibCheck: true,
   types: [],
-  // 并行解析模块时，`resolveModuleName` 回调中的嵌套请求可能得到其他请求的结果，导致导入的符号解析失败，
-  // tsrs 升级到包含 https://github.com/microsoft/TypeScript/pull/64639 的版本后移除
+  // During parallel module resolution, nested requests in the `resolveModuleName` callback may return results from other requests, leading to failed symbol resolution.
+  // After upgrading tsrs to include the version from https://github.com/microsoft/TypeScript/pull/64639, remove
   singleThreaded: true,
 };
 
@@ -148,7 +148,7 @@ function getTypeString({ checker }: Project, node: Node) {
   return checker.typeToString(checker.getTypeAtLocation(name ?? node), node);
 }
 
-/** 优先使用声明的类型 */
+/** Prefer the type declared in the declaration. */
 function getTypeText(project: Project, node: ClassElement | ParameterDeclaration) {
   const { type } = node as { type?: Node };
   return type?.getText() || getTypeString(project, node);
@@ -159,7 +159,7 @@ function getExtendsClassDetail(project: Project, expression: Expression) {
   let symbol = checker.getSymbolAtLocation(expression);
   if (symbol && symbol.flags & SymbolFlags.Alias) symbol = checker.getAliasedSymbol(symbol);
   const declaration = symbol?.valueDeclaration?.resolve(project);
-  // 声明文件中没有装饰器
+  // The declaration file has no decorators
   if (!declaration || !isClassDeclaration(declaration) || declaration.getSourceFile().isDeclarationFile) return;
   return parseElement(project, declaration);
 }
@@ -211,7 +211,7 @@ function parseElement(project: Project, declaration: ClassDeclaration) {
     const getter = isGetAccessorDeclaration(member);
     const setter = isSetAccessorDeclaration(member);
     if (!isMethod && !getter && !setter && !isPropertyDeclaration(member)) continue;
-    // 重载只保留实现
+    // Override retains only the implementation
     if (isMethod && !member.body) continue;
     const name = member.name.getText();
     if (isPrivateId(name)) continue;
@@ -254,7 +254,7 @@ function parseElement(project: Project, declaration: ClassDeclaration) {
       continue;
     }
 
-    // get/set 访问器合并成一个属性
+    // Merge get/set accessors into a single property
     const accessor = (getter || setter) && detail.properties.find((e) => e.name === name);
     if (accessor) {
       accessor.getter ||= getter;
@@ -323,16 +323,16 @@ function getExports(project: Project, file: SourceFile) {
   const { checker } = project;
   const moduleSymbol = checker.getSymbolAtLocation(file);
   if (!moduleSymbol) return [];
-  // 按照声明顺序
+  // According to declaration order
   const symbols = checker
     .getExportsOfModule(moduleSymbol)
     .toSorted((a, b) => (a.declarations[0]?.index ?? 0) - (b.declarations[0]?.index ?? 0));
   return symbols.flatMap((symbol): ExportDetail[] => {
-    // 重新导出的声明在其他文件中
+    // Re-exported declarations in other files
     const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
     const declarations = target.declarations.flatMap((e) => e.resolve(project) ?? []);
     if (!declarations.length) return [];
-    // 只支持 1 份有效的 jsDoc
+    // Supports only one valid jsDoc.
     const jsDoc = declarations.map(getJsDoc).find((e) => e.deprecated || e.description);
     return [
       {
@@ -350,16 +350,16 @@ function getExports(project: Project, file: SourceFile) {
 }
 
 export interface AnalyzerOptions {
-  /** 默认为 `process.cwd()` */
+  /** Default to `process.cwd()` */
   cwd?: string;
   /**
-   * 把导入的模块解析到源码文件，没有返回时使用默认解析；
-   * 依赖中的声明文件没有装饰器，继承依赖中的元素时需要分析源码
+   * Parse imported modules into source code files. Use default parsing if no return value is provided.
+   * The declaration file in the dependency does not have decorators. Source code analysis is required when inheriting elements from the dependency.
    */
   resolveModule?: (specifier: string, containingDirectory: string) => string | undefined;
 }
 
-/** 使用 tsrs 分析文件，用完后需要调用 `close` 结束 tsrs 进程 */
+/** Use tsrs to analyze the file. Call `close` to terminate the tsrs process afterward. */
 export class Analyzer {
   #api: API;
   #moduleResolver?: ModuleResolver;
@@ -369,7 +369,7 @@ export class Analyzer {
     if (!resolveModule) return;
     const defaultResolver = this.#api.createModuleResolver(compilerOptions);
     this.#moduleResolver = this.#api.createModuleResolver(compilerOptions, {
-      // 回调没有返回时模块不会被解析，所以需要使用默认解析
+      // The module won't be resolved if the callback does not return, so default resolution is required.
       resolveModuleName: (specifier, containingDirectory, mode) => ({
         resolvedFileName:
           resolveModule(specifier, containingDirectory) ||
@@ -378,7 +378,7 @@ export class Analyzer {
     });
   }
 
-  /** 每次分析都读取最新的文件内容 */
+  /** Reads the latest file content each time analysis is performed. */
   analyze(fileName: string) {
     const snapshot = this.#api.createSnapshot({
       createPrograms: [{ rootFiles: [fileName], compilerOptions, options: { moduleResolver: this.#moduleResolver } }],

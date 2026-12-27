@@ -4,7 +4,7 @@ import { execution } from './common';
 import { observeSelectedElement } from './scripts/observer';
 import { installPerformanceTrack } from './scripts/performance';
 
-// DevTools 打开时和页面导航后安装
+// Install when DevTools are opened and after page navigation
 execution(installPerformanceTrack, []);
 devtools.network.onNavigated.addListener(() => execution(installPerformanceTrack, []));
 

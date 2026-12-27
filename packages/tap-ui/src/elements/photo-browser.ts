@@ -81,7 +81,7 @@ const style = css`
     width: 100%;
     height: 100%;
     object-fit: contain;
-    /* 和来源的 inset() 插值，不能是 none */
+    /* The inset() interpolation from the source cannot be none */
     clip-path: inset(0px);
   }
   .counter,
@@ -208,7 +208,7 @@ export class TapPhotoBrowserElement extends GemElement {
 
   /** Box of the photo and its displayed size with `object-fit: contain` */
   #getContentRect = (photo: HTMLImageElement) => {
-    // 取父元素尺寸，不受 transform 影响
+    // Get parent element size, unaffected by transform
     const box = photo.parentElement!.getBoundingClientRect();
     const ratio = photo.naturalWidth / photo.naturalHeight || 1;
     const w = Math.min(box.width, box.height * ratio);
@@ -220,7 +220,7 @@ export class TapPhotoBrowserElement extends GemElement {
     const rect = origin?.getBoundingClientRect();
     if (!rect?.width || !photo.naturalWidth || rect.bottom < 0 || rect.top > innerHeight) return;
     const { box, w, h, cx, cy } = this.#getContentRect(photo);
-    // 等比缩放覆盖来源元素，多余部分用 clip-path 裁掉，模拟 `object-fit: cover`
+    // Scale proportionally to cover the source element, clip excess portions using `clip-path` to simulate `object-fit: cover`
     const scale = Math.max(rect.width / w, rect.height / h);
     const x = rect.left + rect.width / 2 - cx;
     const y = rect.top + rect.height / 2 - cy;
@@ -236,7 +236,7 @@ export class TapPhotoBrowserElement extends GemElement {
     const photo = this.#photo;
     const origin = this.#origin;
     const to = photo && this.#getOriginKeyframe(photo, origin);
-    // 函数形式的来源元素可能已被重新渲染，需要重新隐藏
+    // The source element from a function form might have been re-rendered and needs to be hidden again.
     origin?.animate({ visibility: 'hidden' }, this.#animationOptions);
     await Promise.all([
       ...this.#overlays.map((e) => this.#animateTo(e, { opacity: 0 }, { fill: 'forwards' })),
@@ -287,7 +287,7 @@ export class TapPhotoBrowserElement extends GemElement {
     this.#state({ pull: 0 });
   };
 
-  // 围绕双指中心缩放，双指一起移动时跟随平移
+  // Zoom around a double-finger center. Translate with pinch movement.
   #onPinch = ({ detail }: CustomEvent<PinchEventDetail>) => {
     this.#gestured = this.#pinched = true;
     const { scale, x, y } = this.#state;
@@ -308,7 +308,7 @@ export class TapPhotoBrowserElement extends GemElement {
 
   #onPan = (evt: CustomEvent<PanEventDetail>) => {
     const { scale, x, y } = this.#state;
-    // 双指时由 pinch 处理
+    // Two-finger gesture handled by pinch.
     if (scale <= 1 || (evt.currentTarget as TapGestureElement).movesMap.size > 1) return;
     this.#gestured = true;
     const bounds = this.#getBounds(scale);
@@ -321,7 +321,7 @@ export class TapPhotoBrowserElement extends GemElement {
     this.#swipe = detail;
   };
 
-  // 松手后缩放比例和位置回弹到范围内，平移带惯性
+  // After release, scale and position snap back within the range. Pan includes inertia.
   #onGestureEnd = () => {
     const swipe = this.#swipe;
     this.#pinchCenter = undefined;
@@ -342,7 +342,7 @@ export class TapPhotoBrowserElement extends GemElement {
       return;
     }
     const { box, w, h, cx, cy } = this.#getContentRect(this.#photo!);
-    // 至少放大到铺满屏幕
+    // Zoom in until it fills the screen.
     const scale = clamp(2, Math.max(box.width / w, box.height / h), MAX_SCALE);
     this.#zoomTo(scale, (1 - scale) * (clientX - cx), (1 - scale) * (clientY - cy));
   };
@@ -373,7 +373,7 @@ export class TapPhotoBrowserElement extends GemElement {
     viewport.focus();
     this.#overlays.forEach((e) => e.animate([{ opacity: 0 }, { opacity: 1 }], this.#animationOptions));
     const photo = this.#photo!;
-    // 尺寸确定后才能计算来源位置
+    // Source position can only be calculated after size is determined.
     const loaded = await photo.decode().then(
       () => true,
       () => false,
@@ -394,11 +394,11 @@ export class TapPhotoBrowserElement extends GemElement {
     return () => watcher.destroy();
   };
 
-  // 来源元素被浏览器中的图片替代，避免下拉/关闭时同时看到两张
+  // The source element is replaced by an image in the browser to prevent seeing both images when scrolling or closing.
   @effect((i) => [i.#state.current])
   #hideOrigin = (_: [number], oldDeps?: [number]) => {
     const origin = this.#origin;
-    // 翻页时背后页面被遮罩挡住，瞬间滚动不会被看到；打开时遮罩还透明，不滚动
+    // When paging, the back page is masked and not visible during instant scrolling. When opening, the mask remains transparent and no scrolling occurs.
     if (this.scrollToOrigin && oldDeps)
       origin?.scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'nearest' });
     const animation = origin?.animate({ visibility: 'hidden' }, { fill: 'forwards' });
@@ -442,7 +442,7 @@ export class TapPhotoBrowserElement extends GemElement {
       >
         ${items.map(
           ({ src, alt, thumbnail }, index) => html`
-            <!-- 未缩放时横向交给原生滚动翻页，纵向交给 pull-container；放大后全部用于平移 -->
+            <!-- When not zoomed: horizontal scrolling for native page turning, vertical for pull-container. When zoomed: all used for pan translation. -->
             <tap-gesture
               class="item"
               touch-action=${index === current && zoomed ? 'none' : 'pan-x'}

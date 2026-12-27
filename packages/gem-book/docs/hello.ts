@@ -1,5 +1,5 @@
 import { adoptedStyle, css, customElement, GemElement, html, mounted, template } from '@mantou/gem';
-// 从 esm.sh 加载，版本由 `<gbp-import>` 的 `dependencies` 指定
+// Loaded from esm.sh. Version specified by `<gbp-import>`'s `dependencies`.
 // @ts-expect-error
 import confetti from 'canvas-confetti';
 

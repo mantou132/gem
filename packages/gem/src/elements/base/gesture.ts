@@ -30,24 +30,24 @@ export interface RotateEventDetail {
   rotate: number;
 }
 export interface EndEventDetail {
-  /** 结束手势的原始事件，可通过 type 区分抬手、取消或离开。 */
+  /** The original event of the end gesture can be distinguished by type: lift, cancel, or leave. */
   event: PointerEvent;
-  /** 本次手势是否触发过 press，取消时也保留该状态。 */
+  /** Did the current gesture trigger a press? Retain this state even when canceled. */
   pressed: boolean;
 }
 
-// 甩动手感的经验参数，非 UIKit 的公开阈值；坐标单位为 CSS px。
+// Empirical parameters for swipe sensation, not UIKit's public thresholds. Coordinate unit is CSS px.
 const SWIPE_TIME_WINDOW = 100;
 const SWIPE_MIN_SPEED = 0.3; // px/ms
 const SWIPE_MIN_DISTANCE = 20;
 const SWIPE_DIRECTION_SLOP = 10;
 
-/** 移动超过该距离后锁定本次触摸的方向，与 iOS 一样同一次触摸只交给一个方向的手势。 */
+/** Locks the direction of the touch gesture once the movement exceeds this distance, behaving like iOS by assigning a single gesture direction per touch. */
 export const AXIS_LOCK_SLOP = 10;
-/** 判定偏向纵向，滚动、下拉不会因为拇指的横向抖动被抢走。 */
+/** Determine bias toward longitudinal direction. Swiping or pulling down is not intercepted due to lateral thumb tremor. */
 export const AXIS_LOCK_BIAS = 1.5;
 
-/** 根据相对起点的位移锁定方向，位移不足时返回 `undefined`。 */
+/** Locks direction based on displacement from relative origin, returns `undefined` if displacement is insufficient. */
 export function lockAxis(dx: number, dy: number): 'x' | 'y' | undefined {
   if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_SLOP) return;
   return Math.abs(dx) > Math.abs(dy) * AXIS_LOCK_BIAS ? 'x' : 'y';
@@ -77,7 +77,7 @@ export function getSwipe(
   for (let i = moves.length - 1; i >= -1; i--) {
     const previous = i < 0 ? startEvent : moves[i];
     if (previous.timeStamp >= sample.timeStamp) continue;
-    // 以抬手时间为窗口终点，插值边界，避免事件采样频率影响速度。
+    // Use lift-off time as the window endpoint, interpolate boundaries, and mitigate the impact of event sampling frequency on velocity.
     const timeStamp = Math.max(targetTime, previous.timeStamp);
     const ratio = (timeStamp - previous.timeStamp) / (sample.timeStamp - previous.timeStamp);
     sample = {
@@ -95,7 +95,7 @@ export function getSwipe(
       if ((furthest[axis] - sample[axis]) * sign >= 0) {
         furthest = sample;
       } else if ((sample[axis] - furthest[axis]) * sign >= SWIPE_DIRECTION_SLOP) {
-        // 明显回拉时只取最后一段，微抖不改变甩动方向。
+        // Use only the final segment after a clear reversal. Ignore minor jitter when determining flick direction.
         sample = furthest;
         break;
       }
@@ -139,7 +139,7 @@ const style = css`
       user-select: none;
       touch-action: none;
     }
-    /* 常用取值，兼容不支持在 touch-action 中使用 attr() 的浏览器 */
+    /* Common values, compatible with browsers that do not support attr() in touch-action */
     &:where([touch-action='auto']) {
       touch-action: auto;
     }
@@ -152,7 +152,7 @@ const style = css`
     &:where([touch-action='pan-y']) {
       touch-action: pan-y;
     }
-    /* 支持任意取值；不带类型的 attr() 是字符串，对 touch-action 无效 */
+    /* Supports arbitrary values. Attr() without type is a string, which is ineffective for touch-action. */
     @supports (touch-action: attr(touch-action type(*), none)) {
       &:where([touch-action]) {
         touch-action: attr(touch-action type(*), none);
@@ -162,9 +162,9 @@ const style = css`
 `;
 
 /**
- * 块级元素，如果要设置成 `contents`，则内容块要设置 `touch-action: none`
+ * Block-level elements. If set to `contents`, the content block must have `touch-action: none`.
  * https://javascript.info/pointer-events#event-pointercancel
- * 在移动端上，必须设置 `touch-action` 以允许滚动等原生动作
+ * On mobile devices, `touch-action` must be set to enable native actions such as scrolling.
  */
 @adoptedStyle(style)
 export class GemGestureElement extends GemElement {
@@ -179,9 +179,9 @@ export class GemGestureElement extends GemElement {
 
   @state grabbing: boolean;
 
-  #pressed = false; // 触发 press 之后不触发其他事件
-  #gestureTriggered = false; // 会排除 touchAction 方向
-  #axis?: 'x' | 'y'; // 设置了 touchAction 时，本次单指触摸锁定的方向
+  #pressed = false; // Suppress other events after a press.
+  #gestureTriggered = false; // Exclude movement handled by touchAction.
+  #axis?: 'x' | 'y'; // Axis locked for this single-touch gesture when touchAction is set.
   #multiTouch = false;
   #pressTimer: ReturnType<typeof setTimeout> | number = 0;
 
@@ -204,7 +204,7 @@ export class GemGestureElement extends GemElement {
     }
   };
 
-  // 交给浏览器的方向，以及方向锁定之前和锁定之外的位移都不属于本元素
+  // Browser-directed movements, as well as displacements before and outside of direction locking, do not belong to this element.
   #getMovementX = (x: number) => {
     const touchAction = this.touchAction;
     if (
@@ -294,7 +294,7 @@ export class GemGestureElement extends GemElement {
         this.pinch({ x, y, scale: newDistanceLen / distanceLen });
         this.rotate({ x, y, rotate: angleAB(newDistanceLen, distanceLen, moveLen, secondaryPoint, lastMove, move) });
       } else if (move.x || move.y) {
-        // 经过 touch-action 过滤后仍有位移，说明手势已被本元素认领
+        // After filtering with touch-action, if there is still displacement, it indicates the gesture has been claimed by this element.
         this.#gestureTriggered = true;
       }
 
@@ -345,7 +345,7 @@ export class GemGestureElement extends GemElement {
       !this.#multiTouch &&
       this.hasPointerCapture(pointerId) &&
       this.#getSwipe(evt);
-    // end 处理器需要先拿到本次甩动速度，才能决定回弹或继续滑动。
+    // The end processor must first obtain the current swing velocity to determine whether to rebound or continue sliding.
     if (swipe) this.swipe(swipe);
 
     this.#startEventMap.delete(pointerId);
@@ -356,7 +356,7 @@ export class GemGestureElement extends GemElement {
       this.end({ event: evt, pressed: this.#pressed });
     }
 
-    // 确保外部 end 事件处理器中可以读取到，且不删除新手势的记录。
+    // Ensure the external end event handler can access it, and do not delete the new gesture record.
     await Promise.resolve();
     if (this.movesMap.get(pointerId) === moves) this.movesMap.delete(pointerId);
   };
@@ -377,7 +377,7 @@ export class GemGestureElement extends GemElement {
     this.addEventListener('pointermove', this.#onMoveSet);
     this.addEventListener('pointerup', this.#onEnd);
     this.addEventListener('pointerleave', this.#onLeave);
-    // 为什么空白区域会自动触发 `pointercancel`?
+    // Why does a blank area trigger `pointercancel` automatically?
     this.addEventListener('pointercancel', this.#onEnd);
     this.addEventListener('lostpointercapture', this.#onEnd);
 
@@ -385,6 +385,6 @@ export class GemGestureElement extends GemElement {
     this.addEventListener('touchmove', this.#onTouchMove, { passive: false });
   };
 
-  /** 一次手势的指针移动事件记录 */
+  /** Pointer move event recording for a single gesture */
   movesMap: Map<number, PanEventDetail[]> = new Map();
 }

@@ -71,9 +71,9 @@ impl TransformVisitor {
                 if let Expr::Arrow(arrow_expr) = first_arg {
                     let idx = self.class_static_dep_fn.len();
                     let prop = format!("_dep_fn_{idx}");
-                    // 忽略了箭头函数的 `this` 绑定，模块中类成员装饰器参数中的 `this`
-                    // 会指向模块 正常情况下都不会使用
-                    // `this`，所以忽略也无所谓
+                    // Ignored `this` binding in arrow functions, `this` in class member decorator parameters of a module
+                    // Will point to the module. Normally not used.
+                    // `this`, so ignoring makes no difference.
                     self.class_static_dep_fn
                         .push(ClassMember::ClassProp(ClassProp {
                             is_static: true,
@@ -116,8 +116,8 @@ impl VisitMut for TransformVisitor {
     noop_visit_mut_type!();
 
     // `@memo get #x() {}` => `get #_x() {}` `@memo #__x = () => { this.#x = this.#_x; };` `#x;`
-    // 使用字段而非私有方法：方法装饰器的初始化器在所有字段定义前执行，访问私有成员时品牌检查会失败
-    // 插入到 getter 原位置，使 memo 按源码顺序执行
+    // Use fields instead of private methods: The initializer of a method decorator is executed before all field definitions, causing brand checks to fail when accessing private members.
+    // Insert at the getter's original position to ensure memo is executed in source code order.
     fn visit_mut_class(&mut self, node: &mut Class) {
         let mut body = Vec::with_capacity(node.body.len());
         for member in node.body.drain(..) {
@@ -174,10 +174,10 @@ impl VisitMut for TransformVisitor {
         node.visit_mut_children_with(self);
     }
 
-    // 修复 https://github.com/swc-project/swc/issues/9565
-    // 1. 修改所有类成员的装饰器，将原装饰器函数参数转为静态方法存在
-    //    `members_decorators` 中
-    // 2. 将 `members_decorators` 中的静态方法插入到 class 中
+    // Fix https://github.com/swc-project/swc/issues/9565
+    // 1. Modify the decorator of all class members, converting the original decorator function parameters into static methods.
+    //    Among the `members_decorators`
+    // 2. Insert static methods from `members_decorators` into the class.
     fn visit_mut_class_decl(&mut self, node: &mut ClassDecl) {
         self.current_class_name = Some(node.ident.clone());
         node.visit_mut_children_with(self);

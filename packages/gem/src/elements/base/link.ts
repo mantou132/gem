@@ -58,7 +58,7 @@ export class GemLinkElement extends GemElement {
   /** Preload route content when point over */
   @boolattribute preload: boolean;
 
-  // 动态路由，根据 route.pattern 和 options.params 计算出 path
+  // Dynamic routing: calculate the path based on route.pattern and options.params
   @property route?: RouteItem;
   /**@deprecated */
   @property options?: RouteOptions;
@@ -80,7 +80,7 @@ export class GemLinkElement extends GemElement {
 
     if (!locationString) return;
 
-    // 外部链接使用 `window.open`
+    // External links use `window.open`
     if (isExternal(locationString)) {
       switch (this.target) {
         case '_self':
@@ -100,7 +100,7 @@ export class GemLinkElement extends GemElement {
 
     const { path, query, hash } = history.getParams();
     if (path + query + hash === locationString) {
-      // 点击当前路由链接时，什么也没做
+      // Do nothing when clicking the current route link.
       return;
     }
 
@@ -129,14 +129,14 @@ export class GemLinkElement extends GemElement {
     if (isExternal(locationString)) return locationString;
     const url = new URL(locationString, location.origin);
     url.pathname = getUrlBarPath(url.pathname);
-    // 客户端输出完整 URL 便于打印，服务端（尤其是预渲染）的 origin 不可靠，使用根相对路径
+    // Client outputs full URL for easy printing. Server-side (especially prerendering) origin is unreliable, use root-relative path instead.
     return isServer ? url.pathname + url.search + url.hash : url.toString();
   };
 
   #preload = () => {
-    // 也许是 `getter`
+    // Perhaps a `getter`
     this.route?.content;
-    // 只触发 `getContent` 调用，参数不使用
+    // Trigger only the `getContent` call. Parameters are not used.
     this.route?.getContent?.({}, this.shadowRoot!);
   };
 
@@ -153,7 +153,7 @@ export class GemLinkElement extends GemElement {
   };
 
   /**
-   * 如果该元素是外部链接返回 URL，否则返回路径（不包含 basePath）
+   * If the element is an external link, return the URL. Otherwise, return the path (excluding basePath).
    */
   _getLocationString() {
     if (this.route) {
@@ -178,7 +178,7 @@ export class GemLinkElement extends GemElement {
 
 @connectStore(history.store)
 export class GemActiveLinkElement extends GemLinkElement {
-  @attribute pattern: string; // 使用匹配模式设定 active
+  @attribute pattern: string; // Set active using match pattern
   @state active: boolean;
 
   @effect()

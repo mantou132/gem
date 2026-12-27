@@ -16,7 +16,7 @@ const getStores = (html: string) => {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve));
 
-/** Node 的 `localStorage` 不可用，使用 Map 模拟，`Object.keys` 返回存储的 key */
+/** Node's `localStorage` is unavailable. Simulating it with a Map; `Object.keys` returns the stored keys. */
 const mockStorage = () => {
   const storage = new Map<string, string>();
   const value = new Proxy(
@@ -31,7 +31,7 @@ const mockStorage = () => {
   return storage;
 };
 
-test('i18n SSR：输出使用过的模块的当前语言包，包含后备语言中的消息', async ({ assert }) => {
+test('i18n SSR: serializes active language packs with fallback messages', async ({ assert }) => {
   const html = await ssr('i18n.ts', 'page', 'zh', true);
   assert.equal(text(html), '你好 Only en子模块');
   const stores = getStores(html);
@@ -43,22 +43,22 @@ test('i18n SSR：输出使用过的模块的当前语言包，包含后备语言
     currentLanguage: 'zh',
     currentLanguagePack: { title: '子模块', onlyEn: 'Only en' },
   });
-  assert.equal('i18n:gem-i18n-unused' in stores, false, '没有使用的子模块不输出');
+  assert.equal('i18n:gem-i18n-unused' in stores, false, 'Unused submodules do not output');
 });
 
-test('i18n SSR：每个请求只输出这个请求使用过的模块', async ({ assert }) => {
+test('i18n SSR: includes only modules used by the current request', async ({ assert }) => {
   const stores = getStores(await ssr('i18n.ts', 'page', 'en', false));
   assert.equal(stores['i18n:gem-i18n'].currentLanguage, 'en');
   assert.equal('i18n:gem-i18n-sub' in stores, false);
 });
 
-test('i18n SSR：`ready` 等待渲染时创建的子模块加载语言包', async ({ assert }) => {
+test('i18n SSR: `ready` waits for language packs from submodules created during rendering', async ({ assert }) => {
   const html = await ssr('i18n.ts', 'lateSubModule', 'zh');
   assert.equal(text(html), '后创建');
 });
 
-// 下面在客户端执行，使用第一个测试的服务端输出
-test('i18n 客户端：使用服务端输出的语言包，不再加载', async ({ assert }) => {
+// The following is executed on the client side, using the output from the first test on the server side.
+test('i18n client: reuses server-provided language packs without fetching them again', async ({ assert }) => {
   const storage = mockStorage();
   storage.set('gem-i18n:current', 'en');
   const container = document.createElement('div');
@@ -67,32 +67,34 @@ test('i18n 客户端：使用服务端输出的语言包，不再加载', async 
   const { i18n, sub, loads } = await import('./fixtures/i18n');
   assert.equal(i18n.currentLanguage, 'zh');
   assert.equal(i18n.get('hello'), '你好');
-  assert.equal(i18n.get('onlyEn'), 'Only en', '包含后备语言中的消息');
+  assert.equal(i18n.get('onlyEn'), 'Only en', 'Messages including fallback languages');
   assert.equal(sub.get('title'), '子模块');
   await i18n.ready;
   assert.deepEqual(loads, []);
-  assert.equal(storage.get('gem-i18n:current'), 'en', '水合不覆盖语言偏好');
+  assert.equal(storage.get('gem-i18n:current'), 'en', 'Hydration must preserve the stored language preference');
 });
 
-test('i18n 客户端：没有服务端输出的子模块只加载当前语言', async ({ assert }) => {
+test('i18n client: loads only the active language for submodules missing from the server response', async ({
+  assert,
+}) => {
   const { i18n, loads, loader } = await import('./fixtures/i18n');
   const lazy = i18n.createSubModule<{ title: string; onlyEn: string }>('lazy', {
     en: loader('lazy', 'en', { title: 'Lazy', onlyEn: 'Only en' }),
     zh: loader('lazy', 'zh', { title: '懒加载' }),
   });
-  assert.equal(lazy.get('title'), '[title]', '加载完成前');
+  assert.equal(lazy.get('title'), '[title]', 'Before loading is complete');
   await i18n.ready;
   assert.equal(lazy.get('title'), '懒加载');
   assert.deepEqual(loads, ['lazy:zh']);
 
-  // 缺少消息时才加载后备语言
+  // Load fallback language only when message is missing
   assert.equal(lazy.get('onlyEn'), '[onlyEn]');
   await tick();
   assert.equal(lazy.get('onlyEn'), 'Only en');
   assert.deepEqual(loads, ['lazy:zh', 'lazy:en']);
 });
 
-test('i18n 客户端：主模块切换语言时等待子模块', async ({ assert }) => {
+test('i18n client: waits for submodules before switching languages', async ({ assert }) => {
   const { i18n, sub } = await import('./fixtures/i18n');
   await i18n.setLanguage('en');
   assert.equal(document.documentElement.lang, 'en');
@@ -100,7 +102,7 @@ test('i18n 客户端：主模块切换语言时等待子模块', async ({ assert
   assert.equal(sub.get('title'), 'Sub');
 });
 
-test('i18n 客户端：子模块只跟随自己的主模块，不缓存语言', async ({ assert }) => {
+test('i18n client: follows only the parent module and skips language caching for submodules', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   const storage = mockStorage();
   const resources = { en: { text: 'en' }, zh: { text: 'zh' } };
@@ -112,11 +114,11 @@ test('i18n 客户端：子模块只跟随自己的主模块，不缓存语言', 
 
   await app.setLanguage('zh');
   assert.equal(appSub.get('text'), 'zh');
-  assert.equal(libSub.currentLanguage, 'en', '其他主模块的子模块不受影响');
-  assert.deepEqual([...storage], [['app:current', 'zh']], '子模块不缓存');
+  assert.equal(libSub.currentLanguage, 'en', 'Submodules of other main modules are unaffected');
+  assert.deepEqual([...storage], [['app:current', 'zh']], 'Submodules not cached');
 });
 
-test('i18n 客户端：缓存语言包，加载完成前先使用缓存，加载完成后更新', async ({ assert }) => {
+test('i18n client: uses cached translations until fresh translations arrive', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   const storage = mockStorage();
   let version = 1;
@@ -130,12 +132,12 @@ test('i18n 客户端：缓存语言包，加载完成前先使用缓存，加载
     });
 
   const first = create();
-  assert.equal(first.get('text'), 'Hello', '没有缓存时加载完成前使用后备语言');
+  assert.equal(first.get('text'), 'Hello', 'Use fallback language before cache is loaded and fully loaded');
   await first.ready;
   assert.equal(first.get('text'), '你好 1');
   assert.equal(storage.get('packs:pack:zh'), JSON.stringify({ text: '你好 1' }));
 
-  // 模拟刷新页面
+  // Simulate page refresh
   version = 2;
   const { connect } = await import('@mantou/gem');
   const second = create();
@@ -143,15 +145,15 @@ test('i18n 客户端：缓存语言包，加载完成前先使用缓存，加载
   const disconnect = connect(second.store, () => {
     translation = second.get('text');
   });
-  assert.equal(second.get('text'), '你好 1', '构造后同步使用缓存');
+  assert.equal(second.get('text'), '你好 1', 'After construction, synchronize with cache');
   await second.ready;
   await tick();
   disconnect();
   assert.equal(translation, '你好 2');
-  assert.equal(second.get('text'), '你好 2', '加载完成后更新');
+  assert.equal(second.get('text'), '你好 2', 'Update after loading is complete');
   assert.equal(storage.get('packs:pack:zh'), JSON.stringify({ text: '你好 2' }));
 
-  // 子模块缓存语言包，不缓存语言
+  // Cache submodule language packs without storing a separate language preference.
   const sub = second.createSubModule('sub', { en: { title: 'Sub' }, zh: async () => ({ title: '子模块' }) });
   await second.ready;
   assert.equal(sub.get('title'), '子模块');
@@ -159,7 +161,7 @@ test('i18n 客户端：缓存语言包，加载完成前先使用缓存，加载
   assert.equal(storage.has('packs-sub:current'), false);
 });
 
-test('i18n 客户端：没有开启缓存时不缓存语言包', async ({ assert }) => {
+test('i18n client: skips language pack storage when caching is disabled', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   const storage = mockStorage();
   const i18n = new I18n({
@@ -173,7 +175,7 @@ test('i18n 客户端：没有开启缓存时不缓存语言包', async ({ assert
   assert.equal(storage.size, 0);
 });
 
-test('i18n 客户端：主模块和子模块的语言包都加载完成后才同时切换', async ({ assert }) => {
+test('i18n client: switches all modules together once their language packs are ready', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   mockStorage();
   let resolve!: () => void;
@@ -188,7 +190,7 @@ test('i18n 客户端：主模块和子模块的语言包都加载完成后才同
 
   const switching = main.setLanguage('zh');
   await tick();
-  assert.equal(main.get('text'), 'Hello', '子模块加载完成前主模块不切换');
+  assert.equal(main.get('text'), 'Hello', 'Main module does not switch before child module is loaded');
   assert.equal(sub.currentLanguage, 'en');
 
   resolve();
@@ -197,7 +199,7 @@ test('i18n 客户端：主模块和子模块的语言包都加载完成后才同
   assert.equal(sub.get('title'), '子模块');
 });
 
-test('i18n 客户端：同一轮中多个模块的元素更新只执行一次', async ({ assert }) => {
+test('i18n client: batches element updates across modules', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   mockStorage();
   const resources = { en: async () => ({ text: 'en' }), zh: async () => ({ text: 'zh' }) };
@@ -216,7 +218,7 @@ test('i18n 客户端：同一轮中多个模块的元素更新只执行一次', 
   assert.equal(updates, 1);
 });
 
-test('i18n 客户端：快速切换时加载慢的语言包不覆盖后选择的语言', async ({ assert }) => {
+test('i18n client: ignores stale language packs after rapid language changes', async ({ assert }) => {
   const { I18n } = await import('@mantou/gem/helper/i18n');
   mockStorage();
   let resolve!: () => void;
@@ -239,7 +241,9 @@ test('i18n 客户端：快速切换时加载慢的语言包不覆盖后选择的
   assert.equal(main.get('text'), 'こんにちは');
 });
 
-test('i18n 客户端：订阅主模块能收到子模块的后备翻译和语言切换，取消订阅后停止', async ({ assert }) => {
+test('i18n client: forwards submodule fallbacks and language changes to parent subscribers until unsubscribe', async ({
+  assert,
+}) => {
   const { connect } = await import('@mantou/gem');
   const { I18n } = await import('@mantou/gem/helper/i18n');
   const main = new I18n({

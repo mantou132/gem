@@ -1,6 +1,6 @@
 import { html } from '@mantou/gem';
 
-/** 图标模版，可以在服务端渲染 */
+/** Icon template, renderable on the server side */
 export const icons = {
   github: html`
     <svg width="16" height="16" viewBox="0 0 16 16">

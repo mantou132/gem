@@ -292,7 +292,7 @@ export class TapInputElement extends GemElement {
     evt.stopPropagation();
     this.clear('');
     this.#history.save();
-    // click handle 之后会聚焦到 target 上
+    // After the click handler is triggered, focus will be set on the target.
     await Promise.resolve();
     this.focus();
   };
@@ -303,8 +303,8 @@ export class TapInputElement extends GemElement {
     const nextValue = (n: number) => String(clamp(this.#min, Number(this.value || this.min) + n, this.#max));
     hotkeys({
       esc: () => {
-        // Chrome： 当在 search 输入框上 esc 时，会触发输入为 '' 的事件
-        // 这里阻止默认行为
+        // Chrome: When ESC is pressed on the search input box, an event with input value '' is triggered.
+        // Prevent the default action here.
       },
     })(evt);
     if (this.type === 'number') {
@@ -335,7 +335,7 @@ export class TapInputElement extends GemElement {
     const { value, selectionStart, selectionEnd } = this.#nextState;
     if (this.value === value) {
       element.value = value;
-      // `email` 等类型不支持选区，读取为 `null`，设置会抛错
+      // Types like `email` do not support selection; they are read as `null` and will throw an error upon assignment.
       if (element.selectionStart !== null) element.setSelectionRange(selectionStart, selectionEnd);
     } else {
       if (this.#editing && this.#isNumberNotChange(this.value, value)) {

@@ -1,13 +1,13 @@
-// 作为静态资源输出
+// As static resource output
 import './manifest.json?url';
-// 实时更新
+// Real-time update
 import './manifest.json';
 
 type DevToolsHookStore = {
   customElementMap: Map<string, CustomElementConstructor>;
   currentElementsMap: Map<string, Element>;
   domAttrMutation?: MutationObserver;
-  /** 已经安装了 Performance 面板的 Gem 轨道 */
+  /** The Performance panel gem is already installed. */
   performanceTrack?: boolean;
 };
 declare global {

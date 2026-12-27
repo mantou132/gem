@@ -101,8 +101,8 @@ export class TapRadioElement extends GemElement {
   };
 }
 
-// 内容可被外部样式化，类名使用生成的唯一名称，避免被外部同名规则意外命中
-// 列表样式由 `tapList` 状态启用，继承的元素可关闭（如 dy-*）；`orientation="horizontal"` 时不使用列表样式
+// Content can be styled externally. Class names use generated unique identifiers to prevent unintended matching by external rules with the same name.
+// List style is enabled by the `tapList` state. Inherited elements can be disabled (e.g., dy-*). List style is not applied when `orientation="horizontal"`.
 export const groupStyle = css({
   $: `
     display: flex;
@@ -132,7 +132,7 @@ export const groupStyle = css({
       color: ${theme.describeColor};
     }
   `,
-  // 背景放在容器上，禁用项的透明度不会影响背景
+  // Background is placed on the container. Transparency of disabled items does not affect the background.
   body: `
     display: contents;
     :state(tap-list):not([orientation='horizontal']) & {

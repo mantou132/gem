@@ -44,7 +44,7 @@ export interface ElementProp {
   kind: PropKind;
 }
 
-/** 属性被使用的地方，`newText` 根据新的属性名生成替换文本 */
+/** Where properties are used, `newText` generates replacement text based on the new property name. */
 export interface PropReference extends Location {
   newText: (name: string) => string;
 }
@@ -58,7 +58,7 @@ function getPropKind(decorators: string[]): PropKind | undefined {
   if (decorators.some((d) => PROPERTY_DECORATORS.includes(d))) return 'property';
 }
 
-/** 模板中绑定属性的写法：装饰符、名称和名称格式 */
+/** Syntax for binding properties in templates: decorator, name, and name format */
 function getAttrForms({ name, kind }: ElementProp): [decorate: string, name: string, format: typeof asKebab][] {
   const kebab = camelToKebabCase(name.text);
   if (kind === 'event') return [['@', kebab, asKebab]];
@@ -69,7 +69,7 @@ function getAttrForms({ name, kind }: ElementProp): [decorate: string, name: str
   ];
 }
 
-/** 光标处元素类中被装饰的属性名 */
+/** Decorated property names on the element class under the cursor. */
 export function findElementProp(file: SourceFile, offset: number): ElementProp | undefined {
   const token = getTouchingToken(file, offset);
   const decl = token.parent;
@@ -81,15 +81,15 @@ export function findElementProp(file: SourceFile, offset: number): ElementProp |
 }
 
 /**
- * 和 TypeScript 重命名范围一致的属性：继承、`implements`、子类重写，
- * 不使用类型兼容判断，避免结构相同的无关元素
+ * Properties consistent with TypeScript renaming scope: inheritance, `implements`, subclass overrides
+ * Without type compatibility checks, avoid irrelevant elements with identical structures
  */
 async function getRelatedPropTest(project: Project, prop: ElementProp) {
   const file = prop.name.getSourceFile();
   const entries = await project.languageService.getReferencedSymbolsForNode(prop.name, prop.name.getStart(file));
-  // 可选属性在类型上是另外的 symbol，所以比较声明
+  // Optional properties have a different symbol at the type level, so comparison of declarations
   const declarations = new Set(entries.flatMap(({ symbol }) => symbol?.declarations.map(declarationKey) ?? []));
-  /** 类型上的同名属性是否是相关属性 */
+  /** Are homonym properties at the type level considered related properties? */
   return async (type: Type) => {
     const symbol = await type.getProperty(prop.name.text);
     return !!symbol?.declarations.some((handle) => declarations.has(declarationKey(handle)));
@@ -116,30 +116,30 @@ function isStringArg(node: Node | undefined): node is StringLiteral {
   return !!node && (ts.ast.isStringLiteral(node) || ts.ast.isNoSubstitutionTemplateLiteral(node));
 }
 
-/** 节点的范围，`quote` 表示去掉两端的引号 */
+/** Range of the node, `quote` indicates removal of quotes from both ends */
 function nodeRange(file: SourceFile, node: Node, quote = 0): Range {
   const start = node.getStart(file) + quote;
   return { start: toPosition(file.text, start), end: toPosition(file.text, node.end - quote) };
 }
 
-/** 元素开始标签中展开的对象 `<my-element ${{ prop }}>`，Gem 使用 `Object.assign` 设置属性 */
+/** The expanded object `<my-element ${{ prop }}>` in the start tag of an element is set with properties using `Object.assign`. */
 function forEachSpreadObject(template: Template, fn: (tag: string, obj: ObjectLiteralExpression) => void) {
   if (!ts.ast.isTemplateExpression(template.node)) return;
   const html = htmlLs.parseHTMLDocument(template.doc);
   const text = template.doc.getText();
   for (const { expression } of template.node.templateSpans) {
     if (!ts.ast.isObjectLiteralExpression(expression)) continue;
-    // `${` 在虚拟文档中的位置
+    // `${` position within a virtual document
     const vOffset = template.toVirtualOffset(expression.getStart(template.file)) - 2;
     const node = html.findNodeAt(vOffset);
     if (!node.tag || node.startTagEnd === undefined || vOffset > node.startTagEnd) continue;
-    // 特性值中的插值不是展开
+    // The interpolation in characteristics is not expanded.
     if (/=\s*["']?\s*$/.test(text.slice(node.start, vOffset))) continue;
     fn(node.tag, expression);
   }
 }
 
-/** 属性被使用的地方：模板中的特性、展开对象的键、`setAttribute` `addEventListener` 等方法的参数 */
+/** Places where attributes are used: template characteristics, expanded object keys, and parameters of methods such as `setAttribute` and `addEventListener` */
 export async function findPropReferences(project: Project, prop: ElementProp, index: ElementIndex) {
   const isRelated = await getRelatedPropTest(project, prop);
   const elements = await index.get(project);
@@ -176,7 +176,7 @@ export async function findPropReferences(project: Project, prop: ElementProp, in
         for (const p of obj.properties) {
           const key = ts.ast.isSpreadAssignment(p) ? undefined : p.name;
           if (!key || !(ts.ast.isIdentifier(key) || ts.ast.isStringLiteral(key)) || key.text !== name) continue;
-          // `{ prop }` 需要改成 `{ newName: prop }`
+          // Rewrite `{ prop }` as `{ newName: prop }`.
           const newText = ts.ast.isShorthandPropertyAssignment(p) ? (n: string) => `${n}: ${name}` : asCamel;
           result.push({ uri, range: nodeRange(file, key, ts.ast.isStringLiteral(key) ? 1 : 0), newText });
         }
@@ -191,7 +191,7 @@ export async function findPropReferences(project: Project, prop: ElementProp, in
     });
   }
 
-  // 只检查名称匹配的调用，接收者需要是相关的元素
+  // Only checks calls with name matching. Receiver must be a relevant element.
   const matched = await Promise.all(
     calls.map(async ({ receiver }) => isRelated(await project.checker.getTypeAtLocation(receiver))),
   );

@@ -11,39 +11,39 @@ type ServerElementLoader = (
 let loader: ServerElementLoader | undefined;
 
 /**
- * 设置获取纯服务端元素 HTML 的方法，客户端创建纯服务端元素时调用，例如客户端导航时
+ * Sets a method to retrieve the HTML of server-only elements, invoked when the client creates server-only elements, for example, during client navigation.
  *
- * 返回服务端渲染的 HTML，其中第一个该标签的元素的内容会作为客户端元素的内容，
- * 服务端可以使用 `renderServerElement` 渲染
+ * Return server-rendered HTML, where the content of the first occurrence of the tag element will be used as the client-side element's content.
+ * The server can use `renderServerElement` to render.
  */
 export function setServerElementLoader(fn: ServerElementLoader) {
   loader = fn;
 }
 
-/** 元素的 key、标签名、attribute 和 property，用来获取服务端渲染的 HTML */
+/** The element's key, tag name, attribute, and property are used to retrieve the HTML rendered on the server. */
 export function getServerElementParams(ele: Element) {
   const tag = ele.localName;
   const attrs = Object.fromEntries(ele.getAttributeNames().map((name) => [name, ele.getAttribute(name)!]));
-  // 模板绑定的 property 是元素自身的属性
+  // The template-bound property is the element's own attribute.
   const props = Object.fromEntries(Object.entries(ele));
   return { key: getServerElementKey(tag, attrs, props), tag, attrs, props };
 }
 
-// 正在获取的 HTML
+// Fetching HTML
 const pendingLoads = new Set<Promise<unknown>>();
 
 /**
- * 等待客户端创建的纯服务端元素和延时视图元素获取 HTML，失败的也算完成，例如客户端导航后恢复滚动位置前
+ * Wait for the server-only and delayed view elements created by the client to fetch HTML. Consider failures as completion, for example, when the client navigates and then restores scroll position.
  *
- * 复用的元素在微任务中更新，观察回调也在微任务中执行，所以先等到下一帧绘制前，需要获取的元素都已经开始获取，
- * 不需要等待时在这一帧绘制前完成
+ * Reused elements are updated in microtasks, and observation callbacks are also executed in microtasks, so we must wait until after the next frame render, ensuring all required elements have begun fetching.
+ * No waiting required to complete drawing before this frame
  */
 export async function waitServerElements() {
   await new Promise(requestAnimationFrame);
   return Promise.allSettled(pendingLoads);
 }
 
-/** 获取服务端渲染的元素，没有时返回 `null` */
+/** Get the server-rendered element. Return `null` if not found. */
 export async function loadServerElement({ key, tag, attrs, props }: ReturnType<typeof getServerElementParams>) {
   if (!loader) throw new Error('gem-ssr: server element loader is not set');
   const promise = loader(key, tag, attrs, props);
@@ -51,13 +51,13 @@ export async function loadServerElement({ key, tag, attrs, props }: ReturnType<t
   pendingLoads.add(promise);
   promise.then(remove, remove);
   const html = await promise;
-  // `Document.parseHTMLUnsafe` 会移除注释，水合需要其中的标记
+  // `Document.parseHTMLUnsafe` removes comments, which hydration requires to be preserved.
   const template = document.createElement('template');
   template.setHTMLUnsafe(html);
   return template.content.querySelector(tag);
 }
 
-/** 使用服务端渲染的元素的内容 */
+/** Content of elements using server-side rendering */
 export function fillServerContent(ele: Element, source: Element) {
   const { shadowRoot } = source;
   if (shadowRoot) {
@@ -70,18 +70,18 @@ export function fillServerContent(ele: Element, source: Element) {
 }
 
 /**
- * 客户端构建时，`@server()` 标记的纯服务端元素会被替换成这个类
+ * During client build, server-only elements marked with `@server()` are replaced with this class.
  *
- * 首屏使用服务端输出的内容，客户端创建时和 attribute 改变时从 `setServerElementLoader` 获取内容，
- * property 只在创建时使用
+ * Use server-rendered content for the initial screen, and fetch content client-side at creation or attribute changes via `setServerElementLoader`.
+ * The property is used only at creation time.
  */
 export class GemServerElement extends HTMLElement {
-  // 当前内容对应的 key
+  // The key corresponding to the current content
   #key?: string;
 
   constructor() {
     super();
-    // 水合时会设置相同的 attribute 值，只在值改变时获取，没有挂载时在挂载时获取
+    // Sets the same attribute value during hydration. Retrieves the value only when it changes. Retrieves the value at mount time if not already mounted.
     new MutationObserver((records) => {
       if (!this.isConnected) return;
       if (records.some(({ attributeName, oldValue }) => this.getAttribute(attributeName!) !== oldValue)) this.#load();
@@ -93,7 +93,7 @@ export class GemServerElement extends HTMLElement {
     if (params.key === this.#key) return;
     this.#key = params.key;
     const source = await loadServerElement(params);
-    // 已经有更新的请求
+    // There is already an updated request
     if (params.key !== this.#key || !source) return;
     fillServerContent(this, source);
   };
@@ -104,9 +104,9 @@ export class GemServerElement extends HTMLElement {
       this.#key = getServerElementParams(this).key;
       return;
     }
-    // 服务端隐藏的条件分支中没有内容，水合时会被移除，显示时再获取
+    // No content in the server-side conditional branch. It will be removed during hydration and retrieved again during display.
     if (this.closest(`[${SSR_HIDDEN}]`)) return;
-    // key 没有改变时不会重新获取
+    // Will not re-acquire when the key does not change
     this.#load();
   }
 }

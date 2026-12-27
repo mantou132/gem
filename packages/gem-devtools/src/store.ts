@@ -4,7 +4,7 @@ import type { HydrationMismatch } from '@mantou/gem-ssr/client';
 const types = typeof ('' as any);
 type Type = typeof types | 'element' | 'null';
 
-// 0: 不是，1: 是，2: 可能是
+// 0: No, 1: Yes, 2: Possibly
 export type BuildIn = 0 | 1 | 2;
 export type Path = (string | string[])[];
 export interface Item {
@@ -15,7 +15,7 @@ export interface Item {
   buildIn?: BuildIn;
 }
 
-// 选中元素的 SSR 信息
+// SSR information for the selected element
 export interface SSRStatus {
   render: string;
   lazy?: string;
@@ -49,9 +49,9 @@ export class PanelStore {
   properties = [] as Item[];
   attributes = [] as Item[];
   staticMember = [] as Item[];
-  // 选中元素没有 SSR 信息时为 `null`
+  // Returns `null` when SSR information is not available for the selected element.
   ssrStatus = null as SSRStatus | null;
-  // 页面是否使用了 gem-ssr
+  // Has the page used gem-ssr?
   ssr = false;
   mismatchElements = [] as string[];
   hydratedElements = [] as string[];

@@ -17,12 +17,12 @@ declare let $0: any;
 
 export function preload() {
   window.__GEM_DEVTOOLS__PRELOAD__ = {
-    // 支持 state/store 函数
+    // Supports state/store functions
     isFunction(value) {
       return value instanceof Function && Object.getOwnPropertyNames(value).join() === 'length,name';
     },
     // [["shadowRoot", ""], "querySelector", "[ref=child-ref]"]
-    // 只有 constructor 函数会当成对象读取
+    // Only the constructor function will be treated as an object.
     readProp(path) {
       return path.reduce((p, k, index) => {
         const c = typeof k === 'string' && (k.startsWith('gem@') || k.startsWith('Symbol.')) ? Symbol.for(k) : k;
@@ -43,7 +43,7 @@ export function preload() {
       }, $0);
     },
     traverseDom(callback) {
-      // 同 dom-stat 迭代
+      // Iterate alongside dom-stat
       const temp: Element[] = [document.documentElement];
       while (temp.length) {
         const element = temp.pop()!;

@@ -147,7 +147,7 @@ export class DuoyunSankeyChartElement extends DuoyunChartBaseElement {
       layers.set(node.layer, list);
     });
 
-    // FIXME: 这里假设第一层值最大
+    // FIXME: Here it is assumed that the value at the first level is the maximum.
     const totalLayerValue = layers
       .get(0)!
       .reduce((p, n) => p + (n.value || n.sourceLinks.reduce((pp, e) => pp + e.value, 0)), 0);

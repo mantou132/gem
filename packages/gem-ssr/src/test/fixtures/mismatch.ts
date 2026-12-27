@@ -1,7 +1,7 @@
 import { customElement, GemElement, html, template } from '@mantou/gem';
 import { isServer } from '@mantou/gem/lib/server';
 
-// 服务端和客户端渲染不同的模板，例如依赖了浏览器环境
+// Server and client render different templates, e.g., relying on browser environment
 @customElement('app-mismatch')
 export class DemoMismatchElement extends GemElement {
   @template()

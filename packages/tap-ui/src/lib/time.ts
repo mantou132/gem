@@ -238,7 +238,7 @@ export class Time extends Date {
   }
 
   /**
-   * new D().relativeTimeFormat(new D().add(40, 'd'), { unitLimit: 2, lang: 'zh' }) => '40天后'
+   * new D().relativeTimeFormat(new D().add(40, 'd'), { unitLimit: 2, lang: 'en' }) => 'in 40 days'
    */
   relativeTimeFormat(
     date: Date | Time | number,

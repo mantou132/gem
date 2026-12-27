@@ -74,6 +74,6 @@ export function fnv1a(str: string) {
     v *= FNV_PRIME;
   }
 
-  // 减少连续性
+  // Reduce continuity
   return pseudoRandom(Math.abs(v))();
 }

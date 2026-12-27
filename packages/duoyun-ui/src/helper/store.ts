@@ -11,41 +11,41 @@ export type PaginationReq = {
 export type PaginationRes<T> =
   | {
       list: T[];
-      // 总项目数
+      // Total number of items across all pages
       count: number;
     }
   | {
       list: T[];
-      // 总页数
+      // Total number of pages
       total: number;
     };
 
 export type PageInit = { ids?: string[]; loading?: boolean };
 
 export type PaginationStore<T> = {
-  // 总页数
+  // Total number of pages
   total: number;
-  // 每页数据，只存 ID
+  // Only store ID per page of data
   pagination: Partial<{ [page: number]: PageInit }>;
-  // 每项数据
+  // Each data item
   items: Partial<{ [id: string]: T }>;
-  // 正在加载，避免重复请求
+  // Loading... Preventing duplicate requests
   loader: Partial<Record<string, Promise<T>>>;
-  // 用来触发 `<dy-pro-table>` fetch 事件
+  // Used to trigger the fetch event of `<dy-pro-table>`
   updatedItem?: T;
-  // 不被缓存的便捷方法
+  // A convenient method that is not cached
   getData: (page?: number) => (T | undefined)[] | undefined;
   isLoading: (page?: number) => boolean;
 };
 
 export type PaginationStoreOptions<T> = {
-  // 持久化缓存 key, 不提供则不进行持久化缓存
+  // Persist cache key. Do not persist if not provided.
   storageKey?: string;
-  // 指定 item 的唯一 key
+  // Specify the unique key of item
   idKey?: keyof T;
-  // 页面数据是否包含 item，如果包含，则不需要调用额外的 updateItem
+  // Does the page data contain an item? If yes, no additional updateItem call is needed.
   pageContainItem?: boolean;
-  // 是否缓存 Item，如果不缓存，store.items 中的内容可能为空
+  // Whether to cache the Item. If not cached, the content in store.items might be empty.
   cacheItems?: boolean;
 } & UseCacheStoreOptions<T>;
 
@@ -79,7 +79,7 @@ export function createPaginationStore<T extends Record<string, any>>(options: Pa
     store();
   };
 
-  // 指定 API 函数和参数来更新 Store
+  // Specify API function and parameters to update Store
   const updatePage = async <Req extends PaginationReq>(request: (q: Req) => Promise<PaginationRes<any>>, q?: Req) => {
     const req = q || ({ page: 1, size: 10_000 } as Req);
     changePage(req.page, { loading: true });

@@ -2,7 +2,7 @@ import { adoptedStyle, customElement, shadow } from '../../lib/decorators';
 import { css, GemElement, html } from '../../lib/element';
 import { expect, fixture, nextFrame } from '../utils';
 
-// light DOM 子元素，其样式会被添加到所在渲染根（shadowRoot / document）
+// Light DOM children elements have their styles applied to the hosting render root (shadowRoot / document).
 @customElement('style-order-light-a')
 @adoptedStyle(css`
   :scope {
@@ -42,12 +42,12 @@ class StyleOrderParent extends GemElement {
   `;
 }
 
-// 子类样式在父类之后声明，应该覆盖父类
+// Child class styles declared after the parent class should override the parent class.
 @customElement('style-order-child')
 @adoptedStyle(childStyle)
 class StyleOrderChild extends StyleOrderParent {}
 
-// light 元素父子类：子类样式在父类之后声明，应该覆盖父类
+// Light element parent-child classes: child class styles declared after parent class should override the parent.
 @customElement('style-order-light-parent')
 @adoptedStyle(css`
   :scope {
@@ -70,13 +70,13 @@ const flush = async () => {
   await nextFrame();
 };
 
-describe('样式表顺序', () => {
-  it('shadowRoot 中有 light 子元素时，保持宿主样式表顺序', async () => {
+describe('Stylesheet order', () => {
+  it('preserves host stylesheet order with light DOM children in a shadow root', async () => {
     const el: StyleOrderChild = await fixture(html`<style-order-child></style-order-child>`);
     await flush();
     expect(window.getComputedStyle(el).backgroundColor).to.equal('rgb(0, 128, 0)');
 
-    // 再次触发根样式更新（新增/移除 light 子元素），顺序必须稳定
+    // Trigger root style update again (adding/removing light child elements), with stable execution order.
     for (const showB of [true, false, true]) {
       el.showB = showB;
       el.update();
@@ -85,7 +85,7 @@ describe('样式表顺序', () => {
     }
   });
 
-  it('light 元素子类样式覆盖父类', async () => {
+  it('allows subclass styles to override inherited light DOM styles', async () => {
     const el = await fixture(html`
       <div>
         <style-order-light-parent></style-order-light-parent>
@@ -99,7 +99,7 @@ describe('样式表顺序', () => {
     expect(window.getComputedStyle(child).color).to.equal('rgb(0, 128, 0)');
     expect(window.getComputedStyle(child).display).to.equal('block');
 
-    // 在 shadowRoot 中也一样，并且增删其他元素后保持
+    // The same applies within the shadowRoot, and it remains consistent even after adding or removing other elements.
     const host = await fixture(html`<style-order-child></style-order-child>`);
     const light = new StyleOrderLightChild();
     host.shadowRoot!.append(light);
@@ -110,7 +110,7 @@ describe('样式表顺序', () => {
     expect(window.getComputedStyle(light).color).to.equal('rgb(0, 128, 0)');
   });
 
-  it('light 元素样式在前，外部样式表在后且保持原有顺序', async () => {
+  it('places light DOM styles before external stylesheets and preserves their order', async () => {
     const red = new CSSStyleSheet();
     red.replaceSync('.style-order-external { color: rgb(255, 0, 0); }');
     const green = new CSSStyleSheet();

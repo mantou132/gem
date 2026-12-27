@@ -52,7 +52,7 @@ type CloseCallback = {
 @adoptedStyle(contentsContainer)
 @shadow({ delegatesFocus: true })
 export class DuoyunPopoverElement extends GemElement {
-  // 用于非继承样式通过 `inherit` 继承
+  // For non-inherited styles, inherits via `inherit`
   @part static slot: string;
 
   @boolattribute debug: boolean;
@@ -61,7 +61,7 @@ export class DuoyunPopoverElement extends GemElement {
   @attribute trigger: 'click' | 'hover';
   @attribute position: Position | 'auto';
 
-  // 不能通过 slot 元素支持
+  // Not supported via slot element.
   @property content?: string | TemplateResult;
   @property ghostStyle?: GhostStyle;
 
@@ -309,8 +309,8 @@ export class DuoyunPopoverElement extends GemElement {
                   inset: 0,
                 })}
                 @pointerup=${
-                  // `pointerup` 防止指针被其他元素锁定后也关闭，例如 `dy-color-picker`
-                  // `setTimeout` 防止 Firefox 选择文本
+                  // `pointerup` prevents the pointer from being disabled upon lock by other elements, such as `dy-color-picker`
+                  // `setTimeout` prevents Firefox from selecting text
                   () => setTimeout(this.#close)
                 }
               ></div>

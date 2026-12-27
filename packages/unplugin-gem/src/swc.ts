@@ -1,6 +1,6 @@
 import { getBinaryMetadata, type Options, transformSync } from '@swc/core';
 
-// 插件的编译缓存，默认是项目中的 `.swc`
+// Plugin compilation cache, default is `.swc` in the project.
 export const SWC_CACHE_ROOT = 'node_modules/.cache/swc';
 
 const PLUGIN_PROBE_ID = '\0unplugin-gem-plugin-probe';
@@ -13,8 +13,8 @@ interface SwcProbeDeps {
 let pluginSupported: boolean | undefined;
 
 /**
- * 探测当前 `@swc/core` 是否编入了 Wasm `plugin` feature：
- * 未编入时（如 `@swc/core-win32-arm64-msvc`），SWC 会静默忽略 `jsc.experimental.plugins` 而不会报错。
+ * Detects whether the Wasm `plugin` feature is included in the current `@swc/core`.
+ * When not included (e.g. `@swc/core-win32-arm64-msvc`), SWC silently ignores `jsc.experimental.plugins` without throwing an error.
  */
 export function assertSwcPluginSupport(deps?: SwcProbeDeps) {
   let supported = deps ? undefined : pluginSupported;

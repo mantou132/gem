@@ -11,7 +11,7 @@ class KeyedDirective extends Directive {
     return value;
   }
 
-  // 第一次渲染时不清除，水合时复用 SSR 的内容
+  // Do not clear during initial render. Reuse SSR content during hydration.
   update(part: ChildPart, [key, value]: [unknown, unknown]) {
     if (this.#key !== INITIAL && key !== this.#key) setCommittedValue(part);
     this.#key = key;
@@ -20,7 +20,7 @@ class KeyedDirective extends Directive {
 }
 
 /**
- * `key` 改变时丢弃原来的 DOM，重新创建内容，即使模板相同，例如页面参数改变时重新创建页面元素
+ * When `key` changes, discard the original DOM and re-create the content, even if the template remains the same, such as when page parameters change.
  *
  * @example
  * ```ts

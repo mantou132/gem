@@ -17,7 +17,7 @@ const app = new Hono();
 async function* renderPage(ctx: Context, template: TemplateResult, scripts: string[]) {
   yield `<!doctype html><html><head><meta charset="utf-8"></head><body>`;
   const title = `Header (rendered at ${new Date().toLocaleTimeString()})`;
-  // 请求中更新的 store 会输出到页面中，客户端创建 store 时恢复
+  // Updated stores in the request are rendered on the page. Stores created on the client are restored upon creation.
   yield* runInRequest(() => {
     headerStore({ title });
     return render(template, { url: ctx.req.url });

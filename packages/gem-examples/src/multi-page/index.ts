@@ -3,7 +3,7 @@ import { render } from '@mantou/gem';
 import './page-b';
 import './page-c';
 
-// 没写 `basePath`
+// No `basePath` was specified.
 
 const routes = [
   {

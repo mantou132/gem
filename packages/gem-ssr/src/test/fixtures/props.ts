@@ -2,7 +2,7 @@ import { customElement, GemElement, html, property, template } from '@mantou/gem
 
 export const renders: string[] = [];
 
-// 子元素先定义，水合时会在父元素之前升级（jsdom 不支持声明式 ShadowDOM，使用 light DOM）
+// Child elements are defined first and are upgraded before the parent element during hydration (jsdom does not support declarative ShadowDOM; Light DOM is used instead).
 @customElement('app-props-child')
 export class DemoPropsChildElement extends GemElement {
   @property item?: { name: string };

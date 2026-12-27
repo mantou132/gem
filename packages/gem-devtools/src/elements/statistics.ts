@@ -26,7 +26,7 @@ import { style } from './section';
 export class devtoolsStatisticsElement extends GemElement {
   @attribute name: string;
   @boolattribute ignore: boolean;
-  // 有数据时显示为警告
+  // Show warning when data is present
   @boolattribute warning: boolean;
   @attribute type: DomStatInfo['type'];
   @property highlight?: Array<string>;

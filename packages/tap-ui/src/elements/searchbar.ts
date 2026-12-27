@@ -117,7 +117,7 @@ export class TapSearchbarElement extends GemElement {
   #setActive = (active: boolean) => {
     if (active === this.#state.active) return;
     this.#state({ active });
-    // Sheet 不需要全屏，而且全局的 `shouldFullscreen` 会影响其下方的页面
+    // Sheet does not require full-screen, and the global `shouldFullscreen` affects the page below it.
     if (closestElement(this, 'tap-sheet')) return;
     this.fullscreen = active;
     pageStore({ shouldFullscreen: active });

@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin/no_this_effect: 定义装饰器
+// biome-ignore-all lint/plugin/no_this_effect: Define a decorator
 
 import type { GemElement } from '@mantou/gem/lib/element';
 import { connect, createStore } from '@mantou/gem/lib/store';
@@ -24,19 +24,19 @@ export function visible<T extends GemElement, V extends () => any>() {
 }
 
 /**
- * 暂停子孙元素 `@activeEffect` 的容器（例如 `<tap-stack>` 中不在栈顶的页面）设置 `data-inactive` 属性，
- * 切换后更新它，让 `@activeEffect` 重新检查元素是否活动
+ * Pause the container's `@activeEffect` for descendant elements (e.g., pages in `<tap-stack>` that are not at the top of the stack) by setting the `data-inactive` attribute.
+ * Toggle it and update it, so that `@activeEffect` rechecks if the element is active.
  *
- * 不使用 `inert`：模态框后面的内容不可交互但仍然可见，不应该暂停
+ * Without using `inert`: content behind the modal is visible but not interactive and should not be paused.
  */
 export const activityStore = createStore({});
 
-/** 元素不在 `data-inactive` 的子树中，跨越 ShadowDOM 和 reflect */
+/** Element not in the subtree of `data-inactive`, crossing Shadow DOM and reflect */
 export const isActiveElement = (ele: Element) => !closestElement(ele, '[data-inactive]');
 
 /**
- * 和 `@effect` 一样，但只在元素活动（见 `isActiveElement`）时执行，例如不在栈顶的页面中不请求数据；
- * 不活动时执行清理函数，再次活动时和首次执行一样（没有 `oldDeps`），元素的状态保留
+ * Similar to `@effect`, but executes only when the element is active (see `isActiveElement`), for example, not fetching data when the page is not on top of the stack.
+ * Execute cleanup function when inactive. Upon reactivation, behave as on first execution (without `oldDeps`), preserving element state.
  *
  * @example
  * ```ts
@@ -61,7 +61,7 @@ export function activeEffect<T extends GemElement, K extends any[] = any[]>(getD
     addInitializer(function (this: T) {
       const callback = access.get.call(this, this).bind(this);
       let active = false;
-      // 只更新活动状态改变的元素
+      // Only update elements whose active status has changed.
       this.effect(
         () => connect(activityStore, () => isActiveElement(this) !== active && this.update()),
         () => [],
@@ -71,7 +71,7 @@ export function activeEffect<T extends GemElement, K extends any[] = any[]>(getD
           active = isActive;
           if (isActive) return callback(deps as K, old?.[0] ? (old.slice(1) as K) : undefined);
         },
-        // 没有依赖时和 `@effect()` 一样每次更新都执行
+        // Executes every time on update, similar to `@effect()`, when no dependencies are specified.
         () => [isActiveElement(this), ...(getDep ? getDep(this) : [Symbol()])],
       );
     });

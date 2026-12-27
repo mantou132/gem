@@ -22,7 +22,7 @@ const style = css`
 
 @customElement('tap-pat-settings')
 @adoptedStyle(style)
-// 条目可传入模板，需要能被调用方样式化
+// Entries can be passed to a template and must be stylizable by the calling side.
 @light({ penetrable: true })
 export class TapPatSettingsElement extends GemElement {
   @property groups?: SettingsGroup[];

@@ -11,8 +11,8 @@ export interface TsModuleLoader {
 }
 
 /**
- * API 客户端必须和语言服务器的 TypeScript 版本一致，所以运行时模块（包括枚举）由宿主加载后注入，
- * 不直接导入依赖中的 TypeScript
+ * The API client must match the TypeScript version of the language server, so runtime modules (including enums) are injected after loading by the host.
+ * Do not directly import TypeScript from dependencies
  */
 export let ts: TsModules;
 

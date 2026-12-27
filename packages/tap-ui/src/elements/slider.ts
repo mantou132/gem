@@ -43,7 +43,7 @@ const style = css`
     box-sizing: border-box;
     padding-inline: 2px;
   }
-  /* 标签行占据高度，滑杆仍与同一行其他控件对齐 */
+  /* The label row takes up height. The slider remains aligned with other controls in the same row. */
   :host([label]:not([orientation='vertical'])) {
     block-size: calc(2.5rem + 1em);
     padding-block-start: 1em;

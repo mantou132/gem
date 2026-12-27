@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -99,7 +99,7 @@ const serverModules: Record<string, () => Promise<ServerModule>> = {
   [doc.tag]: async () => ({ load: () => 'doc data' }),
 };
 
-// 和生成的 `routes.ts` 一样
+// Just like the generated `routes.ts`
 const errorPage = errorRoute(
   { tag: 'gemkit-page-error', load: async () => ({ default: ErrorPage }) },
   (params, err) => html`<gemkit-page-error .params=${params} .data=${err}></gemkit-page-error>`,
@@ -149,7 +149,7 @@ async function renderPage(input: Request | string) {
 
 const getHead = (html: string) => html.slice(html.indexOf('<head>'), html.indexOf('</head>'));
 
-test('meta: 合并 layout 和页面的 meta，页面覆盖同名 key', async ({ assert }) => {
+test('meta: lets page metadata override layout entries by key', async ({ assert }) => {
   const { html } = await renderPage('/');
   assert.equal(
     getHead(html),
@@ -159,23 +159,25 @@ test('meta: 合并 layout 和页面的 meta，页面覆盖同名 key', async ({ 
   );
 });
 
-test('error: layout 出错时错误页面渲染在 layout 的位置，上层 layout 保留', async ({ assert }) => {
+test('error: replaces the failing layout and preserves its ancestors', async ({ assert }) => {
   const { status, html } = await renderPage('/private/doc');
   assert.equal(status, 403);
   assert.match(html, /<title>Error 403<\/title>/);
   assert.match(html, /<nav>nav<\/nav>/);
   assert.doesNotMatch(html, /<gemkit-layout-private|>doc</);
   assert.match(html, /<gemkit-page-error ssr-props=""[^>]*>.*error .*403.*Forbidden.*<\/gemkit-page-error>/s);
-  // 水合时直接渲染错误页面
+  // Render error page directly during hydration
   assert.match(html, /"error":\{"tag":"gemkit-layout-private","status":403,"message":"Forbidden"\}/);
-  // 错误页面的 meta 和上层 layout 的合并
+  // Merge of error page meta and upper-level layout
   assert.match(
     getHead(html),
     /<meta name="description" content="Site description"><meta property="og:site_name" content="Site"><meta property="og:title" content="Forbidden">/,
   );
 });
 
-test('error: 意外的错误状态码为 500，交给 `handleError`，生产环境隐藏错误信息', async ({ assert }) => {
+test('error: reports unexpected errors to `handleError`, returns 500, and hides details in production', async ({
+  assert,
+}) => {
   handledErrors.length = 0;
   const { status, html } = await renderPage(request('/crash'));
   assert.equal(status, 500);
@@ -184,7 +186,7 @@ test('error: 意外的错误状态码为 500，交给 `handleError`，生产环�
     handledErrors.map((err) => (err as Error).message),
     ['db down'],
   );
-  // 出错页面的 meta 不再使用
+  // The meta on the error page is no longer used.
   assert.doesNotMatch(html, /Crash description/);
 
   const { NODE_ENV } = process.env;
@@ -198,18 +200,18 @@ test('error: 意外的错误状态码为 500，交给 `handleError`，生产环�
   }
 });
 
-test('error: 预渲染时意外的错误使构建失败', async ({ assert }) => {
+test('error: fails the build on unexpected prerendering errors', async ({ assert }) => {
   await assert.rejects(renderPage('/crash'), /db down/);
 });
 
-test('error: 没有匹配的路由时渲染错误页面，状态码为 404', async ({ assert }) => {
+test('error: renders a 404 page for unmatched routes', async ({ assert }) => {
   const { status, html } = await renderPage('/a/b');
   assert.equal(status, 404);
   assert.match(html, /error .*404.*Not Found/s);
   assert.match(html, /<nav>nav<\/nav>/);
 });
 
-test('error: `handle` 出错时错误页面渲染在第一个有服务端模块的路由的位置', async ({ assert }) => {
+test('error: renders `handle` failures at the first route with a server module', async ({ assert }) => {
   const { status, html } = await renderPage(request('/guarded'));
   assert.equal(status, 401);
   assert.match(html, /<nav>nav<\/nav>/);
@@ -220,7 +222,7 @@ test('error: `handle` 出错时错误页面渲染在第一个有服务端模块�
   assert.equal(await prerenderPage(renderer, documentTemplate, '/guarded'), undefined);
 });
 
-test('loadData: 出错的路由和其他路由的数据', async ({ assert }) => {
+test('loadData: identifies the failing route and preserves data from other routes', async ({ assert }) => {
   const response = await renderer.loadData(request('/private/doc/__data.json'));
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), {
@@ -229,7 +231,7 @@ test('loadData: 出错的路由和其他路由的数据', async ({ assert }) => 
   });
 });
 
-test('runAction: action 出错时返回错误，没有 JS 时渲染错误页面', async ({ assert }) => {
+test('runAction: returns action errors and renders an error page without JavaScript', async ({ assert }) => {
   const submit = (accept?: string) =>
     request('/form?/save', {
       method: 'POST',
@@ -248,7 +250,7 @@ test('runAction: action 出错时返回错误，没有 JS 时渲染错误页面'
   assert.match(await res.text(), /error .*422.*Invalid/s);
 });
 
-test('fetchData: 数据文件不存在时（例如静态托管时没有预渲染的页面）是 404 错误', async ({ assert, mock }) => {
+test('fetchData: reports missing data files as 404 errors', async ({ assert, mock }) => {
   mock.method(globalThis, 'fetch', async () => new Response(null, { status: 404 }));
   await assert.rejects(fetchData('/a/__data.json', '/a'), (err) => err instanceof HttpError && err.status === 404);
   mock.method(globalThis, 'fetch', async () => new Response(null, { status: 500 }));

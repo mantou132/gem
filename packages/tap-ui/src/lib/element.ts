@@ -106,7 +106,7 @@ export function closestElement<K extends abstract new (...args: any) => any>(ele
   return null;
 }
 
-/** `other` 是否是 `ele` 或者它的逻辑子孙节点，跨越 ShadowDOM 和 reflect */
+/** Is `other` either `ele` or a logical descendant node of `ele`, crossing Shadow DOM and reflect? */
 export function containsElement(ele: Node, other: Node) {
   for (let node: Node | null = other; node; node = getLogicalParent(node)) {
     if (node === ele) return true;

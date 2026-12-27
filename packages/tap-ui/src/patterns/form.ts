@@ -61,7 +61,7 @@ const style = css({
   done: `
     margin-inline-end: 0.5em;
   `,
-  // 控件融入行内，去掉自身的边框和阴影，值靠右对齐
+  // Integrate control into inline, remove its own border and shadow, align value to the right.
   control: `
     inline-size: 12em;
     max-inline-size: 100%;
@@ -88,9 +88,9 @@ const style = css({
 });
 
 /**
- * 多字段表单页，例如编辑资料、新建条目
+ * Multi-field form page, e.g., editing profile, creating a new entry
  *
- * 点击完成后只发出 `change`，携带完整的值，关闭或返回由调用方处理
+ * Emit only `change` upon click, carrying the full value. Closure or return is handled by the caller.
  */
 @customElement('tap-pat-form')
 @adoptedStyle(style)
@@ -125,7 +125,7 @@ export class TapPatFormElement extends GemElement {
     this.#state({ edits: { ...this.#state.edits, [name]: value } });
   };
 
-  // 控件的 `change` 会冒泡，避免和自身的 `change` 混淆
+  // The `change` event of the control bubbles, to avoid confusion with its own `change` event.
   #onChange = (name: string) => (evt: CustomEvent<string | number>) => {
     evt.stopPropagation();
     this.#update(name, evt.detail);
@@ -196,7 +196,7 @@ export class TapPatFormElement extends GemElement {
         `,
       };
     }
-    // 多行文本占满整行，标签作为占位文本
+    // Multiline text fills the entire line. The label serves as placeholder text.
     if (type === 'textarea') {
       return {
         label: html`

@@ -15,7 +15,7 @@ function pointer(type: string, [timeStamp, clientX, clientY = 0]: Sample, pointe
     clientX,
     clientY,
   });
-  // timeStamp 是只读属性，PointerEventInit 不接受它。
+  // PointerEventInit cannot set the read-only timeStamp property.
   Object.defineProperty(event, 'timeStamp', { value: timeStamp });
   return event;
 }

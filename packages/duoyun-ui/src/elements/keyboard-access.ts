@@ -33,7 +33,7 @@ const getFocusableElements = () => {
     root
       .deepQuerySelectorAll(`>>> :is(${NATIVE_INTERACTIVE},audio,video,[tabindex])`)
       .map((element) => {
-        // details 内容 Chrome 能检测到尺寸，Bug？
+        // Chrome can detect size — is this a bug?
         if (element.checkVisibility && !element.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) {
           return;
         }
@@ -138,7 +138,7 @@ export class DuoyunKeyboardAccessElement extends GemElement {
         const root = element.getRootNode() as ShadowRoot | Document;
         const elementsFromLeftTop = root.elementsFromPoint(left + 2, top + 2);
         const elementsFromRightBottom = root.elementsFromPoint(left + width - 2, top + height - 2);
-        // `elementsFromPoint` 不包含 SVG a 元素，不知道原因
+        // `elementsFromPoint` omits SVG anchors.
         const elements = [...elementsFromLeftTop, ...elementsFromRightBottom].map((e) =>
           e instanceof SVGElement ? e.closest('a') : e,
         );
@@ -175,7 +175,7 @@ export class DuoyunKeyboardAccessElement extends GemElement {
       keydownHandles[[...key].join('-')] = () => {
         this.#state({ active: false });
         if (element instanceof HTMLElement) {
-          // BasePickerElement 的 `showPicker` 一样支持通过 `click` 触发
+          // The `showPicker` of BasePickerElement also supports triggering via `click`.
           element.focus();
           element.click();
         } else if (element instanceof SVGAElement) {

@@ -23,10 +23,10 @@ import type { Platform } from './types';
 
 export type { IsrStore };
 
-// `waitUntil` 中还没有完成的后台任务，关闭服务器时等待它们完成
+// Background tasks not yet completed in `waitUntil` are awaited to finish when the server is shut down.
 const tasks = new Set<Promise<unknown>>();
 
-/** 开发服务器和 Node.js 服务器的平台上下文，进程在响应后不会退出，后台任务只需要记录错误 */
+/** Platform context for development and Node.js servers. Processes do not exit after response, and background tasks only log errors. */
 export const nodePlatform: Platform = createNodePlatform({
   waitUntil: (promise) => {
     const task = promise.catch((err) => console.error(err)).finally(() => tasks.delete(task));
@@ -34,7 +34,7 @@ export const nodePlatform: Platform = createNodePlatform({
   },
 });
 
-/** 等待后台任务完成，任务中可能添加新的任务 */
+/** Wait for background task completion, where new tasks may be added during execution. */
 async function drain() {
   while (tasks.size) await Promise.all(tasks);
 }
@@ -44,7 +44,7 @@ export const getDistPaths = (distDir: string) => ({
   serverDir: path.join(distDir, 'server'),
   serverEntry: path.join(distDir, 'server', 'index.js'),
   template: path.join(distDir, 'server', 'template.html'),
-  /** ISR 的页面，构建时预渲染的结果也在这里 */
+  /** The ISR page, prerendering results during build are also located here. */
   cacheDir: path.join(distDir, 'cache'),
 });
 
@@ -54,7 +54,7 @@ export async function loadRenderer(distDir: string) {
   return { renderer, template: await readFile(template, 'utf8') };
 }
 
-/** 并行写入文件，不阻塞其他页面的渲染；先写临时文件再改名，ISR 重新渲染时读取的不会是写了一半的文件 */
+/** Write files in parallel without blocking other page renderings. Write to a temporary file first, then rename it. During ISR re-rendering, the system will read the finalized file, avoiding partial writes. */
 export function writeFiles(dir: string, files: Map<string, string>) {
   return Promise.all(
     [...files].map(async ([pathname, content]) => {
@@ -67,19 +67,19 @@ export function writeFiles(dir: string, files: Map<string, string>) {
   );
 }
 
-/** `dir` 中的文件路径，路径不合法或者不在 `dir` 中时为 `undefined` */
+/** File path within `dir`, or `undefined` for invalid paths or paths outside `dir`. */
 function resolveFile(dir: string, pathname: string) {
   let file: string;
   try {
     file = path.join(dir, decodeURIComponent(pathname));
   } catch {
-    // 不合法的 URL 编码，由 SSR 渲染 404 页面
+    // Invalid URL encoding, SSR renders 404 page
     return;
   }
   if (file.startsWith(dir + path.sep)) return file;
 }
 
-/** 没有文件时为 `undefined`，路径中间是文件时（例如 `/a.png/__data.json`）为 `ENOTDIR` */
+/** `undefined` when no file exists, `ENOTDIR` when a file exists in the path (e.g., `/a.png/__data.json`). */
 async function readOptional<T>(read: () => Promise<T>) {
   try {
     return await read();
@@ -94,7 +94,7 @@ const readDirFile = (dir: string) => async (pathname: string) => {
   return file && readOptional(() => readFile(file, 'utf8'));
 };
 
-/** ISR 的文件存储，写入时间是文件的修改时间 */
+/** The ISR file storage sets the write time to the file's modification time. */
 export function createFsStore(dir: string): IsrStore {
   return {
     async get(pathname) {
@@ -117,11 +117,11 @@ export function createFsStore(dir: string): IsrStore {
 }
 
 export interface NodeHandlerOptions extends Pick<HandlerOptions, 'origin' | 'isrStore'> {
-  /** 预渲染的文件目录，优先使用其中的文件 */
+  /** Prerendered file directory. Prefer files from this directory. */
   webDir?: string;
 }
 
-/** Node.js 中的请求处理器，开发服务器和 `rsbuild preview` 使用，静态文件由 Rsbuild 提供 */
+/** Request handler in Node.js, used by development server and `rsbuild preview`. Static files are served by Rsbuild */
 export function createRequestHandler(
   renderer: Renderer,
   template: string,
@@ -130,20 +130,20 @@ export function createRequestHandler(
   return createFetchHandler(renderer, template, { ...options, readStatic: webDir ? readDirFile(webDir) : undefined });
 }
 
-/** 从 `dist` 加载服务端产物和 HTML 模版，创建 Node.js 中的请求处理器 */
+/** Load server-side build and HTML template from `dist`, create a request handler in Node.js */
 export async function loadHandler(distDir: string) {
   const { renderer, template } = await loadRenderer(distDir);
   const { webDir, cacheDir } = getDistPaths(distDir);
   return createRequestHandler(renderer, template, { webDir, isrStore: createFsStore(cacheDir) });
 }
 
-// 文本类的内容压缩效果好，图片、字体等已经压缩过
+// Text content compression performs well. Images, fonts, and similar assets are already compressed.
 const COMPRESSIBLE_TYPE = /^(?:text\/|application\/(?:[\w.-]+\+)?(?:json|javascript|xml)|image\/svg\+xml)/i;
 
-// 太小的内容压缩后几乎不会变小
+// Compressing very small content results in minimal size reduction.
 const MIN_COMPRESS_SIZE = 1024;
 
-/** 浏览器支持的压缩格式，`br` 优先 */
+/** Compressed formats supported by browsers, with `br` preferred. */
 function getEncodings(request: Request) {
   const accepted = (request.headers.get('accept-encoding') || '').split(',').flatMap((item) => {
     const [name, ...params] = item.split(';').map((part) => part.trim());
@@ -154,12 +154,12 @@ function getEncodings(request: Request) {
 
 const PRECOMPRESSED = { br: '.br', gzip: '.gz' };
 
-/** `/static/` 中是 Rsbuild 输出的带 hash 的文件，内容不会变化 */
+/** The files in `/static/` are hashed output files from Rsbuild, with content that remains unchanged. */
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 
 type Encoding = keyof typeof PRECOMPRESSED;
 
-/** 文件的路径和缓存验证需要的信息 */
+/** File path and cache validation requirements */
 interface StaticFile {
   file: string;
   size: number;
@@ -171,11 +171,11 @@ interface StaticEntry extends StaticFile {
   type: string;
   cacheControl: string;
   compressible: boolean;
-  /** 构建时压缩的文件 */
+  /** Files compressed during build */
   encoded: Partial<Record<Encoding, StaticFile>>;
 }
 
-// 小文件一次读取，比流快
+// Read small files in one go. Faster than streaming.
 const STREAM_SIZE = 1024 * 1024;
 
 const toStaticFile = (file: string, stats: Stats): StaticFile => ({
@@ -186,8 +186,8 @@ const toStaticFile = (file: string, stats: Stats): StaticFile => ({
 });
 
 /**
- * `dir` 中的文件，构建后不会变化，启动时读取一次，请求时不需要访问文件系统；
- * key 是请求的路径，目录（预渲染的页面）使用其中的 `index.html`，构建时压缩的文件属于原文件
+ * Files in `dir` do not change after build. Read once at startup, no filesystem access required during requests.
+ * `key` is the request path. For directories (prerendered pages), `index.html` is used. Build-compressed files belong to the original files.
  */
 async function indexFiles(dir: string) {
   const entries = await readdir(dir, { recursive: true, withFileTypes: true });
@@ -227,8 +227,8 @@ async function indexFiles(dir: string) {
 }
 
 /**
- * 提供 `dir` 中的文件，没有时为 `undefined`，优先使用构建时压缩的文件，
- * 带 hash 的文件长期缓存，其他文件每次使用 ETag 验证
+ * Provide file from `dir`, returns `undefined` if not exists, prefer build-time minified file.
+ * Files with hash are cached long-term. Other files use ETag validation on each request.
  */
 async function createStaticHandler(dir: string) {
   const index = await indexFiles(dir);
@@ -238,7 +238,7 @@ async function createStaticHandler(dir: string) {
     try {
       key = trimTrailingSlash(decodeURIComponent(pathname));
     } catch {
-      // 不合法的 URL 编码，由 SSR 渲染 404 页面
+      // Invalid URL encoding, SSR renders 404 page
       return;
     }
     const entry = index.get(key);
@@ -263,7 +263,7 @@ async function createStaticHandler(dir: string) {
     const stream = (start?: number, end?: number) =>
       Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
     const head = request.method === 'HEAD';
-    // 视频需要分段请求，例如 Safari
+    // Video needs segmented requests, e.g. Safari
     const range = target === entry && /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
     if (target === entry) headers.set('accept-ranges', 'bytes');
     if (range) {
@@ -278,15 +278,15 @@ async function createStaticHandler(dir: string) {
       headers.set('content-length', String(size));
       return new Response(head ? null : stream(), { headers });
     }
-    // 运行时会设置内容的 `Content-Length`，重复设置时有的客户端会拒绝响应
+    // The `Content-Length` is set at runtime. Some clients may reject the response if it is set multiple times.
     return new Response(new Uint8Array(await readFile(file)), { headers });
   };
 }
 
 /**
- * 压缩动态响应（页面、数据、API 路由），每次写入后立即输出，流式输出的页面不会被压缩缓冲；
- * 实时压缩占用渲染的 CPU，使用快速的等级：brotli 2 比 gzip 6 快一倍，结果还小约 20%，
- * gzip 1 和 gzip 6 的结果大小几乎相同
+ * Compress dynamic responses (pages, data, API routes). Output immediately after each write. Streamed page outputs are not buffered for compression.
+ * Real-time compression reduces CPU rendering load using fast compression levels: Brotli 2 is twice as fast as gzip 6 and produces files that are approximately 20% smaller.
+ * The output sizes of gzip 1 and gzip 6 are almost identical.
  */
 function compressResponse(request: Request, response: Response) {
   const { headers, body, status } = response;
@@ -319,14 +319,14 @@ const brotli = promisify(zlib.brotliCompress);
 const gzip = promisify(zlib.gzip);
 
 /**
- * brotli 的最高等级比 5 慢约 200 倍，结果只小 10% 以内：
- * `/static/` 中带 hash 的文件不多，长期缓存，使用最高等级；预渲染的页面可能很多，使用 5
+ * Brotli's highest level is about 200x slower, yet the compression size is only 10% smaller.
+ * Few files with hash in `/static/`—enable long-term caching with highest priority. Prerendered pages may be numerous—use level 5.
  */
 const PAGE_BROTLI_QUALITY = 5;
 
 /**
- * 构建时压缩 `dir` 中的文本文件（客户端资源和预渲染的页面），
- * 写入 `.br` 和 `.gz` 文件，Node.js 服务器直接提供，不需要实时压缩
+ * Compress text files in `dir` during build (client resources and prerendered pages)
+ * Write `.br` and `.gz` files; Node.js server serves them directly without real-time compression.
  */
 export async function precompress(dir: string) {
   const staticDir = path.join(dir, 'static') + path.sep;
@@ -360,29 +360,29 @@ export async function precompress(dir: string) {
 
 export interface AppOptions extends Pick<HandlerOptions, 'origin'> {
   /**
-   * 包含 `dist` 的项目根目录
+   * Project root directory containing `dist`
    * @default process.cwd()
    */
   root?: string;
-  /** 设置了 `revalidate` 的页面的存储，默认是 `dist/cache` 中的文件，多个实例时使用共享的存储，例如 Redis */
+  /** Pages with `revalidate` set use cached files by default in `dist/cache`, with shared storage (e.g., Redis) for multiple instances. */
   isrStore?: IsrStore;
   /**
-   * 实时压缩动态响应（页面、数据、API 路由），会占用渲染的 CPU，
-   * 部署在会压缩的 CDN 或反向代理后面时可以关闭；构建时压缩的静态文件总会使用
+   * Real-time compression of dynamic responses (pages, data, API routes) consumes CPU during rendering.
+   * Can be disabled when deployed behind a CDN or reverse proxy that performs compression. Statically built files always use compression.
    * @default true
    */
   compress?: boolean;
 }
 
 export interface App {
-  /** 处理请求：`dist/web` 中的文件（包括预渲染的页面），其他请求由服务端渲染，默认压缩响应 */
+  /** Handle requests for files in `dist/web` (including prerendered pages); all other requests are served via server-side rendering, with default response compression. */
   fetch: (request: Request) => Promise<Response>;
-  /** 等待 `waitUntil` 的后台任务（例如 ISR 重新渲染）完成，关闭服务器时使用 */
+  /** Wait for the `waitUntil` background task (e.g. ISR re-render) to complete when shutting down the server. */
   drain: () => Promise<void>;
 }
 
 /**
- * 加载构建产物，创建 Node.js 中的应用，自定义服务器时使用，例如添加 WebSocket
+ * Load build artifacts to create a Node.js application with a custom server, e.g., adding WebSocket support.
  *
  * @example
  * ```ts
@@ -407,7 +407,7 @@ export async function createApp({
   return {
     async fetch(request) {
       const url = new URL(request.url);
-      // 带查询参数的页面和数据请求不使用预渲染的文件
+      // Pages and data requests with query parameters do not use prerendered files
       const file = isQueryRequest(url) ? undefined : await serveFile(request, url);
       if (file) return file;
       const response = await handler(request, nodePlatform);
@@ -417,20 +417,20 @@ export async function createApp({
   };
 }
 
-// 关闭服务器时等待请求和后台任务完成的最长时间
+// The maximum wait time for requests and background tasks to complete when shutting down the server
 const SHUTDOWN_TIMEOUT = 30_000;
 
 export interface StartOptions extends AppOptions {
-  /** 默认读取环境变量 `PORT`，没有时为 `3000` */
+  /** Defaults to reading the environment variable `PORT`; falls back to `3000` if not set. */
   port?: number;
-  /** 监听的地址，默认读取环境变量 `HOST`，没有时监听所有地址 */
+  /** Address to listen on; defaults to reading the `HOST` environment variable, otherwise listens on all addresses. */
   host?: string;
 }
 
 /**
- * `gemkit start`：启动 Node.js 服务器，收到 `SIGTERM` 或 `SIGINT` 时不再接受新连接，
- * 等待进行中的请求和后台任务完成，超时后关闭所有连接；
- * 进程在没有其他任务（例如应用打开的数据库连接）时退出
+ * `gemkit start`: Starts the Node.js server. Stops accepting new connections upon receiving `SIGTERM` or `SIGINT`.
+ * Wait for ongoing requests and background tasks to complete. Close all connections after timeout.
+ * Process exits when no other tasks are running (e.g., no application database connections are open).
  */
 export async function start({
   port = Number(process.env.PORT) || 3000,
@@ -448,7 +448,7 @@ export async function start({
     await new Promise((resolve) => server.close(resolve));
     await app.drain();
   };
-  // 只处理一次，再次按下 Ctrl+C 时立即退出
+  // Handle only once. Exit immediately upon pressing Ctrl+C a second time.
   process.once('SIGTERM', shutdown);
   process.once('SIGINT', shutdown);
   return server;

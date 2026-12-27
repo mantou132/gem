@@ -37,7 +37,7 @@ export function createComponent(tag, { properties, events, members }) {
       [],
     );
 
-    // React hydration 不会设置自定义元素的 Property 和事件，所以都由组件设置
+    // React hydration does not set custom element properties and events. They are set by the component.
     useLayoutEffect(() => {
       const element = elementRef.current;
       properties.forEach((name) => {

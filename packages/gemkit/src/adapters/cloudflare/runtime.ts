@@ -1,14 +1,14 @@
 import { createFetchHandler, type Handler, type IsrStore, type Renderer } from '../../handler';
 import type { PlatformContext, PlatformEnv } from '../../types';
 
-/** Cloudflare KV 中使用的部分 */
+/** Part used in Cloudflare KV */
 interface KVNamespace {
   getWithMetadata<M>(key: string): Promise<{ value: string | null; metadata: M | null }>;
   put(key: string, value: string, options?: { metadata?: unknown }): Promise<void>;
   delete(key: string): Promise<void>;
 }
 
-/** ISR 的 KV 存储，写入时间保存在 metadata 中 */
+/** ISR's KV storage stores write time in metadata. */
 function createKvStore(kv: KVNamespace): IsrStore {
   return {
     async get(file) {
@@ -24,17 +24,17 @@ function createKvStore(kv: KVNamespace): IsrStore {
 }
 
 export interface CloudflareEnv {
-  /** 绑定后设置了 `revalidate` 的页面使用 ISR，否则每次请求都渲染 */
+  /** Pages with `revalidate` set use ISR; otherwise, each request renders fresh. */
   GEMKIT_CACHE?: KVNamespace;
 }
 
 /**
- * Cloudflare Workers，静态文件由 Workers Static Assets 提供，
- * Worker 的 Cache API 在 `workers.dev` 上不可用，所以 ISR 使用 KV；
- * `platform` 是 Worker 的 `env`（绑定）和 `ctx`（`ExecutionContext`）
+ * Cloudflare Workers serve static files via Workers Static Assets.
+ * The Worker's Cache API is not available on `workers.dev`, so ISR uses KV;
+ * `platform` is the Worker's `env` (binding) and `ctx` (`ExecutionContext`).
  */
 export function createHandler(renderer: Renderer, template: string) {
-  // KV 只能在请求中从 `env` 获取
+  // KV can only retrieve from `env` within a request.
   let handler: Handler | undefined;
   return {
     fetch(request: Request, env: CloudflareEnv & PlatformEnv, ctx: PlatformContext) {

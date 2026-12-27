@@ -22,7 +22,7 @@ import { TapOptionsElement } from './options';
 const DURATION = 300;
 const DURATION_CLOSE = 200;
 const LIFT_SCALE = 1.03;
-/** 预览和菜单的间距 */
+/** Spacing between preview and menu */
 const GAP = 8;
 
 const style = css`
@@ -31,12 +31,12 @@ const style = css`
   }
   .content {
     transform-origin: center;
-    /* 长按留给菜单，屏蔽 iOS 系统菜单和选词 */
+    /* Reserve long presses for the menu by disabling the iOS callout and text selection. */
     -webkit-touch-callout: none;
     user-select: none;
     -webkit-user-select: none;
   }
-  /* 浮起时和 .layer 都是 popover，进入 top layer 不受祖先层叠上下文、transform 和 overflow 影响 */
+  /* Both popovers use the top layer to escape ancestor stacking contexts, transforms, and overflow clipping. */
   :is(.content.lifted, .layer) {
     margin: 0;
     padding: 0;
@@ -100,13 +100,13 @@ export interface CalloutItem {
 }
 
 export interface CalloutOptions {
-  /** 被长按的元素，预览从它的位置展开 */
+  /** The preview expands from the element the user pressed. */
   target: Element;
   preview: TemplateResult;
   menu: CalloutItem[];
 }
 
-/** 坐标相对于 `.body`，即视口 */
+/** Coordinates relative to `.body`, i.e., the viewport */
 type Layout = {
   top: number;
   left: number;
@@ -119,9 +119,9 @@ type Layout = {
 };
 
 /**
- * 长按内容原地浮起，下方显示菜单
+ * Lift the content on long press and display a menu below it.
  *
- * 使用 `Callout.open` 在长按元素的位置展示预览内容和菜单
+ * Use `Callout.open` to show a preview and menu at the pressed element.
  */
 @customElement('tap-callout')
 @adoptedStyle(style)
@@ -137,7 +137,7 @@ export class TapCalloutElement extends GemElement {
 
   @state open: boolean;
 
-  /** 长按浮起、菜单弹出时触发，可用于震动反馈 */
+  /** Triggered when long-pressed and floating menu appears, can be used for vibration feedback. */
   @emitter show: Emitter;
 
   static open({ target, preview, menu }: CalloutOptions) {
@@ -171,7 +171,7 @@ export class TapCalloutElement extends GemElement {
     const rect = content.getBoundingClientRect();
     this.open = true;
     this.show();
-    // 后打开的在上面
+    // Later-opened ones appear on top.
     this.#layerRef.value!.showPopover();
     content.popover = 'manual';
     content.showPopover();
@@ -198,13 +198,13 @@ export class TapCalloutElement extends GemElement {
     this.#closing = false;
   };
 
-  // 在点击中同步执行，剪贴板等需要用户激活的操作才能生效；同时开始关闭
+  // Executed synchronously on click. Clipboard and similar operations require user activation to take effect. Also starts closing.
   #onSelect = ({ handle }: CalloutItem) => {
     handle?.();
     this.#close();
   };
 
-  /** 以长按元素为中心放置浮起内容或预览，放不下时移动或缩小，菜单在下方 */
+  /** Float content or preview centered on long-press element. Adjust position or scale if overflow. Menu appears below. */
   #calcLayout = (): Layout => {
     const { rect, lifted } = this.#state;
     const body = this.#bodyRef.value!;
@@ -220,7 +220,7 @@ export class TapCalloutElement extends GemElement {
     let { width, height } = rect;
     let scale = Math.min(LIFT_SCALE, maxHeight / height);
     if (!lifted) {
-      // 预览保持原尺寸，超出时限制宽高并滚动
+      // Preserve the original preview size, constrain overflow, and allow scrolling.
       const preview = this.#previewRef.value!;
       width = Math.min(preview.offsetWidth, boxRight - boxLeft);
       height = Math.min(preview.offsetHeight, maxHeight);
@@ -232,7 +232,7 @@ export class TapCalloutElement extends GemElement {
     const centerY = rect.top - bodyRect.top + rect.height / 2;
     const visualLeft = clamp(boxLeft, centerX - visualWidth / 2, boxRight - visualWidth);
     const visualTop = clamp(boxTop, centerY - visualHeight / 2, boxBottom - menuHeight - GAP - visualHeight);
-    // 菜单和内容靠同一侧对齐
+    // Menu and content align on the same side.
     const alignStart = centerX < bodyRect.width / 2;
     return {
       top: visualTop - (height - visualHeight) / 2,
@@ -251,13 +251,13 @@ export class TapCalloutElement extends GemElement {
     const options: KeyframeAnimationOptions = {
       duration: reverse ? DURATION_CLOSE : DURATION,
       easing: themeStore.timingFunction,
-      // 关闭时保持结束状态直到隐藏
+      // Keep ending state active until hidden
       fill: reverse ? 'forwards' : 'none',
       direction: reverse ? 'reverse' : 'normal',
     };
     const { left, top, width, height, scale, alignStart } = layout!;
     const bodyRect = this.#bodyRef.value!.getBoundingClientRect();
-    // 从长按元素的位置展开
+    // Expand from the position of the long-pressed element
     const offsetX = rect.left - bodyRect.left + rect.width / 2 - (left + width / 2);
     const offsetY = rect.top - bodyRect.top + rect.height / 2 - (top + height / 2);
     const menu = this.#menuRef.value!;
@@ -311,7 +311,7 @@ export class TapCalloutElement extends GemElement {
       this.#state({ rect: this.#target!.getBoundingClientRect() });
       return;
     }
-    // 长按松开后会触发内容的点击，打开期间拦截
+    // Triggers content click on long press release, intercepts during open period
     return addListener(
       this.#contentRef.value!,
       'click',

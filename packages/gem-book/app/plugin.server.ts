@@ -1,8 +1,8 @@
 /// <reference path="./env.d.ts" />
 
 /**
- * 插件的服务端 API（`gem-book/plugin/server`），用于 `@server()` 元素等只在服务端执行的代码，
- * 当前文档由当前请求的页面决定
+ * The plugin's server-side API (`gem-book/plugin/server`), for code marked with `@server()` and executed only on the server side.
+ * The current document is determined by the page of the current request.
  */
 import { history } from '@mantou/gem';
 
@@ -13,7 +13,7 @@ import { type MarkdownContext, renderMarkdown as render } from './lib/markdown.s
 
 export { getGlobal } from './lib/utils';
 
-/** 当前页面的文档，不是文档页面时相对于语言目录 */
+/** The document for the current page, not a document page, relative to the language directory */
 function getContext(): MarkdownContext {
   const lang = i18n.currentLanguage;
   const file = getDocFile(lang, history.getParams().path);
@@ -21,7 +21,7 @@ function getContext(): MarkdownContext {
 }
 
 /**
- * 解析插件的 `src`：网址，相对于当前文档（`.` 开头）或者项目目录的文件，支持配置的 `importMap`
+ * Parse plugin's `src`: URL, relative to current document (starting with `.`) or project directory file, supports configured `importMap`
  */
 export function resolveSrc(src: string): { url: string } | { file: string } {
   const { lang, relFile } = getContext();
@@ -29,8 +29,8 @@ export function resolveSrc(src: string): { url: string } | { file: string } {
 }
 
 /**
- * 渲染 Markdown，和文档的渲染一样：代码高亮、相对链接、服务端插件，返回 HTML，
- * 使用 `htmlTemplate` 渲染，其中的元素也能在服务端渲染
+ * Render Markdown similarly to document rendering: code highlighting, relative links, server-side plugins, return HTML.
+ * Render using `htmlTemplate`, where elements are also server-side renderable.
  */
 export async function renderMarkdown(md: string) {
   return (await render(md, getContext())).html;

@@ -22,7 +22,7 @@ import './use';
 const getAnchorName = (index: number) => `--anchor-${index}`;
 
 const style = css`
-  /* 等宽分段：撑满时平分宽度，未撑满时按最宽的标签决定宽度 */
+  /* Equal-width segmentation: distribute width evenly when expanding, otherwise set width based on the widest label. */
   :host(:where(:not([hidden]))) {
     display: grid;
     grid-auto-flow: column;
@@ -98,7 +98,7 @@ const style = css`
     :host(:not([disabled])) .marker {
       box-shadow: ${theme.controlShadow};
     }
-    /* 只在点击切换时动画，避免首次渲染（锚点定位完成前）也执行动画 */
+    /* Animate only on click toggle, avoiding animation during initial render (before anchor positioning is complete). */
     :host(:state(animating)) .marker {
       transition: inset 0.3s ${theme.timingFunction};
     }

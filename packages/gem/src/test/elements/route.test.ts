@@ -7,7 +7,7 @@ import '../../elements/route';
 
 const routes = [{ pattern: '*', content: html`<div style="height: 1000px"></div>` }];
 
-// 滚动位置在路由渲染后更新，恢复位置可能晚一个微任务，等待 `routechange` 后已经更新
+// Scroll position is updated after route rendering. Restoration might be delayed by a microtask and is guaranteed to be updated after `routechange`.
 const rendered = (route: GemRouteElement) =>
   new Promise((resolve) => route.addEventListener('routechange', resolve, { once: true }));
 
@@ -27,10 +27,10 @@ async function navigate(route: GemRouteElement, action: () => void) {
 }
 
 describe('<gem-route> scrollContainer', () => {
-  // 所有路由共享滚动位置，避免之前的路由记录位置
+  // All routes share scroll position to avoid preserving previous route's scroll location.
   afterEach(() => container.remove());
 
-  it('导航时滚动到顶部，后退时恢复位置，同一条历史记录重新渲染时保持位置', async () => {
+  it('scrolls to the top on navigation, restores on back, and preserves position on rerender', async () => {
     const route = await createRoute();
     route.scrollContainer = container;
     await nextFrame();
@@ -45,7 +45,7 @@ describe('<gem-route> scrollContainer', () => {
     expect(container.scrollTop).to.equal(300);
   });
 
-  it('前进后退时位置未知则滚动到顶部', async () => {
+  it('scrolls to the top when a history entry has no saved position', async () => {
     const route = await createRoute();
     await navigate(route, () => history.push({ path: '/scroll-c' }));
     await navigate(route, () => history.push({ path: '/scroll-d' }));
@@ -56,8 +56,8 @@ describe('<gem-route> scrollContainer', () => {
     expect(container.scrollTop).to.equal(0);
   });
 
-  it('前进后退时位置未知则保持文档的滚动位置', async () => {
-    // 避免浏览器恢复滚动位置
+  it('preserves document scroll position when a history entry has no saved position', async () => {
+    // Avoid browser restoring scroll position
     window.history.scrollRestoration = 'manual';
     document.body.style.minHeight = '3000px';
     const route = await createRoute();
@@ -73,7 +73,7 @@ describe('<gem-route> scrollContainer', () => {
     window.history.scrollRestoration = 'auto';
   });
 
-  it('恢复位置前等待 scrollWait', async () => {
+  it('waits for scrollWait before restoring the scroll position', async () => {
     const route = await createRoute();
     route.scrollContainer = container;
     let resolve = () => {};
@@ -91,7 +91,7 @@ describe('<gem-route> scrollContainer', () => {
     expect(container.scrollTop).to.equal(300);
   });
 
-  it('滚动容器为空时不滚动', async () => {
+  it('skips scrolling when the container is empty', async () => {
     const route = await createRoute();
     route.scrollContainer = () => null;
     await nextFrame();

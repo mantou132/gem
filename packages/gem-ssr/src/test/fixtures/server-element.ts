@@ -59,7 +59,7 @@ export const lazyElement = () => html`<app-lazy-element text="a"></app-lazy-elem
 
 export { hiddenServerElement } from './hidden';
 
-// 纯服务端元素给子元素设置的 property 输出成 JSON，客户端挂载前设置
+// Server-only elements set property for child elements. Output as JSON before client mounting.
 @customElement('app-server-props')
 @server()
 export class DemoServerPropsElement extends GemElement {

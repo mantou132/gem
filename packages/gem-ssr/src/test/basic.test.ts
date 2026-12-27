@@ -90,10 +90,10 @@ export class DemoInnerHTMLElement extends GemElement {
   };
 }
 
-test('shadowRoot.innerHTML: 模版返回 undefined 时原样输出', async ({ assert }) => {
+test('shadowRoot.innerHTML: preserves raw content when the template returns undefined', async ({ assert }) => {
   const result = await t(html`<gem-unsafe html="<p>a</p><style>p{}</style>"></gem-unsafe>`);
   assert.match(result, /<template [^>]*><style>[^<]*<\/style><p>a<\/p><style>p\{\}<\/style><\/template>/);
-  assert.doesNotMatch(result, /<template [^>]*><style>[^<]*<\/style><!--/, '没有根标记，客户端不会水合');
+  assert.doesNotMatch(result, /<template [^>]*><style>[^<]*<\/style><!--/, "No root element, client won't hydrate");
 });
 
 @customElement('app-light-html')
@@ -107,7 +107,7 @@ export class DemoLightHTMLElement extends GemElement {
   };
 }
 
-test('innerHTML: light DOM 元素的模版返回 undefined 时原样输出', async ({ assert }) => {
+test('innerHTML: preserves light DOM content when the template returns undefined', async ({ assert }) => {
   const result = await t(html`<app-light-html .content=${'<p>a</p><script>b</script>'}></app-light-html>`);
   assert.match(
     result,
@@ -115,7 +115,7 @@ test('innerHTML: light DOM 元素的模版返回 undefined 时原样输出', asy
   );
 });
 
-test('shadowRoot.innerHTML: 模版有返回值时忽略', async ({ assert }) => {
+test('shadowRoot.innerHTML: defers to the rendered template', async ({ assert }) => {
   const result = await t(html`<app-inner-html .tpl=${html`<i>tpl</i>`}></app-inner-html>`);
   assert.match(result, /<i>tpl<\/i>/);
   assert.doesNotMatch(result, /ignored/);
@@ -125,7 +125,7 @@ test('basic nested', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<div>${html`<em>${'hello'}</em>`}</div>`));
 });
 
-test('多次渲染互不影响', async ({ assert }) => {
+test('isolates successive renders', async ({ assert }) => {
   const tpl = (v: boolean) => html`<p v-if=${v}>A</p><p v-else>B</p>`;
   const show = (s: string) => s.match(/<p( v-else="")?>(\w)<\/p>/)?.[2];
   assert.equal(show(await t(tpl(true))), 'A');
@@ -133,7 +133,7 @@ test('多次渲染互不影响', async ({ assert }) => {
   assert.equal(show(await t(tpl(false))), 'B');
 });
 
-test('并发渲染互不影响', async ({ assert }) => {
+test('isolates concurrent renders', async ({ assert }) => {
   const results = await Promise.all([t(html`<p>${1}</p>`), t(html`<p>${2}</p>`), t(html`<p>${3}</p>`)]);
   assert.deepEqual(
     results.map((r) => r.match(/(\d)<\/p>/)?.[1]),
@@ -154,7 +154,7 @@ export class DemoRouteContentElement extends GemElement {
   #render = () => html`route content`;
 }
 
-test('等待异步路由，输出路由内容的样式', async ({ assert }) => {
+test('waits for asynchronous routes and includes their styles', async ({ assert }) => {
   const outer = [
     {
       pattern: '*',
@@ -181,7 +181,7 @@ export class DemoUserElement extends GemElement {
   #render = () => html`user: ${userStore.nickname}`;
 }
 
-// 渲染时更新 store
+// Update store during rendering
 @customElement('app-counter')
 export class DemoCounterElement extends GemElement {
   @server()
@@ -194,33 +194,33 @@ export class DemoCounterElement extends GemElement {
 const getStoresJSON = (result: string) =>
   result.match(/<script type="application\/json" id="gem-ssr-stores">(.*?)<\/script>/)?.[1];
 
-test('stores: 输出请求中更新过的有 key 的 store', async ({ assert }) => {
+test('stores: serializes only keyed stores updated during the request', async ({ assert }) => {
   const result = await runInRequest(() => {
     userStore({ nickname: '</script>alice', tags: ['a'] });
     return renderToString(html`<app-user></app-user><app-counter></app-counter>`);
   });
   assert.match(result, /user: <!--\?lit\$\d+\$-->&lt;\/script&gt;alice/);
   const json = getStoresJSON(result)!;
-  assert.equal(json.includes('</script>'), false, '转义结束标签');
+  assert.equal(json.includes('</script>'), false, 'Escape closing tags');
   assert.deepEqual(
     JSON.parse(json),
     { user: { nickname: '</script>alice', tags: ['a'] }, count: { count: 1 } },
-    '没有 key 的 store 不输出',
+    'Omit stores without keys',
   );
-  assert.deepEqual({ ...userStore }, { nickname: 'guest' }, '不修改全局的值');
+  assert.deepEqual({ ...userStore }, { nickname: 'guest' }, 'Do not modify global values');
 
   const other = await renderToString(html`<app-user></app-user>`);
-  assert.match(other, /user: <!--\?lit\$\d+\$-->guest/, '不影响其他请求');
-  assert.equal(getStoresJSON(other), undefined, '没有更新的 store 不输出');
+  assert.match(other, /user: <!--\?lit\$\d+\$-->guest/, 'Does not affect other requests');
+  assert.equal(getStoresJSON(other), undefined, 'No output for unchanged store');
 });
 
-test('原生元素的剩余属性输出基本类型的值', async ({ assert }) => {
+test('renders primitive values from spread attributes on native elements', async ({ assert }) => {
   const props = { method: 'post', action: '?/login', noValidate: true, hidden: false, onsubmit: () => {} };
   const result = await renderToString(html`<form ${props}></form>`);
   assert.match(result, /<form method="post" action="\?\/login" novalidate="">/);
 });
 
-test('模版中没有改变的 attribute 原样输出，保留字符引用', async ({ assert }) => {
+test('preserves character references in static attributes', async ({ assert }) => {
   const result = await renderToString(
     html`<p title="&copy; a" class=${'b'}></p><app-light-demo title="&hellip;" attr=${'"'}></app-light-demo>`,
   );

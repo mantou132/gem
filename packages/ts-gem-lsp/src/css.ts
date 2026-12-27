@@ -29,7 +29,7 @@ export class CssService {
     this.#getConfig = getConfig;
   }
 
-  /** 标签选择器补全自定义元素 */
+  /** Custom element completion for tag selectors */
   complete(vDoc: VirtualDocument, offset: number, tags: string[]): CompletionList {
     updateTags(tags);
     const position = vDoc.toVirtualPosition(offset);
@@ -56,7 +56,7 @@ export class CssService {
     return [...strictDiagnostics, ...this.#validate(vDoc, stylesheet)];
   }
 
-  /** 宿主选择器上设置 `display` 会使 `hidden` 属性失效 */
+  /** Setting `display` on a host selector will override the `hidden` attribute. */
   #checkScopeDisplay(vDoc: VirtualDocument, stylesheet: Node): Diagnostic[] {
     const scopeSelectors = new Set([':host', ':scope', '&']);
     return stylesheet.getChildren().flatMap((rule) => {
@@ -90,7 +90,7 @@ export class CssService {
     }));
   }
 
-  /** 类选择器和 id 选择器，类名不带 `.`，id 带 `#`，位置是虚拟文档中的偏移 */
+  /** Class and ID selectors: class names do not include `.`; ID names include `#`; position refers to offset in the virtual document. */
   classIdSelectors(vDoc: VirtualDocument) {
     const result: { name: string; start: number; end: number }[] = [];
     const visit = (node: Node) => {
@@ -103,13 +103,13 @@ export class CssService {
     return result;
   }
 
-  /** 光标处的类选择器或 id 选择器 */
+  /** Class selector or ID selector at the cursor position */
   selectorAt(vDoc: VirtualDocument, offset: number) {
     const vOffset = vDoc.doc.offsetAt(vDoc.toVirtualPosition(offset));
     return this.classIdSelectors(vDoc).find(({ start, end }) => vOffset >= start && vOffset <= end);
   }
 
-  /** 元素选择器，位置是源文件中的范围 */
+  /** Element selector, position is the range in the source file */
   elementSelectors(vDoc: VirtualDocument, tag: string): Range[] {
     const ranges: Range[] = [];
     const visit = (node: Node) => {
@@ -131,7 +131,7 @@ export class CssService {
     return vDoc.toRange({ start: vDoc.doc.positionAt(node.offset), end: vDoc.doc.positionAt(node.end) });
   }
 
-  /** 光标处的元素选择器 */
+  /** Selector for the element at the cursor position */
   elementSelectorAt(vDoc: VirtualDocument, offset: number) {
     const node = this.#nodeAt(vDoc, offset);
     const selector = node?.type === NodeType.ElementNameSelector ? node : node?.parent;
@@ -139,14 +139,14 @@ export class CssService {
     return { tag: selector.getText(), range: this.#toRange(vDoc, selector) };
   }
 
-  /** 光标处的自定义属性，例如 `--color` */
+  /** Custom properties at the cursor, such as `--color` */
   customPropertyAt(vDoc: VirtualDocument, offset: number) {
     const node = this.#nodeAt(vDoc, offset);
     if (node?.type !== NodeType.Identifier || !node.getText().startsWith('--')) return;
     return { name: node.getText(), range: this.#toRange(vDoc, node) };
   }
 
-  /** 文档中自定义属性的声明和使用 */
+  /** Declaration and usage of custom properties in documentation */
   customPropertyLocations(vDoc: VirtualDocument, name: string) {
     const declarations: Range[] = [];
     const references: Range[] = [];
@@ -176,7 +176,7 @@ export class CssService {
     }));
   }
 
-  /** 颜色的表示方式和文档无关，使用空文档 */
+  /** Color representation is independent of documentation. Use an empty document. */
   colorPresentations(color: Color, range: Range): ColorPresentation[] {
     const doc = TextDocument.create('', 'css', 0, '');
     return this.#ls.getColorPresentations(doc, this.#ls.parseStylesheet(doc), color, range);

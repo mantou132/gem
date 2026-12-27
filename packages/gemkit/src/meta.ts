@@ -1,6 +1,6 @@
 import { escapeHtml } from './constants';
 
-/** 页面的 `<meta>`，key 包含 `:` 时（例如 `og:image`）输出为 `property`，否则为 `name`，值为 `undefined` 时不输出 */
+/** The page's `<meta>` tag outputs `property` when the key contains a colon (e.g., `og:image`), otherwise it outputs `name`. Entries with a value of `undefined` are omitted. */
 export type Meta = Record<string, string | undefined>;
 
 const getAttrName = (key: string) => (key.includes(':') ? 'property' : 'name');
@@ -8,7 +8,7 @@ const getAttrName = (key: string) => (key.includes(':') ? 'property' : 'name');
 const entries = (meta: Meta) =>
   Object.entries(meta).filter((entry): entry is [string, string] => entry[1] !== undefined);
 
-/** 服务端输出到 `<head>` 中 */
+/** Server outputs to `<head>` */
 export const formatMeta = (meta: Meta) =>
   entries(meta)
     .map(([key, value]) => `<meta ${getAttrName(key)}="${escapeHtml(key)}" content="${escapeHtml(value)}">`)
@@ -16,7 +16,7 @@ export const formatMeta = (meta: Meta) =>
 
 let currentMeta: Meta = {};
 
-/** 首次接管服务端输出的标签，之后只更新内容变化的项。 */
+/** First capture the server-side output markup, then update only the changed content items. */
 export function updateMeta(meta: Meta) {
   for (const key of Object.keys({ ...currentMeta, ...meta })) {
     const value = meta[key];
@@ -32,7 +32,7 @@ export function updateMeta(meta: Meta) {
   currentMeta = meta;
 }
 
-/** 服务端和客户端共用规范地址和语言版本。只有当前路径可用的语言才生成链接。 */
+/** Shared service and client URL standards and language versions. Links are generated only for languages available in the current path. */
 export function getSeoLinks(
   site: string,
   path: string,

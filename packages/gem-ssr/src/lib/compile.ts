@@ -3,9 +3,9 @@ import { getTemplateHtml, type TemplateResult } from '@mantou/gem/lib/lit-html';
 import { V_ELSE, V_ELSE_IF, V_IF } from '../constants';
 
 /*
- * 编译模板
+ * Compile template
  *
- * 使用和客户端相同的 `getTemplateHtml` 生成带标记的 HTML，再解析成指令，每个模板只解析一次
+ * Use the same `getTemplateHtml` as the client to generate marked-up HTML, then parse it into instructions, parsing each template only once.
  */
 
 const voidElements = /^(?:area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
@@ -29,7 +29,7 @@ export type OpenOp = {
   type: 'open';
   tag: string;
   custom: boolean;
-  // 原始文本，没有绑定的 attribute 原样输出
+  // Original text, output unchanged if no attribute is bound
   attrs: { name: string; value: string; raw: string }[];
   bound: BoundAttr[];
   elementParts: number[];
@@ -65,7 +65,7 @@ export function compile({ strings, type }: TemplateResult): Op[] {
 
   const [trustedHtml, attrNames] = getTemplateHtml(strings, type as any);
   let html = trustedHtml as unknown as string;
-  // 去掉 svg/mathml 的包裹元素
+  // Remove the wrapper elements for svg/mathml
   const wrapper = type === 2 ? 'svg' : type === 3 ? 'math' : '';
   if (wrapper) html = html.slice(wrapper.length + 2, -(wrapper.length + 3));
   const marker = html.match(/lit\$\d+\$/)?.[0];
@@ -123,7 +123,7 @@ export function compile({ strings, type }: TemplateResult): Op[] {
     const parent = stack.at(-1)!;
     const prev = parent.lastElement;
     parent.lastElement = op;
-    // 和 `ConditionChain` 一样，条件链由相邻的元素组成
+    // Like `ConditionChain`, a condition chain consists of adjacent elements.
     if (op.condition?.kind === V_IF) {
       op.condition.chain = [op];
     } else if (op.condition && prev?.condition?.chain && prev.condition.kind !== V_ELSE) {
@@ -183,15 +183,15 @@ export function compile({ strings, type }: TemplateResult): Op[] {
       const end = html.indexOf('-->', lt + 4);
       pos = end === -1 ? html.length : end + 3;
       const text = html.slice(lt, pos);
-      // 注释中的绑定不起作用，但是占用值
+      // The binding in the comment doesn't work, but it occupies the value.
       if (marker) valueIndex += text.split(marker).length - 1;
       pushStatic(text);
     } else if (html[lt + 1] === '?') {
-      // `<?lit$123$>` 和 `<?>` 解析成注释
+      // Parse `<?lit$123$>` and `<?>` into comments
       pos = html.indexOf('>', lt) + 1;
       const data = html.slice(lt + 1, pos - 1);
       if (data === `?${marker}`) {
-        // 后面有兄弟节点时，ChildPart 有 endNode，需要输出结束标记
+        // When there are sibling nodes behind, if ChildPart has an endNode, output the end marker.
         const next = html.slice(pos);
         const end = !!next && !/^<\/[a-z]/i.test(next);
         ops.push({ type: 'child', index: valueIndex++, start: `<!--${data}-->`, end });

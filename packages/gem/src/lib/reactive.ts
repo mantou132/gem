@@ -1,4 +1,4 @@
-// biome-ignore-all lint/plugin/no_this_effect: 兼容生命周期
+// biome-ignore-all lint/plugin/no_this_effect: Compliance with lifecycle
 
 import type * as Lit from './lit-html';
 import { isServer, ssrHooks } from './server';
@@ -27,7 +27,7 @@ export function setEngine(h: typeof Lit.html, r: typeof Lit.render) {
   render = r;
 }
 
-/** 渲染元素内容，SSR 时由 `ssrHooks.render` 接管 */
+/** Render the element content through `ssrHooks.render` during SSR. */
 export const _renderRoot = (value: unknown, container: HTMLElement | DocumentFragment) =>
   ssrHooks.render?.(value, container) || render(value, container);
 
@@ -38,19 +38,19 @@ defineProperty(Symbol, 'metadata', { value: Symbol.for('Symbol.metadata') });
 
 const execCallback = (fun: any) => typeof fun === 'function' && fun();
 
-// 读取构造样式表，跨多个 gem 工作
+// Share the constructed stylesheet across copies of Gem.
 export const SheetToken = Symbol.for('gem@sheetToken');
 export type SheetTokenType = typeof SheetToken;
-// 更新元素，跨多个 gem 工作
+// Update element across multiple gems work
 export const UpdateToken = Symbol.for('gem@update');
 
 const BoundaryCSSState = 'gem-style-boundary';
 const ElementCSSState = 'gem-element';
 
-/** 渲染出错时在元素上派发，`@fallback` 处理时取消，SSR 时 `@server` 方法出错也会派发 */
+/** Dispatches on element when rendering fails, cancels at `@fallback` handling, and also dispatches when `@server` method fails during SSR. */
 export const _RenderErrorEvent = 'gem@render-error';
 
-// 渲染根中 light DOM 元素使用的样式表和使用次数，以及更新渲染根样式表的函数
+// Render the stylesheet and usage count of light DOM elements in the render root, along with a function to update the render root's stylesheet.
 type RootSheets = { counts: Map<CSSStyleSheet, number>; update: () => void };
 const rootSheetsMap = new WeakMap<Document | ShadowRoot, RootSheets>();
 
@@ -82,7 +82,7 @@ class GemCSSSheet {
     this.#content = v;
   }
 
-  // 对同一类 dom 只使用同一个样式表，key 是元素类或者 `this`，不需要 GC
+  // Use the same stylesheet for DOM elements of the same type, with key being the element class or `this`, no need for GC.
   #sheets = new Map<any, { sheet: GemCSSStyleSheet; scope: string }>();
 
   #apply({ sheet, scope }: { sheet: GemCSSStyleSheet; scope: string }) {
@@ -94,10 +94,10 @@ class GemCSSSheet {
     const key = isLight ? host.constructor : this;
     let item = this.#sheets.get(key);
     if (!item) {
-      // light dom 嵌套时需要选择子元素
-      // `> *` 实际上是多范围？是否存在性能问题
-      // 不能使用 @layer，两个 @layer 不能覆盖，只有顺序起作用
-      // 所以外部不能通过元素名称选择器来覆盖样式，除非样式在之前插入（会自动反转应用到尾部， see `adoptRootStyleSheets`）
+      // When nesting in light dom, sub-elements need to be selected.
+      // Is `> *` actually a multi-range? Are there performance issues?
+      // @layer cannot be used. Two @layer declarations cannot override each other—only order matters.
+      // Thus, external styles cannot override styles via element name selectors unless the styles are inserted beforehand (they will automatically reverse and apply to the end, see `adoptRootStyleSheets`).
       const scope = !isLight
         ? ''
         : isEleTheme
@@ -110,7 +110,7 @@ class GemCSSSheet {
     return item.sheet;
   }
 
-  // 一般用于主题更新
+  // Generally used for theme updates
   updateStyle() {
     this.#sheets.forEach((item) => this.#apply(item));
   }
@@ -120,7 +120,7 @@ export type Sheet<T> = { [P in keyof T]: string } & { [SheetToken]: GemCSSSheet 
 
 /**
  *
- * 创建 style sheet 用于 `@adoptedStyle`，不支持样式更新，只支持自定义 CSS 属性
+ * Create a style sheet for `@adoptedStyle`, supporting only custom CSS properties and not style updates.
  */
 export function css<T extends Record<string, string>>(media: TemplateStringsArray, ...rest: any[]): Sheet<T>;
 export function css<T extends Record<string, string>>(media: string, rules: T | string): Sheet<T>;
@@ -150,8 +150,8 @@ export function css<T extends Record<string, string>>(
   } else {
     Object.keys(rules).forEach((key) => {
       const isScope = key === '$';
-      // 对于已经有 `-` 的保留原始 key，支持覆盖修改
-      // :scope 下可以写嵌套样式 &:xxx，:host() 下不行（子内容可以）
+      // For keys already containing `-`, retain the original key; support override modification.
+      // In :scope, nested styles can be defined using &:xxx. This is not possible within :host() (though child content is allowed).
       sheet[key] = isScope || key.includes('-') ? key : `${key}-${randomStr()}`;
       style += `${isScope ? ':where(&:not([hidden])),:host(:where(:not([hidden])))' : `.${sheet[key]}`} {${rules[key]}}`;
     });
@@ -162,33 +162,33 @@ export function css<T extends Record<string, string>>(
 
 const updateRootSheets = ({ counts, update }: RootSheets, sheets: CSSStyleSheet[], value: number) => {
   let needUpdate = false;
-  // 倒序记录，`update` 整体反转后同一元素的样式表保持声明顺序（父类在前，子类在后）
-  // light 元素的样式表按元素类缓存，不会与其他元素共享，所以首次出现时总是成组的
+  // Record stylesheets in reverse so `update` restores declaration order with base classes first.
+  // Light DOM stylesheets are cached per element class, so each class initially contributes a contiguous group.
   sheets.toReversed().forEach((e) => {
     const count = counts.get(e) || 0;
     needUpdate ||= (value === 1 && count === 0) || (value === -1 && count === 1);
-    // count 为 0 时不立即删除，以便更新时识别是否外部样式
-    // 但是只要挂载 document 的样式表就不会被 GC 了, 是否要在闲时 GC？
+    // Do not delete immediately when count is 0, to enable detection during update if external styles are applied.
+    // But as long as the stylesheet for document is mounted, it won't be garbage collected (GC). Should we perform GC during idle times?
     counts.set(e, count + value);
   });
-  // 避免重复更新，例如 list 元素增删，全 light dom 时 document 更新
-  // 在 SSR 中应该区别 effect 强制执行
+  // Avoid redundant updates, e.g., when list items are added or removed, only update the document once during full light DOM update.
+  // In SSR, distinguish between effect being forcibly executed.
   if (needUpdate) addMicrotask(update);
 };
 
-/** light DOM 元素的样式表添加到渲染根中，返回移除函数 */
+/** Add stylesheet from light DOM element to the render root, return removal function */
 const adoptRootStyleSheets = (ele: HTMLElement, sheets: CSSStyleSheet[]) => {
   const root = ele.getRootNode() as ShadowRoot | Document;
   let rootSheets = rootSheetsMap.get(root);
   if (!rootSheets) {
     const counts = new Map<CSSStyleSheet, number>();
     const update = () => {
-      // 先找到外部样式表，保持其原有顺序
+      // First locate the external stylesheet, preserving its original order.
       const externalSheets = (root.adoptedStyleSheets || []).filter((e) => !counts.has(e));
       const sheets: CSSStyleSheet[] = [];
       counts.forEach((count, sheet) => count && sheets.push(sheet));
-      // 外层元素的样式要放到最后，以提升优先级，但是只考虑第一次出现样式表的位置
-      // 同一元素的样式表保持声明顺序，see `updateRootSheets`
+      // Style of outer elements should be placed last to enhance priority, but only consider the first occurrence of the stylesheet.
+      // CSS sheets for the same element maintain declaration order; see `updateRootSheets`.
       root.adoptedStyleSheets = [...sheets.reverse(), ...externalSheets];
     };
     rootSheets = { counts, update };
@@ -198,7 +198,7 @@ const adoptRootStyleSheets = (ele: HTMLElement, sheets: CSSStyleSheet[]) => {
   return () => updateRootSheets(rootSheets, sheets, -1);
 };
 
-/**必须使用在字段中，否则会读取到错误的实例 */
+/**Must be used in the field. Otherwise, the wrong instance will be read. */
 export let createState: <T>(initState: T) => Updater<T>;
 
 type GetDepFun<T> = () => T;
@@ -206,7 +206,7 @@ type EffectCallback<T> = (depValues: T, oldDepValues?: T) => any;
 type EffectItem<T> = {
   callback: EffectCallback<T>;
   initialized?: boolean;
-  fixed?: boolean; // 不需要清理，只会添加一次
+  fixed?: boolean; // No cleanup required. Added only once.
   values?: T;
   getDep?: GetDepFun<T>;
   preCallback?: any;
@@ -216,7 +216,7 @@ function runEffect<T>(item: EffectItem<T>, values: T) {
   execCallback(item.preCallback);
   item.preCallback = item.callback(values, item.values);
   item.values = values;
-  // 更新时也要设置，避免异步的 `#initEffect` 重复执行
+  // Set it during updates as well to prevent the async `#initEffect` from being executed repeatedly.
   item.initialized = true;
 }
 
@@ -244,25 +244,25 @@ type RenderItem = { render: Render; condition?: () => boolean };
 export let _createTemplate: (ele: GemElement, item: RenderItem) => void;
 
 export type Metadata = Partial<ShadowRootInit> & {
-  /** 内容可被外部样式化 */
+  /** Content can be styled externally. */
   penetrable?: boolean;
   /**
-   * 这个属性用来解决同步渲染长列表，且渲染过程有大量计算阻塞主线程
-   * 否则应该考虑 `content-visibility: auto` 和虚拟列表
+   * This property addresses synchronous rendering of long lists with heavy computation blocking the main thread.
+   * Otherwise, consider `content-visibility: auto` and virtual scrolling.
    */
   noBlocking?: boolean;
   aria?: Partial<
     ARIAMixin & {
-      /** 自动添加 tabIndex；支持 `disabled` 属性 */
+      /** Automatically adds tabIndex; supports `disabled` attribute */
       focusable: boolean;
     }
   >;
-  // 实例化时使用到，DevTools 需要读取
+  // Used at instantiation; DevTools need to read it.
   observedStores?: Store<any>[];
-  /** attribute 对应的字段名，用于 `setAttribute` 等方法设置字段 */
+  /** The field name corresponding to the attribute, used for setting the field in methods like `setAttribute`. */
   attrProps?: Record<string, string>;
   adoptedStyleSheets?: Sheet<unknown>[];
-  // 以下静态字段仅供外部读取，没有实际作用
+  // The following static field is for external reading only and has no practical function.
   observedProperties?: string[];
   observedAttributes?: string[];
   definedEvents?: string[];
@@ -277,7 +277,7 @@ const tick = (timeStamp = performance.now()) => {
   if (performance.now() > timeStamp + 50) return requestAnimationFrame(tick);
   const task = noBlockingTaskList.get();
   if (!task) return;
-  // 出错时继续执行后面的任务，否则剩下的任务不会再被调度
+  // Proceed to execute subsequent tasks on error. Otherwise, no further tasks will be scheduled.
   try {
     task();
   } catch (err) {
@@ -296,7 +296,7 @@ type KebabCase<S extends string> = S extends `${infer Head}${infer Tail}`
   : S;
 
 export abstract class GemElement extends HTMLElement {
-  /** 用来判断 attribute 是否存在，但是 length/item 将读取到 NamedNodeMap */
+  /** Used to check if an attribute exists, but length/item will retrieve values from NamedNodeMap */
   declare readonly attributes: NamedNodeMap & {
     [K in keyof this as K extends keyof NamedNodeMap
       ? never
@@ -308,7 +308,7 @@ export abstract class GemElement extends HTMLElement {
   };
   #renderRoot: HTMLElement | ShadowRoot;
   #internals: ElementInternals & {
-    // 有别于 adoptedStyleSheets，用来定义单个实例样式
+    // Unlike adoptedStyleSheets, used to define styles for a single instance
     sheets: GemCSSStyleSheet[];
     stateList: Updater<any>[];
   };
@@ -317,7 +317,7 @@ export abstract class GemElement extends HTMLElement {
   #renderList: RenderItem[] = [];
   #isAppendReason?: boolean;
   #isMounted?: boolean;
-  // not in constructor 的近似值
+  // Approximate value not in constructor
   #notInCons?: boolean;
   #rendering?: boolean;
   #clearStyle?: (() => void) | undefined;
@@ -332,13 +332,13 @@ export abstract class GemElement extends HTMLElement {
       const state = createUpdater(initState, (payload) => {
         const effect = ele.#effectList.at(0);
         // https://github.com/mantou132/gem/issues/203
-        // SSR 不会执行 initEffect，应该跳过
+        // SSR will not execute initEffect. Skip it.
         if (!isServer && ele.#isMounted && effect && !effect.initialized) {
           throw new GemError(`Don't set state sync before insert the DOM`);
         }
         assignState(state, payload);
-        // 避免无限刷新
-        // SSR 中渲染 <gem-route>，其他情况的 SSR 应该也可以执行
+        // Avoid infinite refreshes
+        // SSR renders <gem-route>; SSR should also work in other cases.
         if (!ele.#rendering) ele.#scheduleUpdate();
       });
       ele.#internals.stateList.push(state);
@@ -355,10 +355,10 @@ export abstract class GemElement extends HTMLElement {
     const { aria, mode, delegatesFocus, ...rest } = this.#metadata;
     const { focusable, ...internalsAria } = aria || {};
 
-    // 这里认为 rest 不会有自定义字段和 ShadowRootInit 参数冲突
+    // Custom fields in rest must not overlap with ShadowRootInit options.
     this.#renderRoot = !mode ? this : this.shadowRoot || this.attachShadow({ mode, delegatesFocus, ...rest });
     this.#internals = this.attachInternals() as GemElement['internals'];
-    // 定义前添加的 ShadowRoot 对 `ElementInternals` 不可见，例如客户端填充了服务端内容的延时视图元素
+    // The ShadowRoot added before is invisible to `ElementInternals`, for example, in a client-side view element that delays rendering server-side content.
     if (this.#renderRoot !== this && !this.#internals.shadowRoot) {
       defineProperty(this.#internals, 'shadowRoot', { value: this.#renderRoot });
     }
@@ -368,8 +368,8 @@ export abstract class GemElement extends HTMLElement {
     assign(this.#internals, internalsAria);
 
     // https://stackoverflow.com/questions/43836886/failed-to-construct-customelement-error-when-javascript-file-is-placed-in-head
-    // focusable 元素一般同时具备 disabled 属性
-    // 和原生元素行为保持一致，disabled 时不触发 click 事件
+    // Focusable elements are generally also equipped with the disabled attribute.
+    // Behave consistently with native elements. Do not trigger click events when disabled.
     let hasInitTabIndex: boolean | undefined;
     this.#effectList.push({
       fixed: true,
@@ -392,7 +392,7 @@ export abstract class GemElement extends HTMLElement {
   }
 
   get #renderItem() {
-    // 从末尾开始寻找，允许被覆盖
+    // Search from the end onward, allowing overwrites.
     return this.#renderList.findLast((e) => !e.condition || e.condition());
   }
 
@@ -401,18 +401,18 @@ export abstract class GemElement extends HTMLElement {
   }
 
   /**
-   * 每次更新完检查依赖，执行对应的副作用回调
+   * After each update, check dependencies and execute corresponding side-effect callbacks.
    * */
   #execEffect = () => {
     execEffectList(this.#effectList);
   };
 
   /**
-   * - 条件渲染
-   * - 没有 `render` 时显示子内容
-   * - 返回 `undefined` 时不会更新现有内容
-   * - 返回 `null` 时渲染空内容
-   * - 返回空的 TemplateResult 时渲染空的子内容
+   * - Supports conditional rendering.
+   * - Without `render`, the element displays its children.
+   * - Returning `undefined` preserves the current content.
+   * - Returning `null` clears the content.
+   * - An empty TemplateResult renders no child content.
    * */
   #render = (item?: RenderItem) => {
     try {
@@ -421,7 +421,7 @@ export abstract class GemElement extends HTMLElement {
       const isLight = this.#renderRoot === this;
       const temp = item ? item.render() : isLight ? undefined : html`<slot></slot>`;
       if (temp === undefined) return;
-      // `<style>` 中不使用绑定，SSR 水合不支持
+      // Bindings are not used in `<style>`, SSR hydration is not supported.
       const r =
         temp ??
         (isLight
@@ -430,7 +430,7 @@ export abstract class GemElement extends HTMLElement {
       _renderRoot(r, this.#renderRoot);
     } catch (err) {
       const evt = new CustomEvent(_RenderErrorEvent, { bubbles: true, composed: true, cancelable: true, detail: err });
-      // `@fallback` 处理了错误
+      // The `@fallback` handles errors.
       if (this.dispatchEvent(evt)) throw err;
     } finally {
       this.#rendering = false;
@@ -441,7 +441,7 @@ export abstract class GemElement extends HTMLElement {
     const item = this.#renderItem;
     if (
       this.#isMounted &&
-      // 当有渲染函数，但是没一个符合条件时跳过
+      // Skip if a render function is present but no match is found.
       (item || !this.#renderList.length)
     ) {
       this.#render(item);
@@ -449,7 +449,7 @@ export abstract class GemElement extends HTMLElement {
     }
   };
 
-  // `@async()` 的元素在空闲时执行，SSR 需要同步执行
+  // Elements with `@async()` are executed when idle; SSR requires synchronous execution.
   #schedule = (task: () => void) => {
     if (this.#metadata.noBlocking && !isServer) {
       noBlockingTaskList.add(task);
@@ -460,7 +460,7 @@ export abstract class GemElement extends HTMLElement {
 
   #update = () => this.#schedule(this.#updateCallback);
 
-  // 挂载前（例如 `connectedCallback` 中的 property 赋值）不需要更新，挂载时会渲染
+  // No update needed before mounting (e.g., property assignment in `connectedCallback`). Rendering occurs during mounting.
   #scheduleUpdate = () => {
     if (this.#isMounted) addMicrotask(this.#update);
   };
@@ -479,18 +479,24 @@ export abstract class GemElement extends HTMLElement {
   };
 
   /**
-   * 元素挂载后执行还未初始化的副作用
+   * Execute side effects that haven't been initialized yet after element mounting
    * */
   #initEffect = () => {
     this.#effectList.forEach((item) => !item.initialized && runEffect(item, item.getDep?.()));
   };
 
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ willMount?(): void | Promise<void>;
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ mounted?(): void | (() => void) | Promise<void>;
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ updated?(): void | Promise<void>;
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ unmounted?(): void | Promise<void>;
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ shouldUpdate?(): boolean;
-  /** @lifecycle 将来会彻底移除，现在做兼容实现*/ render?(): Lit.TemplateResult | null | undefined;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ willMount?(): void | Promise<void>;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ mounted?():
+    | void
+    | (() => void)
+    | Promise<void>;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ updated?(): void | Promise<void>;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ unmounted?(): void | Promise<void>;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ shouldUpdate?(): boolean;
+  /** @lifecycle Retained for backward compatibility. Scheduled for removal. */ render?():
+    | Lit.TemplateResult
+    | null
+    | undefined;
   #compat = () => {
     if (this.willMount) this.memo(this.willMount.bind(this), () => []);
     if (this.mounted) this.effect(this.mounted.bind(this), () => []);
@@ -505,7 +511,7 @@ export abstract class GemElement extends HTMLElement {
   };
 
   #disconnectStore?: (() => void)[];
-  // 同步执行，SSR 需要捕获渲染错误
+  // Synchronously executed; SSR must capture rendering errors
   #connectedCallback = () => {
     if (this.#isAppendReason) {
       this.#isAppendReason = false;
@@ -522,17 +528,17 @@ export abstract class GemElement extends HTMLElement {
 
     // https://github.com/w3c/csswg-drafts/issues/10407#issuecomment-4418616596
     this.#internals.states.add(ElementCSSState);
-    // 有渲染函数的 light dom 应该添加边界，防止内容被外部样式化
-    // 如果渲染内容需要应用外部样式，需要手动 `delete` 边界
+    // Light DOM with render functions should have boundaries added to prevent external styling interference.
+    // If rendering content requires applying external styles, manually `delete` the boundary.
     if (!mode && this.#renderList.length && !penetrable) this.#internals.states.add(BoundaryCSSState);
 
     this.#disconnectStore = observedStores?.map((store) => connect(store, this.#update));
     this.#render(this.#renderItem);
     this.#isMounted = true;
     this.#clearStyle = this.#prepareStyle();
-    // 等待所有元素的样式被应用，再执行回调
-    // 这让 mounted 和 effect 回调和其他回调一样保持一样的异步行为
-    // SSR 不执行副作用
+    // Wait for all element styles to be applied, then execute the callback.
+    // This ensures that the mounted and effect callbacks behave asynchronously just like other callbacks.
+    // SSR does not execute side effects
     if (!isServer) addMicrotask(this.#initEffect);
   };
 
@@ -560,7 +566,7 @@ export abstract class GemElement extends HTMLElement {
     noBlockingTaskList.delete(this.#updateCallback);
     this.#isMounted = false;
     this.#disconnectStore?.forEach((disconnect) => disconnect());
-    // 是否要异步执行回调？
+    // Should the callback be executed asynchronously?
     this.#effectList = clearEffect(this.#effectList);
     this.#memoList = clearEffect(this.#memoList);
     this.#clearStyle?.();
@@ -569,9 +575,9 @@ export abstract class GemElement extends HTMLElement {
 
   /**
    * @helper
-   * 记录副作用回调和值；
-   * 回调到返回值如果是函数将再卸载时执行；
-   * 第一次执行时 `oldDeps` 为空；
+   * Record side effect callback and value;
+   * If the callback return value is a function, it will be executed upon unmount.
+   * `oldDeps` is empty on the first execution.
    *
    * ```js
    * class App extends GemElement {
@@ -583,16 +589,16 @@ export abstract class GemElement extends HTMLElement {
    * */
   effect = <K = any[] | undefined>(callback: EffectCallback<K>, getDep?: K extends any[] ? () => K : undefined) => {
     const effectItem: EffectItem<K> = { callback, getDep, fixed: !this.#notInCons };
-    // 已挂载时立即执行副作用，未挂载时等挂载后执行
+    // Execute side effects immediately when mounted, otherwise execute them after mount.
     if (this.#isMounted) runEffect(effectItem, getDep?.() as K);
     this.#effectList.push(effectItem);
   };
 
   /**
    * @helper
-   * 在 `render` 前执行回调；
-   * 和 `effect` 一样接受依赖数组参数，在 `constructor` 中使用;
-   * 第一次执行时 `oldDeps` 为空；
+   * Execute callback before `render`;
+   * Like `effect`, it accepts a dependency array parameter and uses it in the `constructor`.
+   * `oldDeps` is empty on the first execution.
    *
    * ```js
    * class App extends GemElement {
@@ -620,5 +626,5 @@ export abstract class GemElement extends HTMLElement {
   update = () => this.#scheduleUpdate();
 }
 
-// 用来禁止 connectCallback 方法被覆盖而破坏 GemElement 的功能
+// Used to prevent the connectCallback method from being overridden, which could compromise GemElement functionality.
 type Unique = typeof UpdateToken;

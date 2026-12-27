@@ -42,11 +42,11 @@ describe('GemReflectElement', () => {
     const div = document.body.querySelector('#three')!;
     expect(getLogicalParent(div)).to.equal(reflect);
     expect(getLogicalParent(div.firstElementChild!)).to.equal(div);
-    // 移动后插入片段的节点
+    // Node inserted after movement
     const added = document.createElement('p');
     div.after(added);
     expect(getLogicalParent(added)).to.equal(reflect);
-    // 片段外的节点
+    // Nodes outside the snippet
     expect(getLogicalParent(reflect.parentElement!)).to.equal(document.body);
     const host = document.createElement('div');
     const child = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('p'));

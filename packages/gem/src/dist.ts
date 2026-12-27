@@ -1,5 +1,5 @@
 /**
- * 导出所有内容，包括 gem 元素
+ * Export all content, including gem elements
  */
 
 export * from '.';

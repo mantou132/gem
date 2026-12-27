@@ -27,7 +27,7 @@ export function initApp(options: InitAppOptions = {}) {
             margin: 0;
             font-family: ${theme.font};
             overflow: hidden;
-            /* Android 禁用手势 */
+            /* Disable gestures on Android */
             overscroll-behavior: contain;
           }
           html {
@@ -71,7 +71,7 @@ export function initApp(options: InitAppOptions = {}) {
   }
 
   if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-    // IOS 禁用手势: https://bugs.webkit.org/show_bug.cgi?id=240183
+    // iOS Gesture Restriction: https://bugs.webkit.org/show_bug.cgi?id=240183
     document.addEventListener(
       'touchstart',
       (e) => {
@@ -79,7 +79,7 @@ export function initApp(options: InitAppOptions = {}) {
         const x = e.touches[0]?.pageX ?? 0;
         if (x > edge && x < window.innerWidth - edge) return;
         if (e.composedPath().some((n) => 'active' in n || n instanceof HTMLButtonElement)) return;
-        e.preventDefault(); // 拦截 Safari 左右滑导航
+        e.preventDefault(); // Intercept Safari left-right swipe navigation
       },
       { passive: false },
     );

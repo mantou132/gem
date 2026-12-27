@@ -68,11 +68,11 @@ export async function activate(context: ExtensionContext) {
     }),
   );
 
-  // TypeScript 7 不再加载 tsserver 插件，通过中间件提供 Gem 支持
+  // TypeScript 7 no longer loads the tsserver plugin; Gem support is provided via middleware.
   const ts7 = await extensions.getExtension(TS7_EXTENSION_ID)?.activate();
-  // 旧版本的 TypeScript 7 扩展没有中间件 API
+  // The previous version of TypeScript 7 extension did not have a middleware API
   if (ts7?.registerLspMiddleware) {
-    // 新增和删除的文件由文件列表的变化发现，这里只需要修改事件
+    // Files added and removed are detected by changes in the file list. Here only the event needs to be modified.
     const watcher = workspace.createFileSystemWatcher('**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', true, false, true);
     const isScript = (document: TextDocument) => langSelectors.includes(document.languageId);
     const onDidChangeFiles = (listener: (uri: string) => void) =>
@@ -81,7 +81,7 @@ export async function activate(context: ExtensionContext) {
         workspace.onDidCloseTextDocument((document) => isScript(document) && listener(document.uri.toString())),
         watcher.onDidChange((uri) => listener(uri.toString())),
       );
-    // TypeScript 7 提供了 language-service 的功能，停止 language-service
+    // TypeScript 7 introduces language-service capabilities. Stop the language-service.
     const onDidActivate = (gem: GemService) => {
       clientStarted.then(() => client?.stop());
       context.subscriptions.push(registerColorProvider(gem));
@@ -146,7 +146,7 @@ type TupleUnion<U extends string, R extends string[] = []> = {
 }[U] &
   string[];
 
-// ts-gem-plugin 会忽略只有 ts-gem-lsp 支持的配置
+// The ts-gem-plugin will ignore configurations supported only by ts-gem-lsp.
 function getConfiguration(): Partial<GemConfiguration> {
   const config = workspace.getConfiguration(configurationSection);
   const outConfig: Partial<GemConfiguration> = {

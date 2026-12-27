@@ -52,7 +52,7 @@ impl VisitMut for TransformVisitor {
         node.src = self.resolve_path(node.src.value.as_str().unwrap_or_default()).into();
     }
 
-    // 只处理 string 的动态导入
+    // Process dynamic imports only for string types.
     fn visit_mut_call_expr(&mut self, node: &mut CallExpr) {
         if let Callee::Import(_) = node.callee {
             if let Some(Some(Lit::Str(source))) = node.args.first().map(|e| e.expr.as_lit()) {

@@ -2,7 +2,7 @@ import { parse, serialize } from 'hono/utils/cookie';
 
 import type { Cookies } from './types';
 
-/** 读取请求的 cookie，修改的 cookie 输出到 `setCookies` */
+/** Read the requested cookies, modify them, and output to `setCookies` */
 export function createCookies(request: Request) {
   const values = parse(request.headers.get('cookie') || '');
   const secure = new URL(request.url).protocol === 'https:';

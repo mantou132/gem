@@ -44,7 +44,7 @@ export async function fetchItemsWithArgs(args: FetchEventDetail): Promise<Pagina
   return { list, count: 30 };
 }
 
-// 模拟真实 API
+// Simulate a real API
 export async function fetchAllItems(): Promise<PaginationRes<Item>> {
   const list: any[] = await request(`https://jsonplaceholder.typicode.com/users`);
   list.forEach((e, i) => {

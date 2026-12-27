@@ -9,17 +9,17 @@ export const _StoreListenerMap = new WeakMap<Store<any>, Set<() => void>>();
 const createListeners = () => new Set<() => void>();
 
 /**
- * 创建 store，`key` 用来在 SSR 时同步服务端的值，`swc-plugin-gem` 的 `ssr` 选项会为模块顶层的 store 自动添加
+ * Create a store. The `key` is used to synchronize values from the server side in SSR, and the `swc-plugin-gem` `ssr` option will automatically add it to top-level stores of a module.
  */
 export function createStore<T = any>(originStore: T, key?: string) {
   const listeners = createListeners();
-  // SSR 时每个请求使用独立的值
+  // Each request uses a unique value during SSR.
   const store = isolate(
     createUpdater(originStore, (value?: Partial<T>) => {
       assignState(store, value);
       listeners.forEach(addMicrotask);
       if (!isServer) return;
-      // SSR 时请求中添加的监听器只属于当前请求，其他请求更新 store 时不会触发
+      // Listeners added to the request in SSR only apply to the current request and will not be triggered when other requests update the store.
       getRequestValue(listeners, createListeners).forEach(addMicrotask);
       if (key) ssrHooks.updateStore?.(key, store);
     }),

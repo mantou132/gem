@@ -75,7 +75,7 @@ export type PatTableColumn<T> = Column<T> & {
 
 export type SelectedActions<T> = (ContextMenuItem & { handle?: (data?: T) => void | Promise<void> })[];
 
-// 不能和外部冲突
+// No conflict with external components.
 const queryKeys = {
   PAGINATION_PAGE: '_dy_page',
   PAGINATION_SIZE: '_dy_size',
@@ -166,14 +166,14 @@ export class DyPatTableElement<T = any> extends GemElement {
   @boolattribute filterable: boolean;
   @boolattribute selectable: boolean;
 
-  // 默认 pagesize
+  // Default page size
   @numattribute pagesize: number;
   @property sizes?: number[];
 
   @property data?: T[] | (T | undefined)[];
   @property paginationStore?: Store<PaginationStore<T>>;
 
-  // 如果不在 dy-pat-console 中，则需要提供 `locationStore`
+  // If not in dy-pat-console, `locationStore` must be provided.
   @property locationStore?: LocationStore;
 
   @property rowKey?: DuoyunTableElement['rowKey'];
@@ -321,7 +321,7 @@ export class DyPatTableElement<T = any> extends GemElement {
       data &&
       (this.paginationStore
         ? this.paginationStore.isLoading(page)
-        : // 只有一个全局数据请求，简单起见，不显示更新标识
+        : // Only one global data request. For simplicity, no update indicator is displayed.
           false);
 
     return { total, data, size, page, updating };
@@ -531,7 +531,7 @@ export class DyPatTableElement<T = any> extends GemElement {
   #filterFieldLabelMap: Record<string, string> = {};
   #filterFieldEnumMap: Record<string, Record<string, string>> = {};
 
-  // 显示正确的过滤器文本
+  // Display the correct filter text
   @memo((i) => [i.columns])
   #setFilterFieldEnumMap = () => {
     this.columns.forEach((column) => {
@@ -546,7 +546,7 @@ export class DyPatTableElement<T = any> extends GemElement {
     });
   };
 
-  // 搜索和过滤数据，如果服务端分页，则跳过
+  // Search and filter data. Skip if server-side pagination is involved.
   @memo((i) => [(i.locationStore || locationStore).query, i.columns, i.data])
   #setData = () => {
     this.#data = this.data;
@@ -648,7 +648,7 @@ export class DyPatTableElement<T = any> extends GemElement {
     });
   };
 
-  // search 进行了节流，所以是依赖 query
+  // The search is throttled, so it depends on query.
   @effect((i) => [i.paginationStore ? i.paginationStore.pagination[i.#page]?.ids : i.#search])
   #setHighlights = async () => {
     await sleep(1);

@@ -51,7 +51,6 @@ export class ConsolePageItemElement extends GemElement {
     paginationMap: new Map([['', pagination]]),
   });
 
-  // 定义表格
   columns: PatTableColumn<Item>[] = [
     {
       title: 'No',
@@ -155,7 +154,6 @@ export class ConsolePageItemElement extends GemElement {
     },
   ];
 
-  // 定义表单
   getFormItems = (isEdit?: boolean): FormItem<NewItem>[] => [
     [
       {
@@ -288,9 +286,9 @@ export class ConsolePageItemElement extends GemElement {
   };
 
   /**
-   * 将搜索/过滤结果储存进内存 `PaginationStore`
-   * 被根据 `searchAndFilterKey` 进行缓存
-   * 这里使用页面级缓存，切换页面后将被清除
+   * Store search/filter results in memory via `PaginationStore`
+   * Cached based on `searchAndFilterKey`
+   * Page-level caching is used. It will be cleared upon page navigation.
    */
   #onFetch = async ({ detail }: CustomEvent<FetchEventDetail>) => {
     let newPagination = this.#state.paginationMap.get(detail.pageKey);

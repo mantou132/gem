@@ -10,8 +10,8 @@ import type {
 import type { VirtualDocument } from './template';
 
 /**
- * `completionItem/resolve` 也会发给 TypeScript，使用 TypeScript 的数据格式避免其报错，
- * 名称加上前缀使 TypeScript 找不到对应的补全项而原样返回
+ * `completionItem/resolve` is also sent to TypeScript, using TypeScript's data format to prevent errors.
+ * Name with prefix causes TypeScript to fail finding corresponding completion items and returns them verbatim
  */
 export interface GemCompletionData {
   fileName: string;
@@ -50,7 +50,7 @@ export function translateHover(vDoc: VirtualDocument, hover: Hover | null): Hove
   return hover && { ...hover, range: hover.range && vDoc.toRange(hover.range) };
 }
 
-/** 只需要转换行号 */
+/** Only convert line numbers */
 export function translateFoldingRange(vDoc: VirtualDocument, range: FoldingRange): FoldingRange {
   const { start, end } = vDoc.toRange({
     start: { line: range.startLine, character: 0 },

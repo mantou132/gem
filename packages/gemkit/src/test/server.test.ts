@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import fs from 'node:fs';
@@ -124,7 +124,7 @@ class ErrorPage extends GemElement {
   #content = () => html`${this.data.status}: ${this.data.message}`;
 }
 
-// 页面的标签名和模块，和生成的 `routes.ts` 一样
+// Page tag name and module name match those in the generated `routes.ts`.
 type PageEntry = {
   pattern: string;
   rest?: string;
@@ -142,7 +142,7 @@ const pages: PageEntry[] = [
   { pattern: '/', tag: 'gemkit-page-index', load: async () => ({ default: HomePage }) },
 ];
 
-// 每次渲染都不同，用来判断是否使用了缓存
+// Different on each render, used to determine if caching is employed.
 let tagVersion = 0;
 
 const serverModules: Record<string, () => Promise<ServerModule>> = {
@@ -171,7 +171,7 @@ const serverModules: Record<string, () => Promise<ServerModule>> = {
       },
     },
   }),
-  // 只有 `actions`，没有 `load`
+  // Only `actions`, no `load`
   'gemkit-page-login': async () => ({
     actions: {
       login: async ({ request }) => {
@@ -191,7 +191,7 @@ const serverModules: Record<string, () => Promise<ServerModule>> = {
   }),
 };
 
-// 和生成的 `routes.ts` 一样，模版中使用静态的标签名
+// Similar to the generated `routes.ts`, the template uses static tag names.
 const [slow, post, tag, me, login, docs, index] = pages;
 const route = ({ pattern, rest, tag, load }: PageEntry, render: (params: Params, data: any) => TemplateResult) =>
   pageRoute(pattern, { tag, load, rest, server: tag in serverModules }, render);
@@ -236,7 +236,7 @@ const loginEndpoint: EndpointModule = {
   },
 };
 
-// 最小的 Standard Schema 实现：`count` 转换成数字
+// Minimal Standard Schema implementation: convert `count` to a number
 const countSchema: StandardSchemaV1<{ count: string | number }, { count: number }> = {
   '~standard': {
     version: 1,
@@ -269,7 +269,7 @@ const renderer = createRenderer({
     },
   ],
   appServerModule: {
-    // 只在需要时读取 `cookies`，读取后响应不能被共享缓存，也不预渲染
+    // Read `cookies` only when necessary. Responses cannot be shared via caching or prerendered.
     handle: (event, resolve) => {
       if (event.path.startsWith('/admin')) {
         event.locals.user = event.cookies.get('user');
@@ -300,17 +300,17 @@ async function renderPage(url: string) {
   return { status, chunks, html: chunks.join('') };
 }
 
-test('renderDocument: 渲染页面和标题', async ({ assert }) => {
+test('renderDocument: renders the page and its title', async ({ assert }) => {
   const { status, html } = await renderPage('/');
   assert.equal(status, 200);
   assert.match(html, /<title>Home \| Site<\/title>/);
   assert.match(html, /<html lang="en">/);
   assert.match(html, /<h1>.*home<\/h1>/);
-  // 没有 `load` 的页面不输出数据
+  // Pages without `load` do not output data
   assert.doesNotMatch(html, new RegExp(`id="${DATA_SCRIPT_ID}"`));
 });
 
-test('renderDocument: 剩余参数使用 `[...rest]` 的参数名', async ({ assert }) => {
+test('renderDocument: uses the declared catch-all parameter name from `[...rest]`', async ({ assert }) => {
   const { html } = await renderPage('/docs/a/b');
   assert.match(html, /<title>Docs a\/b \| Site<\/title>/);
   assert.match(html, /"gemkit-page-docs":\{"slug":"a\/b"\}/);
@@ -318,32 +318,32 @@ test('renderDocument: 剩余参数使用 `[...rest]` 的参数名', async ({ ass
   assert.deepEqual(await res.json(), { path: 'a/b' });
 });
 
-test('renderDocument: 未匹配的页面返回 404', async ({ assert }) => {
+test('renderDocument: returns 404 for unmatched paths', async ({ assert }) => {
   const { status, html } = await renderPage('/a/b');
   assert.equal(status, 404);
   assert.match(html, /<title>Not Found \| Site<\/title>/);
   assert.match(html, />404<.*Not Found/);
 });
 
-test('renderDocument: 预加载渲染的 layout 和页面的 chunk', async ({ assert }) => {
+test('renderDocument: preloads chunks for the rendered layouts and page', async ({ assert }) => {
   const { html } = await renderPage('/posts/1');
   assert.match(html, /<link rel="preload" as="script" href="\/static\/js\/async\/post.js">/);
   assert.match(html, /<link rel="preload" as="style" href="\/static\/css\/async\/post.css">/);
   assert.doesNotMatch(html, /error\.js/);
-  // `load` 出错时渲染错误页面，客户端也会加载页面模块
+  // Render an error page when `load` fails, and the client will also load the page module.
   assert.match((await renderPage('/posts/missing')).html, /post\.js.*error\.js/);
-  // 404 页面
+  // 404 Page
   assert.doesNotMatch((await renderPage('/a/b')).html, /post\.js/);
 });
 
-test('renderDocument: 非默认语言设置 `<html lang>`', async ({ assert }) => {
+test('renderDocument: sets `<html lang>` for non-default languages', async ({ assert }) => {
   const { status, html } = await renderPage('/zh/posts/1');
   assert.equal(status, 200);
   assert.match(html, /<html lang="zh">/);
   assert.match(html, /<title>Post 1 \| Site<\/title>/);
 });
 
-test('renderDocument: 输出页面数据并转义 `</script>`', async ({ assert }) => {
+test('renderDocument: embeds page data and escapes `</script>`', async ({ assert }) => {
   const { html } = await renderPage('/posts/1?q=1');
   const [, json = ''] =
     html.match(new RegExp(`<script type="application/json" id="${DATA_SCRIPT_ID}">(.*?)</script>`)) || [];
@@ -352,11 +352,11 @@ test('renderDocument: 输出页面数据并转义 `</script>`', async ({ assert 
     path: '/posts/1',
     data: { 'gemkit-page-post': { id: '1', text: '</script><b>', url: '/posts/1' } },
   });
-  // 页面内容中转义了 `<`
+  // The page content has escaped `<`.
   assert.match(html, /<p>.*&lt;\/script&gt;&lt;b&gt;<\/p>/);
 });
 
-test('renderDocument: 先输出文档头部，再流式输出异步内容', async ({ assert }) => {
+test('renderDocument: writes the document head before streaming asynchronous content', async ({ assert }) => {
   const { status, chunks, html } = await renderPage('/slow');
   assert.equal(status, 200);
   assert.equal(chunks.length > 1, true);
@@ -366,36 +366,36 @@ test('renderDocument: 先输出文档头部，再流式输出异步内容', asyn
   assert.match(html, /<\/body><\/html>$/);
 });
 
-// 和客户端收到的一样，经过 JSON 序列化
+// Exactly as received by the client, after JSON serialization
 const loadData = async (input: Request | string) => {
   const response = await renderer.loadData(input);
   return { status: response.status, body: await response.json() };
 };
 
-test('loadData: 返回服务端数据', async ({ assert }) => {
+test('loadData: returns server data', async ({ assert }) => {
   assert.deepEqual(await loadData('/posts/2/__data.json'), {
     status: 200,
     body: { data: { 'gemkit-page-post': { id: '2', text: '</script><b>', url: '/posts/2' } } },
   });
-  // `url` 包含语言前缀
+  // `url` contains a language prefix
   assert.deepEqual(await loadData('/zh/posts/2/__data.json'), {
     status: 200,
     body: { data: { 'gemkit-page-post': { id: '2', text: '</script><b>', url: '/zh/posts/2' } } },
   });
 });
 
-test('loadData: 没有服务端 `load` 的页面返回空数据', async ({ assert }) => {
+test('loadData: returns empty data when the server module has no `load` export', async ({ assert }) => {
   assert.deepEqual(await loadData('/login/__data.json'), { status: 200, body: { data: {} } });
 });
 
-test('loadData: 没有服务端模块的页面返回 404', async ({ assert }) => {
+test('loadData: returns 404 for pages without a server module', async ({ assert }) => {
   assert.deepEqual(await loadData('/__data.json'), { status: 404, body: null });
   assert.deepEqual(await loadData('/a/b/__data.json'), { status: 404, body: null });
 });
 
 const request = (url: string, init?: RequestInit) => new Request(new URL(url, 'http://localhost'), init);
 
-test('renderDocument: `load` 读取和设置 cookie', async ({ assert }) => {
+test('renderDocument: allows `load` to read and set cookies', async ({ assert }) => {
   const response = await renderer.renderDocument(
     documentTemplate,
     request('/me', { headers: { cookie: 'token=a%3Bb' } }),
@@ -405,18 +405,18 @@ test('renderDocument: `load` 读取和设置 cookie', async ({ assert }) => {
   assert.match(await response.text(), /token: .*a;b/);
 });
 
-test('renderDocument: `load` 中跳转', async ({ assert }) => {
+test('renderDocument: handles redirects from `load`', async ({ assert }) => {
   const response = await renderer.renderDocument(documentTemplate, request('/me'));
   assert.equal(response.status, 302);
   assert.equal(response.headers.get('location'), '/login');
   assert.equal(response.body, null);
 });
 
-test('loadData: `load` 中跳转时数据文件中只有跳转地址', async ({ assert }) => {
+test('loadData: returns only the redirect URL when `load` redirects', async ({ assert }) => {
   assert.deepEqual(await loadData(request('/me/__data.json')), { status: 200, body: { redirect: '/login' } });
 });
 
-test('runAction: 执行 action，返回结果或者跳转', async ({ assert }) => {
+test('runAction: returns the action result or a redirect', async ({ assert }) => {
   const post = (url: string, token?: string) => {
     const body = new FormData();
     if (token) body.set('token', token);
@@ -430,40 +430,46 @@ test('runAction: 执行 action，返回结果或者跳转', async ({ assert }) =
   const success = await post('/me?/login', 'x');
   assert.deepEqual(await success.json(), { type: 'redirect', location: '/me' });
   assert.deepEqual(success.headers.getSetCookie(), ['token=x; Path=/; HttpOnly; SameSite=Lax']);
-  // 不存在的 action
+  // Invalid action
   assert.equal((await post('/me?/logout')).status, 404);
   assert.equal((await post('/me?/constructor')).status, 404);
   assert.equal((await post('/posts/1?/login')).status, 404);
 });
 
-test('createRequestHandler: 表单提交', async ({ assert }) => {
+test('createRequestHandler: handles form submissions', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const body = new URLSearchParams({ token: 'x' });
-  // 原生表单提交跳转
+  // Native form submission redirect
   const res = await handler(request('/me?/login', { method: 'POST', body }));
   assert.equal(res.status, 303);
   assert.equal(res.headers.get('location'), '/me');
-  // 没有跳转时回到当前页面
+  // Go back to current page when no redirect occurs
   const back = await handler(request('/me?/login', { method: 'POST', body: new URLSearchParams() }));
   assert.equal(back.headers.get('location'), '/me');
-  // 平台把 `?/login` 编码成 `?%2Flogin`
+  // The platform encodes `?/login` as `?%2Flogin`
   assert.equal((await handler(request('/me?%2Flogin', { method: 'POST', body }))).status, 303);
-  // `submitAction` 提交
+  // `submitAction` submits
   const json = await handler(request('/me?/login', { method: 'POST', body, headers: { accept: 'application/json' } }));
   assert.deepEqual(await json.json(), { type: 'redirect', location: '/me' });
   assert.equal(json.headers.get('set-cookie'), 'token=x; Path=/; HttpOnly; SameSite=Lax');
 });
 
-test('fail: 原生表单提交不跳转，使用状态码渲染当前页面，结果在 `actionStore` 中', async ({ assert }) => {
+test('fail: rerenders the current page with the failure status and stores the result in `actionStore`', async ({
+  assert,
+}) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const res = await handler(request('/login?/login&next=1', { method: 'POST', body: new URLSearchParams() }));
   assert.equal(res.status, 400);
   const html = await res.text();
-  assert.equal(html.includes('error: required'), true, '没有 JS 时页面显示错误');
-  assert.match(html, /query: (<!--[^>]*-->)?\?next=1</, '渲染的地址保留其他查询参数，不包含 action 名称');
-  assert.match(html, /action="\?\/login&(amp;)?next=1"/, '表单提交的地址保留查询参数');
-  assert.equal(html.includes('gemkit-action'), true, '`actionStore` 同步到客户端');
-  // 成功时跳转回页面，保留其他查询参数
+  assert.equal(html.includes('error: required'), true, 'Page shows error without JavaScript');
+  assert.match(
+    html,
+    /query: (<!--[^>]*-->)?\?next=1</,
+    'The render address retains other query parameters but does not include the action name',
+  );
+  assert.match(html, /action="\?\/login&(amp;)?next=1"/, 'Retain query parameters in the form submission URL');
+  assert.equal(html.includes('gemkit-action'), true);
+  // Redirect back to the page on success, preserving all other query parameters.
   const ok = await handler(
     request('/login?/login&next=1', { method: 'POST', body: new URLSearchParams({ name: 'a' }) }),
   );
@@ -471,7 +477,7 @@ test('fail: 原生表单提交不跳转，使用状态码渲染当前页面，�
   assert.equal(ok.headers.get('location'), '/login?next=1');
 });
 
-test('fail: `submitAction` 提交时响应失败的结果，`accept` 可以有多个值', async ({ assert }) => {
+test('fail: returns failures to `submitAction` with multiple Accept values', async ({ assert }) => {
   const res = await renderer.runAction(
     documentTemplate,
     request('/login?/login', { method: 'POST', body: new FormData(), headers: { accept: 'application/json, */*' } }),
@@ -479,7 +485,7 @@ test('fail: `submitAction` 提交时响应失败的结果，`accept` 可以有�
   assert.deepEqual(await res.json(), { type: 'failure', status: 400, data: { error: 'required' } });
 });
 
-test('endpoint: `$gemkit/api` 的请求跳转时响应跳转地址', async ({ assert }) => {
+test('endpoint: returns the redirect URL to `$gemkit/api` callers', async ({ assert }) => {
   const login = (headers: Record<string, string>) =>
     renderer.runEndpoint(
       request('/api/login', {
@@ -493,16 +499,16 @@ test('endpoint: `$gemkit/api` 的请求跳转时响应跳转地址', async ({ as
   assert.equal(res.headers.get(REDIRECT_HEADER), '/me');
   assert.equal(res.headers.get('location'), null);
   assert.deepEqual(res.headers.getSetCookie(), ['token=x; Path=/; HttpOnly; SameSite=Lax']);
-  // 其他请求正常响应跳转
+  // Other requests normally redirect upon response.
   const other = await login({});
   assert.equal(other.status, 303);
   assert.equal(other.headers.get('location'), '/me');
-  // `handle` 中的跳转
+  // Redirect from `handle`
   const denied = await renderer.runEndpoint(request('/admin/api', { headers: { [CLIENT_HEADER]: '1' } }));
   assert.equal(denied.headers.get(REDIRECT_HEADER), '/login');
 });
 
-test('formDataToObject: 同名字段是数组，`name[]` 总是数组', ({ assert }) => {
+test('formDataToObject: groups repeated fields and always treats `name[]` as an array', ({ assert }) => {
   const form = new FormData();
   form.append('name', 'a');
   form.append('tags', 'x');
@@ -513,7 +519,7 @@ test('formDataToObject: 同名字段是数组，`name[]` 总是数组', ({ asser
   assert.deepEqual(formDataToObject(form), { name: 'a', tags: ['x', 'y'], ids: ['1'], file });
 });
 
-test('action: 使用 schema 校验表单数据，失败时返回 `fail(400, { issues })`', async ({ assert }) => {
+test('action: returns `fail(400, { issues })` when form data fails schema validation', async ({ assert }) => {
   const double = action(countSchema, (_, { count }) => ({ double: count * 2 }));
   const submit = (count: string) => {
     const body = new FormData();
@@ -521,32 +527,32 @@ test('action: 使用 schema 校验表单数据，失败时返回 `fail(400, { is
     const request = new Request('http://localhost/?/double', { method: 'POST', body });
     return double({ request } as Parameters<typeof double>[0]);
   };
-  // 表单的值是字符串，由 schema 转换
+  // The form value is a string, converted by schema
   assert.deepEqual(await submit('2'), { double: 4 });
   const failed = await submit('x');
   if (!(failed instanceof ActionFailure)) throw new Error('not a failure');
   assert.equal(failed.status, 400);
   assert.deepEqual(failed.data, { issues: [{ message: 'Invalid', path: ['count'] }] });
 
-  // 结果类型包括失败的 `issues`
+  // The result type includes failed `issues`
   const result: Awaited<ReturnType<typeof double>> = failed;
   const data: ActionResultOf<typeof double> = { type: 'success', status: 200, data: { double: 1 } };
   const issues: ActionResultOf<typeof double> = { type: 'failure', status: 400, data: { issues: [] } };
-  // @ts-expect-error 不是结果的类型
+  // @ts-expect-error Not the type of the result
   const bad: ActionResultOf<typeof double> = { type: 'success', status: 200, data: { double: '1' } };
   void [result, data, issues, bad];
 });
 
-test('action: 原生表单提交校验失败时使用 400 渲染当前页面', async ({ assert }) => {
+test('action: rerenders the current page with status 400 for invalid native form submissions', async ({ assert }) => {
   const res = await createRequestHandler(
     renderer,
     documentTemplate,
   )(request('/login?/check', { method: 'POST', body: new URLSearchParams({ count: 'x' }) }));
   assert.equal(res.status, 400);
-  assert.equal((await res.text()).includes('"name":"check"'), true, '`actionStore` 中有 `issues`');
+  assert.equal((await res.text()).includes('"name":"check"'), true);
 });
 
-test('endpoint: 使用 schema 校验和转换输入', async ({ assert }) => {
+test('endpoint: validates and transforms input using a schema', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   assert.deepEqual(await (await handler(request('/count?count=2'))).json(), { double: 4 });
   const invalid = await handler(request('/count?count=a'));
@@ -558,7 +564,7 @@ test('endpoint: 使用 schema 校验和转换输入', async ({ assert }) => {
   });
 });
 
-test('endpoint: `json()` 设置状态码和响应头，请求体不是 JSON 时响应 415', async ({ assert }) => {
+test('endpoint: honors status and headers from `json()` and rejects non-JSON bodies with 415', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const post = (body: string, type: string) =>
     handler(
@@ -568,20 +574,22 @@ test('endpoint: `json()` 设置状态码和响应头，请求体不是 JSON 时�
   assert.equal(created.status, 201);
   assert.equal(created.headers.get('x-count'), '3');
   assert.deepEqual(await created.json(), { double: 6 });
-  // 表单数据不会被解析，提示真正的原因而不是 schema 的错误
+  // Form data will not be parsed. Instead, display the actual reason rather than schema errors.
   const form = await post('count=3', 'application/x-www-form-urlencoded');
   assert.equal(form.status, 415);
   assert.match((await form.json()).message, /expected `application\/json`, got `application\/x-www-form-urlencoded`/);
 });
 
-test('createRequestHandler: 拒绝其他网站提交的表单和纯服务端元素请求', async ({ assert }) => {
+test('createRequestHandler: rejects cross-origin form submissions and server-only element requests', async ({
+  assert,
+}) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const submit = (headers: Record<string, string>) =>
     handler(request('/me?/login', { method: 'POST', body: new URLSearchParams({ token: 'x' }), headers }));
   assert.equal((await submit({ 'sec-fetch-site': 'cross-site' })).status, 403);
   assert.equal((await submit({ 'sec-fetch-site': 'same-site' })).status, 403);
   assert.equal((await submit({ 'sec-fetch-site': 'same-origin' })).status, 303);
-  // 不支持 `Sec-Fetch-Site` 的浏览器，反向代理后协议不同时也允许
+  // Browsers not supporting `Sec-Fetch-Site` and reverse proxies that allow protocol changes are also permitted.
   assert.equal((await submit({ origin: 'https://evil.com' })).status, 403);
   assert.equal((await submit({ origin: 'https://localhost' })).status, 303);
   const body = JSON.stringify({ url: '/', elements: [] });
@@ -591,7 +599,7 @@ test('createRequestHandler: 拒绝其他网站提交的表单和纯服务端元�
   assert.equal(res.status, 403);
 });
 
-test('createRequestHandler: 流式输出页面', async ({ assert }) => {
+test('createRequestHandler: streams the page', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const res = await handler(request('/me', { headers: { cookie: 'token=t' } }));
   assert.equal(res.headers.get('content-type'), 'text/html; charset=utf-8');
@@ -599,7 +607,9 @@ test('createRequestHandler: 流式输出页面', async ({ assert }) => {
   assert.match(await res.text(), /token: .*t<\/p>.*<\/html>$/);
 });
 
-test('createRequestHandler: 带查询参数的页面和数据请求不使用预渲染的文件', async ({ assert }) => {
+test('createRequestHandler: bypasses prerendered files for page and data requests with query parameters', async ({
+  assert,
+}) => {
   const webDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemkit-'));
   fs.mkdirSync(path.join(webDir, 'posts/1'), { recursive: true });
   fs.writeFileSync(path.join(webDir, 'posts/1/index.html'), 'prerendered');
@@ -610,47 +620,47 @@ test('createRequestHandler: 带查询参数的页面和数据请求不使用预�
   assert.equal(await (await handler(request('/posts/1/__data.json'))).json(), 'prerendered');
   const { data } = await (await handler(request('/posts/1/__data.json?a=1'))).json();
   assert.equal(data['gemkit-page-post'].id, '1');
-  // 不合法的 URL 编码
+  // Invalid URL encoding
   assert.equal((await handler(request('/%E0%A4%A'))).status, 404);
   fs.rmSync(webDir, { recursive: true });
 });
 
-test('createRequestHandler: 读取了请求的响应不能被共享缓存', async ({ assert }) => {
+test('createRequestHandler: prevents shared caching when rendering reads the request', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   const me = await handler(request('/me', { headers: { cookie: 'token=t' } }));
   assert.equal(me.headers.get('cache-control'), 'private, no-store');
   const data = await handler(request('/me/__data.json', { headers: { cookie: 'token=t' } }));
   assert.equal(data.headers.get('cache-control'), 'private, no-store');
-  assert.equal((await handler(request('/posts/1'))).headers.get('cache-control'), null, '没有读取请求');
+  assert.equal((await handler(request('/posts/1'))).headers.get('cache-control'), null, 'No read request');
 });
 
-test('createRequestHandler: 使用配置的 origin', async ({ assert }) => {
+test('createRequestHandler: uses the configured origin', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate, { origin: 'https://example.com' });
   const submit = (headers: Record<string, string>) =>
     handler(request('/me?/login', { method: 'POST', body: new URLSearchParams({ token: 'x' }), headers }));
-  // 反向代理后面请求的协议是 `http:`，cookie 仍然有 `Secure`
+  // The reverse proxy receives requests using the `http:` protocol, yet the cookie still includes the `Secure` flag.
   const res = await submit({ origin: 'https://example.com' });
   assert.equal(res.status, 303);
   assert.match(res.headers.get('set-cookie')!, /; Secure/);
-  assert.equal((await submit({ origin: 'http://localhost' })).status, 403, '和配置的 origin 比较');
+  assert.equal((await submit({ origin: 'http://localhost' })).status, 403, 'Compare with configured origin');
 });
 
-test('prerenderPage: 读取请求的页面不预渲染', async ({ assert }) => {
+test('prerenderPage: skips pages that read the request', async ({ assert }) => {
   const prerender = async (path: string) => !!(await prerenderPage(renderer, documentTemplate, path));
   assert.equal(await prerender('/me'), false);
   assert.equal(await prerender('/zh/me'), false);
   assert.equal(await prerender('/posts/1'), true);
-  // `handle` 读取了 cookie
+  // `handle` read the cookie
   assert.equal(await prerender('/admin'), false);
   assert.equal(await prerender('/zh/admin'), false);
 });
 
-test('getPaths: 展开动态路由和语言', async ({ assert }) => {
+test('getPaths: expands dynamic routes for each locale', async ({ assert }) => {
   const paths = ['/slow', '/posts/1', '/posts/2', '/tags/a', '/tags/b%20c', '/me', '/login', '/docs/a/b'];
   assert.deepEqual(await renderer.getPaths(), [...paths, '/', ...paths.map((path) => `/zh${path}`), '/zh']);
 });
 
-test('hasServerData: 页面是否有服务端模块', ({ assert }) => {
+test('hasServerData: detects pages with server modules', ({ assert }) => {
   assert.equal(renderer.hasServerData('/posts/1'), true);
   assert.equal(renderer.hasServerData('/zh/posts/1'), true);
   assert.equal(renderer.hasServerData('/'), false);
@@ -658,13 +668,13 @@ test('hasServerData: 页面是否有服务端模块', ({ assert }) => {
 
 const noteKey = getServerElementKey('app-server-note', { text: 'hi' }, {});
 
-test('renderDocument: 预渲染时收集纯服务端元素', async ({ assert }) => {
+test('renderDocument: collects server-only elements during prerendering', async ({ assert }) => {
   const serverElements = new Map<string, string>();
   await (await renderer.renderDocument(documentTemplate, '/', { serverElements })).text();
   assert.deepEqual([...serverElements.keys()], [noteKey]);
 });
 
-test('renderElements: 渲染页面中的纯服务端元素', async ({ assert }) => {
+test('renderElements: renders server-only elements on the page', async ({ assert }) => {
   const elements = [{ tag: 'app-server-note', attrs: { text: 'x' }, props: {} }];
   const response = await renderer.renderElements(
     request('/__gemkit_element', { method: 'POST', body: JSON.stringify({ url: '/zh', elements }) }),
@@ -672,44 +682,44 @@ test('renderElements: 渲染页面中的纯服务端元素', async ({ assert }) 
   assert.match((await response.json()).html[0], /note: .*x/);
 });
 
-test('renderDocument: `prerender = false` 的页面不能预渲染', async ({ assert }) => {
+test('renderDocument: skips pages with `prerender = false`', async ({ assert }) => {
   assert.equal(await renderer.prerenderDocument(documentTemplate, '/me'), undefined);
 });
 
-test('renderDocument: `load` 中调用 `notFound()` 时渲染 404 页面，状态码为 404', async ({ assert }) => {
+test('renderDocument: renders the 404 page with status 404 when `load` calls `notFound()`', async ({ assert }) => {
   const response = await renderer.renderDocument(documentTemplate, '/posts/missing');
   const result = await response.text();
   assert.equal(response.status, 404);
   assert.match(result, /<title>Not Found \| Site<\/title>/);
   assert.match(result, /<gemkit-page-error ssr-props=""[^>]*>.*>404<.*Not Found.*<\/gemkit-page-error>/s);
-  // 水合时直接渲染错误页面
+  // Render error page directly during hydration
   assert.match(result, /"error":\{"tag":"gemkit-page-post","status":404,"message":"Not Found"\}/);
 });
 
-test('loadData: `load` 中调用 `notFound()` 时数据文件中有出错的路由', async ({ assert }) => {
+test('loadData: identifies the failing route when `load` calls `notFound()`', async ({ assert }) => {
   assert.deepEqual(await loadData('/posts/missing/__data.json'), {
     status: 200,
     body: { data: {}, error: { tag: 'gemkit-page-post', status: 404, message: 'Not Found' } },
   });
 });
 
-test('handle: 每个请求先执行，可以跳转', async ({ assert }) => {
+test('handle: runs before each request and can redirect', async ({ assert }) => {
   const { status, headers } = await renderer.renderDocument(documentTemplate, request('/admin'));
   assert.equal(status, 302);
   assert.equal(headers.get('location'), '/login');
   assert.deepEqual(await (await renderer.loadData(request('/admin/__data.json'))).json(), { redirect: '/login' });
   const page = await renderer.renderDocument(documentTemplate, request('/admin', { headers: { cookie: 'user=a' } }));
   assert.equal(page.status, 404);
-  // 读取了 cookie
+  // Read cookie
   assert.equal(page.headers.get('cache-control'), 'private, no-store');
-  // `path` 和跳转的应用路径都不包含语言前缀，跳转到当前语言
+  // The `path` and the redirect application path do not include the language prefix, redirecting to the current language.
   const zh = await renderer.renderDocument(documentTemplate, request('/zh/admin'));
   assert.equal(zh.headers.get('location'), '/zh/login');
   assert.deepEqual(await (await renderer.loadData(request('/zh/admin/__data.json'))).json(), { redirect: '/zh/login' });
 });
 
-test('redirect: 应用路径加上当前语言的前缀，完整的 URL 不变', async ({ assert }) => {
-  // 每个请求有独立的 history
+test('redirect: prefixes application paths with the active locale and preserves absolute URLs', async ({ assert }) => {
+  // Each request has its own history
   const location = (path: string) =>
     runInRequest(() => {
       history.basePath = '/zh';
@@ -719,11 +729,11 @@ test('redirect: 应用路径加上当前语言的前缀，完整的 URL 不变',
   assert.equal(location('/me?a=1'), '/zh/me?a=1');
   assert.equal(location('https://example.com/me'), 'https://example.com/me');
   assert.equal(location('//example.com/me'), '//example.com/me');
-  // API 路由没有语言，由 `$gemkit/api` 在客户端加上前缀
+  // API routes have no language. Prefix with `$gemkit/api` on the client side.
   assert.equal((await renderer.runEndpoint(request('/old'))).headers.get('location'), '/new');
 });
 
-test('handle: 纯服务端元素的请求也先执行，元素中读取 `locals`', async ({ assert }) => {
+test('handle: populates locals before rendering server-only elements', async ({ assert }) => {
   const body = JSON.stringify({ url: '/admin', elements: [{ tag: 'app-server-user', attrs: {}, props: {} }] });
   const denied = await renderer.renderElements(request('/__gemkit_element', { method: 'POST', body }));
   assert.deepEqual(await denied.json(), { html: null });
@@ -735,11 +745,11 @@ test('handle: 纯服务端元素的请求也先执行，元素中读取 `locals`
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
 });
 
-test('getRequestEvent: 只能在服务端的请求中调用', ({ assert }) => {
+test('getRequestEvent: requires an active server request', ({ assert }) => {
   assert.throws(() => getRequestEvent(), /`getRequestEvent` can only be called in a server request/);
 });
 
-test('endpoint: 按请求方法处理，其他值作为 JSON 响应', async ({ assert }) => {
+test('endpoint: dispatches by HTTP method and serializes non-Response values as JSON', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   assert.deepEqual(await (await handler(request('/api/likes/a'))).json(), { likes: 0 });
   const post = (slug: string, init: RequestInit = {}) =>
@@ -749,20 +759,20 @@ test('endpoint: 按请求方法处理，其他值作为 JSON 响应', async ({ a
   assert.deepEqual(await res.json(), { likes: 2 });
   assert.equal(res.headers.get('set-cookie'), 'liked=a; Path=/; HttpOnly; SameSite=Lax');
   assert.equal(res.headers.get('cache-control'), 'private, no-store');
-  // 末尾的 `/`、`HEAD` 使用 `GET`
+  // Trailing `/` and `HEAD` use `GET`
   assert.deepEqual(await (await handler(request('/api/likes/a/'))).json(), { likes: 2 });
   const head = await handler(request('/api/likes/a', { method: 'HEAD' }));
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
-  // 没有对应的请求方法
+  // No corresponding request method
   const del = await handler(request('/api/likes/a', { method: 'DELETE' }));
   assert.equal(del.status, 405);
   assert.equal(del.headers.get('allow'), 'GET, POST');
-  // `error` 响应 JSON 格式的错误
+  // Error response JSON format for errors
   const locked = await post('locked');
   assert.equal(locked.status, 403);
   assert.deepEqual(await locked.json(), { status: 403, message: 'Locked' });
-  // 跨站的表单类型请求被拒绝，JSON 请求需要预检，由 CORS 限制
+  // CORS rejects cross-origin form requests; JSON requests require preflight, limited by CORS.
   assert.equal(
     (await post('b', { headers: { 'sec-fetch-site': 'cross-site', 'content-type': 'text/plain' } })).status,
     403,
@@ -773,20 +783,20 @@ test('endpoint: 按请求方法处理，其他值作为 JSON 响应', async ({ a
   );
 });
 
-test('endpoint: `GET` 的输入是查询参数，其他方法是 JSON 请求体', async ({ assert }) => {
+test('endpoint: reads `GET` inputs from the query string and other inputs from JSON bodies', async ({ assert }) => {
   const handler = createRequestHandler(renderer, documentTemplate);
   assert.deepEqual(await (await handler(request('/echo?a=1&b=2'))).json(), { a: '1', b: '2' });
   const put = (body: string, type: string) =>
     handler(request('/echo', { method: 'PUT', body, headers: { 'content-type': type } }));
   assert.deepEqual(await (await put('{"a":[1]}', 'application/json')).json(), { input: { a: [1] } });
-  // 不是 JSON 时没有输入，处理函数自己读取 `request`
+  // When not JSON and no input provided, the handler reads from `request` itself.
   assert.deepEqual(await (await put('a=1', 'application/x-www-form-urlencoded')).json(), {});
   const invalid = await put('{', 'application/json');
   assert.equal(invalid.status, 400);
   assert.deepEqual(await invalid.json(), { status: 400, message: 'Invalid JSON' });
 });
 
-test('endpoint: 先执行 `handle`，可以跳转', async ({ assert }) => {
+test('endpoint: runs `handle` first and honors redirects', async ({ assert }) => {
   const denied = await renderer.runEndpoint(request('/admin/api'));
   assert.equal(denied.status, 302);
   assert.equal(denied.headers.get('location'), '/login');
@@ -795,25 +805,27 @@ test('endpoint: 先执行 `handle`，可以跳转', async ({ assert }) => {
   const old = await renderer.runEndpoint(request('/old'));
   assert.equal(old.status, 301);
   assert.equal(old.headers.get('location'), '/new');
-  // 不匹配的路径不是 API 路由
+  // Mismatched paths are not API routes
   assert.equal(renderer.matchEndpoint('/api/likes'), undefined);
   assert.equal(createRequestHandler(renderer, documentTemplate).isEndpoint('/api/likes/a'), true);
 });
 
-test('getRevalidate: 页面和 layout 中最小的 `revalidate`', async ({ assert }) => {
+test('getRevalidate: selects the shortest revalidation interval across the page and its layouts', async ({
+  assert,
+}) => {
   assert.equal(await renderer.getRevalidate('/tags/a'), 60);
   assert.equal(await renderer.getRevalidate('/zh/tags/a'), 60);
   assert.equal(await renderer.getRevalidate('/posts/1'), undefined);
 });
 
-test('createRequestHandler: ISR 缓存页面，过期后在后台重新渲染', async ({ assert }) => {
+test('createRequestHandler: caches ISR pages and refreshes stale entries in the background', async ({ assert }) => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemkit-'));
   const handler = createRequestHandler(renderer, documentTemplate, { isrStore: createFsStore(cacheDir) });
   const getVersion = async (url: string) =>
     (await (await handler(request(url))).json()).data['gemkit-page-tag'].version;
   const html = await (await handler(request('/tags/a'))).text();
   assert.match(html, /<gemkit-page-tag/);
-  // 和预渲染一样输出页面、数据和元素文件
+  // Output pages, data, and element files just like prerendering.
   assert.deepEqual(fs.readdirSync(path.join(cacheDir, 'tags/a')).sort(), [
     '__data.json',
     '__elements.json',
@@ -821,9 +833,9 @@ test('createRequestHandler: ISR 缓存页面，过期后在后台重新渲染', 
   ]);
   const version = await getVersion('/tags/a/__data.json');
   assert.equal(await (await handler(request('/tags/a'))).text(), html);
-  // 带查询参数的请求不使用缓存
+  // Requests with query parameters do not use caching
   assert.notEqual(await getVersion('/tags/a/__data.json?x=1'), version);
-  // 过期后先返回旧内容
+  // After expiration, return the old content first
   const old = new Date(Date.now() - 61_000);
   fs.utimesSync(path.join(cacheDir, 'tags/a/__data.json'), old, old);
   assert.equal(await getVersion('/tags/a/__data.json'), version);
@@ -832,21 +844,21 @@ test('createRequestHandler: ISR 缓存页面，过期后在后台重新渲染', 
   }
   const regenerated = await getVersion('/tags/a/__data.json');
   assert.notEqual(regenerated, version);
-  // 清除缓存后重新渲染
+  // Clear cache and then re-render
   await revalidatePath('/tags/a');
   assert.equal(fs.existsSync(path.join(cacheDir, 'tags/a/index.html')), false);
   assert.notEqual(await getVersion('/tags/a/__data.json'), regenerated);
-  // 没有 `revalidate` 的页面和不能预渲染的页面不缓存
+  // Pages without `revalidate` and those that can't be statically prerendered are not cached.
   await handler(request('/posts/1'));
   await handler(request('/me', { headers: { cookie: 'token=t' } }));
   assert.deepEqual(fs.readdirSync(cacheDir), ['tags']);
   fs.rmSync(cacheDir, { recursive: true });
 });
 
-test('createRequestHandler: ISR 不缓存跳转和出错的页面', async ({ assert }) => {
+test('createRequestHandler: excludes redirects and error pages from the ISR cache', async ({ assert }) => {
   const cacheDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemkit-'));
   const handler = createRequestHandler(renderer, documentTemplate, { isrStore: createFsStore(cacheDir) });
-  // 末尾的 `/` 和没有 `/` 的是同一个页面
+  // The trailing `/` and those without `/` refer to the same page.
   assert.equal((await handler(request('/tags/a/'))).status, 200);
   assert.equal(fs.existsSync(path.join(cacheDir, 'tags/a/index.html')), true);
   assert.equal((await handler(request('/tags/missing'))).status, 404);
@@ -854,7 +866,7 @@ test('createRequestHandler: ISR 不缓存跳转和出错的页面', async ({ ass
   fs.rmSync(cacheDir, { recursive: true });
 });
 
-test('createFetchHandler: ISR 页面使用 CDN 缓存，因人而异的页面不缓存', async ({ assert }) => {
+test('createFetchHandler: caches ISR pages on the CDN and skips personalized pages', async ({ assert }) => {
   const handler = createFetchHandler(renderer, documentTemplate, {
     cdnCache: (revalidate) => ['cdn-cache-control', `s-maxage=${revalidate}`],
   });
@@ -867,7 +879,9 @@ test('createFetchHandler: ISR 页面使用 CDN 缓存，因人而异的页面不
   assert.equal(await getHeader('/me', { headers: { cookie: 'token=t' } }), null);
 });
 
-test('createCloudflareHandler: ISR 使用 KV，过期后在 `waitUntil` 中重新渲染', async ({ assert }) => {
+test('createCloudflareHandler: stores ISR entries in KV and refreshes stale content in `waitUntil`', async ({
+  assert,
+}) => {
   const kv = new Map<string, { value: string; metadata: any }>();
   const env = {
     GEMKIT_CACHE: {
@@ -890,7 +904,7 @@ test('createCloudflareHandler: ISR 使用 KV，过期后在 `waitUntil` 中重�
   assert.equal(await getVersion('/tags/a/__data.json'), version);
   assert.equal(tasks.length, 0);
   kv.get('/tags/a/__data.json')!.metadata = { time: Date.now() - 61_000 };
-  assert.equal(await getVersion('/tags/a/__data.json'), version, '先返回旧内容');
+  assert.equal(await getVersion('/tags/a/__data.json'), version, 'Return the old content first');
   assert.equal(tasks.length, 1);
   await Promise.all(tasks);
   assert.notEqual(await getVersion('/tags/a/__data.json'), version);

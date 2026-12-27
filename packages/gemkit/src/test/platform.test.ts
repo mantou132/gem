@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import fs from 'node:fs';
@@ -53,7 +53,7 @@ const serverModules: Record<string, () => Promise<ServerModule>> = {
 
 setOutlets({ '': [pageRoute('/', home, (_, data) => html`<gemkit-page-index .data=${data}></gemkit-page-index>`)] });
 
-// `handle` 在后台任务中记录日志
+// Log entries for `handle` in background tasks
 const logs: string[] = [];
 
 const renderer = createRenderer({
@@ -70,7 +70,7 @@ const renderer = createRenderer({
 
 const documentTemplate = '<!doctype html><html><head><title></title></head><body><!--gemkit-body--></body></html>';
 
-test('platform：Cloudflare 的 `env` 和 `ctx` 传给 `handle`、`load`、actions、API 路由和纯服务端元素', async ({
+test('platform: passes Cloudflare bindings and context to hooks, loaders, actions, API routes, and server-only elements', async ({
   assert,
 }) => {
   const tasks: Promise<unknown>[] = [];
@@ -93,7 +93,7 @@ test('platform：Cloudflare 的 `env` 和 `ctx` 传给 `handle`、`load`、actio
   assert.deepEqual(logs, ['/', '/', '/', '/api/greeting', '/']);
 });
 
-test('platform：构建时预渲染没有平台上下文，ISR 在请求中预渲染时有', async ({ assert }) => {
+test('platform: exposes platform context during ISR but omits it at build time', async ({ assert }) => {
   const prerendered = (await prerenderPage(renderer, documentTemplate, '/'))!;
   assert.match(prerendered.files.get('/index.html')!, /-->prerendered<\/p>/);
   const env = { GREETING: 'isr' };
@@ -103,7 +103,7 @@ test('platform：构建时预渲染没有平台上下文，ISR 在请求中预�
   assert.equal(isr.files.get('/__data.json'), JSON.stringify({ data: { [home.tag]: 'isr' } }));
 });
 
-test('cloudflare：合并 `src/worker.ts` 的导出', async ({ assert }) => {
+test('Cloudflare: merges exports from `src/worker.ts`', async ({ assert }) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'gemkit-cloudflare-'));
   const srcDir = path.join(root, 'src');
   const distDir = path.join(root, 'dist');

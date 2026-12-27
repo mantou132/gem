@@ -24,7 +24,7 @@ import { EmbeddedDocument, toPosition } from './template';
 import { translateCompletionList, translateDocumentSymbol, translateFoldingRange, translateHover } from './translate';
 import { ts } from './ts';
 
-/** 从属性键值字符串上解析出不包含装饰符的名称 */
+/** Parse the name without decorators from the attribute key-value string. */
 function getAttrName(text: string) {
   const attr = text.split('=')[0];
   return attr.charCodeAt(0) < 65 ? attr.slice(1) : attr;
@@ -46,14 +46,14 @@ export function toLocationLink(originSelectionRange: Range, node: Node): Locatio
 }
 
 /**
- * HTML 语言服务的数据提供者是同步的，TypeScript 7 API 是异步的，
- * 所以在调用语言服务前准备好当前元素的数据
+ * The HTML language service provider is synchronous, while the TypeScript 7 API is asynchronous.
+ * So prepare the current element's data before calling the language service.
  */
 class TemplateDataProvider implements IHTMLDataProvider {
   tags: ITagData[] = [];
   attributes = new Map<string, IAttributeData[]>();
   values = new Map<string, Map<string, string[]>>();
-  /** 当前元素样式中的类名和 id */
+  /** Class names and ID from the current element's style */
   classes: string[] = [];
   ids: string[] = [];
 
@@ -100,7 +100,7 @@ export class HtmlService {
     this.#getConfig = getConfig;
   }
 
-  /** 光标所在的 `<style>` 内容 */
+  /** The `<style>` content under the cursor */
   styleAt(template: Template, offset: number) {
     const vOffset = template.toVirtualOffset(offset);
     const node = this.#ls.parseHTMLDocument(template.doc).findNodeAt(vOffset);
@@ -110,7 +110,7 @@ export class HtmlService {
     return new EmbeddedDocument(template, startTagEnd, endTagStart, 'css');
   }
 
-  /** 模板中所有 `<style>` 的内容 */
+  /** The content of all `<style>` elements in the template */
   styles(template: Template) {
     const styles: EmbeddedDocument[] = [];
     const visit = (nodes: HTMLDocument['roots']) => {
@@ -126,7 +126,7 @@ export class HtmlService {
   }
 
   /**
-   * 异步获取数据，返回的函数同步设置数据提供者并调用语言服务，避免并发请求互相覆盖
+   * Asynchronously fetch data, return a function that synchronously sets the data provider and invokes the language service to prevent concurrent requests from overlapping.
    */
   async #prepare(project: Project, template: Template, offset: number) {
     const elements = await this.#index.get(project);
@@ -183,7 +183,7 @@ export class HtmlService {
     return translateHover(template, hover);
   }
 
-  /** 标签跳转到元素定义，属性跳转到属性定义，`v-else` 跳转到 `v-if` */
+  /** Navigate from tags to element definitions, from attributes to property declarations, and from `v-else` to `v-if`. */
   async definition(project: Project, template: Template, offset: number): Promise<LocationLink[] | null> {
     const vOffset = template.toVirtualOffset(offset);
     const vHtml = this.#ls.parseHTMLDocument(template.doc);
@@ -224,7 +224,7 @@ export class HtmlService {
     return declaration ? [toLocationLink(origin, declaration)] : null;
   }
 
-  /** 光标所在的元素特性及其对应的属性声明 */
+  /** Element attribute under the cursor and its corresponding property declaration. */
   async attributeAt(project: Project, template: Template, offset: number) {
     const vOffset = template.toVirtualOffset(offset);
     const node = this.#ls.parseHTMLDocument(template.doc).findNodeAt(vOffset);
@@ -238,7 +238,7 @@ export class HtmlService {
     return (
       declaration && {
         name: attr,
-        /** `.prop` 使用属性名，其他使用特性名 */
+        /** `.prop` uses property names; others use attribute names */
         isProperty: attrName.startsWith('.'),
         range: template.toRangeFromOffsets(end - attr.length, end),
         declaration,
@@ -252,21 +252,21 @@ export class HtmlService {
     return prop?.declarations[0]?.resolve(project);
   }
 
-  /** 匹配的开始和结束标签 */
+  /** Start and end tags that match */
   highlights(template: Template, offset: number): DocumentHighlight[] {
     const vHtml = this.#ls.parseHTMLDocument(template.doc);
     const highlights = this.#ls.findDocumentHighlights(template.doc, template.toVirtualPosition(offset), vHtml);
     return highlights.map(({ range, kind }) => ({ range: template.toRange(range), kind }));
   }
 
-  /** 同时编辑开始和结束标签名 */
+  /** Edit both start and end tag names simultaneously */
   linkedEditingRanges(template: Template, offset: number): Range[] | undefined {
     const vHtml = this.#ls.parseHTMLDocument(template.doc);
     const ranges = this.#ls.findLinkedEditingRanges(template.doc, template.toVirtualPosition(offset), vHtml);
     return ranges?.map((range) => template.toRange(range));
   }
 
-  /** 输入 `>` 后自动插入结束标签，返回代码片段 */
+  /** Insert closing tag automatically after inputting `>`, return code snippet */
   closingTag(template: Template, offset: number) {
     const vHtml = this.#ls.parseHTMLDocument(template.doc);
     const snippet = this.#ls.doTagComplete(template.doc, template.toVirtualPosition(offset), vHtml);

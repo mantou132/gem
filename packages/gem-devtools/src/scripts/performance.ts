@@ -1,7 +1,7 @@
-// 由于只复制函数体，所以不能引用外部变量
+// Since only the function body is copied, external variables cannot be referenced.
 /**
- * 打开 DevTools 时安装：在 Performance 面板中添加 Gem 轨道，记录每个元素渲染模版的耗时，
- * 没有安装扩展或者没有打开 DevTools 时不记录
+ * Install when DevTools is opened: in the Performance panel, add a Gem profile to record the time taken to render each element template.
+ * Do not record when extensions are not installed or DevTools are not opened.
  */
 export const installPerformanceTrack = () => {
   const install = () => {
@@ -20,11 +20,11 @@ export const installPerformanceTrack = () => {
       return result;
     };
     setEngine(html, measuredRender);
-    // 扫描从 `hook` 读取 `render` 来包装和还原，需要保留记录
+    // Scan `render` from `hook` to wrap and restore, preserving records.
     hook.render = measuredRender;
     store.performanceTrack = true;
     return true;
   };
-  // 页面刚导航时 Gem 可能还没有加载
+  // Gem might not have loaded yet when the page is initially navigated.
   if (!install()) window.addEventListener('load', install, { once: true });
 };

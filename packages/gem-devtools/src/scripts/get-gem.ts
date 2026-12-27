@@ -4,17 +4,17 @@ import type { PanelStore } from '../store';
 
 declare let $0: any;
 
-// 不要使用作用域外的变量
+// Do not use variables from outside the scope.
 export const getSelectedGem = (data: PanelStore): PanelStore | string => {
   // https://github.com/bramus/scroll-driven-animations-debugger-extension/issues/19
   if (!$0) return `Not Gem: $0 is ${$0}`;
   const { __GEM_DEVTOOLS__HOOK__ } = window;
   if (__GEM_DEVTOOLS__HOOK__) {
-    // 不支持多种 GemElement，__GEM_DEVTOOLS__HOOK__ 只记录首个
+    // Multiple GemElement support is not supported; __GEM_DEVTOOLS__HOOK__ records only the first one.
     const { GemElement } = __GEM_DEVTOOLS__HOOK__;
     if (!GemElement || !($0 instanceof GemElement)) return 'Not Gem: gem hook';
   } else {
-    // 没有严格检查是否是 GemElement
+    // No strict verification that it is a GemElement
     if (!(($0 as any) instanceof HTMLElement)) return 'Not Gem: not HTMLElement';
   }
 
@@ -28,7 +28,7 @@ export const getSelectedGem = (data: PanelStore): PanelStore | string => {
   };
 
   const funcToString = (func: () => void) => {
-    // bound 方法
+    // bound method
     if (func.toString() === 'function () { [native code] }') {
       return `function ${func.name} {...}`;
     } else {
@@ -137,7 +137,7 @@ export const getSelectedGem = (data: PanelStore): PanelStore | string => {
       type: typeof value,
     });
   });
-  // 已有的未观测 attribute
+  // Existing unobserved attribute
   attrs.forEach((attr) => {
     const value = $0.getAttribute(attr)!;
     data.attributes.push({
@@ -192,7 +192,7 @@ export const getSelectedGem = (data: PanelStore): PanelStore | string => {
     const selector = `[slot=${slot}]`;
     let element = isUnnamed ? $0.firstChild : $0.querySelector(selector);
     if (element instanceof HTMLSlotElement) {
-      // 只支持 inspect 第一个分配的元素
+      // Supports only inspecting the first allocated element.
       element = element.assignedElements()[0] || element;
     }
     const isNode = element && !(element instanceof Element);
@@ -240,7 +240,7 @@ export const getSelectedGem = (data: PanelStore): PanelStore | string => {
   });
   memberSet.forEach((key) => {
     memberSet.delete(key);
-    // GemElement 不允许覆盖内置生命周期，所以不考虑
+    // GemElement does not allow overriding built-in lifecycle methods, so this is not considered.
     if (elementMethod.has(key)) return;
     if (lifecycleMethod.has(key)) {
       data.lifecycleMethod.push({

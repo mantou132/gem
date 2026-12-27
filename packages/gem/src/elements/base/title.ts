@@ -1,15 +1,15 @@
 /**
- * 标题显示在：
+ * Title displayed at:
  *
- * - 桌面端 Tab 的 title
- * - 移动端 AppBar 的 title
+ * - Desktop tab's title
+ * - Mobile app bar's title
  *
- * 修改标题：titleStore 的 title 优先级高，比如 history 添加的 dialog Title
+ * Modify title: the title from titleStore has higher priority, for example, the dialog title added via history
  *
- * - `<gem-route>` 匹配路由时自动设置 `route.title`
- * - 修改路径（查询参数）时，`history` 默认设置 `title` 为空，运行 Modal 设置临时标题
- * - 数据获取后，手动调用 `Title.setTitle`
- * - `<gem-title>` 作为默认值设置
+ * - `<gem-route>` automatically sets `route.title` when matching a route.
+ * - When modifying the path (query parameter), set `history`'s `title` to empty by default, and temporarily set the title in the Modal.
+ * - After data acquisition, manually invoke `Title.setTitle`.
+ * - Sets `<gem-title>` as the default value
  */
 
 import { attribute, boolattribute, effect, mounted, shadow, template } from '../../lib/decorators';
@@ -17,7 +17,7 @@ import { titleStore } from '../../lib/history';
 import { GemElement, html } from '../../lib/reactive';
 import { connect } from '../../lib/store';
 
-// 避免重定向时的中间状态标题
+// Avoid intermediate state titles during redirection
 let timer: ReturnType<typeof setTimeout> | number = 0;
 const setTitle = (documentTitle: string) => {
   clearTimeout(timer);
@@ -39,7 +39,7 @@ export class GemTitleElement extends GemElement {
   @attribute suffix: string;
   @boolattribute inert: boolean;
 
-  // 没有后缀的当前标题
+  // Current title without suffix
   static title = document.title;
 
   static setTitle(title: string) {
@@ -58,7 +58,7 @@ export class GemTitleElement extends GemElement {
 
   @template()
   #content = () => {
-    // 多个 <gem-title> 时，最终 document.title 按渲染顺序决定
+    // When multiple <gem-title> elements are present, the final document.title is determined by rendering order.
     setDocumentTitle(this.textContent?.trim(), this.prefix, this.suffix);
     return html`${GemTitleElement.title}`;
   };

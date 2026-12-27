@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -40,7 +40,7 @@ const renderer = createRenderer({ app: html`<gemkit-outlet></gemkit-outlet>`, se
 
 const documentTemplate = '<!doctype html><html><head><title></title></head><body><!--gemkit-body--></body></html>';
 
-test('version: 数据文件和服务端元素的响应中包含客户端构建的版本', async ({ assert }) => {
+test('version: includes the client build version in data and server element responses', async ({ assert }) => {
   const data = await renderer.loadData(new Request('http://localhost/__data.json'));
   assert.deepEqual(await data.json(), { data: { [home.tag]: 'home' }, version: 'v1' });
   const body = JSON.stringify({ url: '/', elements: [{ tag: 'app-server-version', attrs: {}, props: {} }] });
@@ -53,24 +53,24 @@ test('version: 数据文件和服务端元素的响应中包含客户端构建�
   assert.equal(JSON.parse(files.get('/__elements.json')!).version, 'v1');
 });
 
-test('version: 数据文件来自另一个版本时客户端的代码已经过时', async ({ assert, mock }) => {
+test('version: detects stale client code when data comes from a different build', async ({ assert, mock }) => {
   const respond = (file: object) => mock.method(globalThis, 'fetch', async () => Response.json(file));
-  // 开发时没有版本
+  // No versioning during development
   respond({ data: { a: 1 } });
   assert.deepEqual(await fetchData('/__data.json', '/'), { data: { a: 1 } });
   respond({ data: { a: 1 }, version: 'v2' });
   await assert.rejects(fetchData('/__data.json', '/'), isOutdated);
-  // 跳转地址也属于新的版本
+  // The redirect URL also belongs to the new version.
   respond({ redirect: '/a', version: 'v2' });
   await assert.rejects(fetchData('/__data.json', '/'), isOutdated);
 });
 
-test('isOutdated: 重新部署后 chunk 加载失败', ({ assert }) => {
+test('isOutdated: detects chunk load failures after redeployment', ({ assert }) => {
   const chunkError = new Error('Loading chunk 1 failed.');
   chunkError.name = 'ChunkLoadError';
   assert.equal(isOutdated(chunkError), true);
   const cssError = new Error('Loading CSS chunk 1 failed.') as Error & { code?: string };
   cssError.code = 'CSS_CHUNK_LOAD_FAILED';
   assert.equal(isOutdated(cssError), true);
-  assert.equal(isOutdated(new TypeError('x is undefined')), false, '模块中的错误');
+  assert.equal(isOutdated(new TypeError('x is undefined')), false, 'Error in module');
 });

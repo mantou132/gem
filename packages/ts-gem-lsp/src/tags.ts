@@ -21,16 +21,16 @@ const SELECTOR_METHODS = new Set(['querySelector', 'querySelectorAll', 'closest'
 export interface TagInfo {
   tag: string;
   range: Range;
-  /** 在 `@customElement` 中定义，否则是模板中使用的标签 */
+  /** Defined in `@customElement`, otherwise the tag used in the template */
   isDefinition: boolean;
-  /** 模板中的标签，包含开始和结束标签 */
+  /** Tags in the template, including start and end tags */
   tagRanges?: Range[];
 }
 
 function getTagRanges(template: Template, node: HtmlNode) {
   const tag = node.tag!;
   const ranges = [template.toRangeFromOffsets(node.start + 1, node.start + 1 + tag.length)];
-  // 结束标签 `</tag>`
+  // End tag `</tag>`
   if (node.endTagStart !== undefined && node.end - node.endTagStart === tag.length + 3) {
     ranges.push(template.toRangeFromOffsets(node.endTagStart + 2, node.endTagStart + 2 + tag.length));
   }
@@ -63,14 +63,14 @@ function getCustomElementArg(node: ClassDeclaration) {
   }
 }
 
-/** `@customElement('my-tag')` 中的标签 */
+/** The tag in `@customElement('my-tag')` */
 function findDefinedTag(file: SourceFile, offset: number): TagInfo | undefined {
   const node = getTouchingToken(file, offset);
   if (!ts.ast.isStringLiteral(node) || !isCustomElementCall(node.parent)) return;
   return { tag: node.text, range: stringContentRange(file, node), isDefinition: true };
 }
 
-/** 选择器中的元素选择器，位置是选择器中的偏移 */
+/** Element selector within selector, position is offset within selector */
 function getSelectorTags(selector: string) {
   const result: { tag: string; start: number; end: number }[] = [];
   const visit = (node: CssNode) => {
@@ -83,8 +83,8 @@ function getSelectorTags(selector: string) {
 }
 
 /**
- * 字符串参数中的标签：`createElement('my-tag')` `customElements.get('my-tag')`
- * `querySelector('.list my-tag')` 等，位置是字符串内容中的偏移
+ * Label in string arguments: `createElement('my-tag')` `customElements.get('my-tag')`
+ * `querySelector('.list my-tag')` expects the offset position within the string content
  */
 function getCallTags(node: Node) {
   if (!ts.ast.isCallExpression(node) || !ts.ast.isPropertyAccessExpression(node.expression)) return;
@@ -103,7 +103,7 @@ function stringTagRange(file: SourceFile, arg: Node, start: number, end: number)
   return { start: toPosition(file.text, contentStart + start), end: toPosition(file.text, contentStart + end) };
 }
 
-/** 光标所在的字符串参数中的标签 */
+/** The tag within the string parameter at the cursor position */
 function findCallTag(file: SourceFile, offset: number): TagInfo | undefined {
   const token = getTouchingToken(file, offset);
   const call = token.parent && getCallTags(token.parent);
@@ -115,7 +115,7 @@ function findCallTag(file: SourceFile, offset: number): TagInfo | undefined {
   return { tag: found.tag, range, isDefinition: false, tagRanges: [range] };
 }
 
-/** 光标所在的模板标签名 */
+/** The template tag name at the cursor position */
 function findTemplateTag(file: SourceFile, offset: number): TagInfo | undefined {
   const template = findTemplate(file, offset);
   if (template?.kind !== 'html') return;
@@ -135,14 +135,14 @@ export function findTagAt(file: SourceFile, offset: number) {
   return findDefinedTag(file, offset) ?? findCallTag(file, offset) ?? findTemplateTag(file, offset);
 }
 
-/** 项目中的源文件，不包含依赖 */
+/** Source files in the project, excluding dependencies */
 export async function getProjectFiles(project: Project) {
   const fileNames = (await project.program.getSourceFileNames()).filter((name) => !isDepFile(name));
   const files = await Promise.all(fileNames.map((name) => project.program.getSourceFile(name)));
   return files.filter((file) => !!file);
 }
 
-/** 项目中所有使用和定义该标签的位置，包括 CSS 中的元素选择器 */
+/** All usage and definitions of the tag within the project, including element selectors in CSS */
 export async function findTagLocations(project: Project, tag: string, css: CssService): Promise<Location[]> {
   const locations: Location[] = [];
   for (const file of await getProjectFiles(project)) {

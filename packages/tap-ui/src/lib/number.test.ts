@@ -34,14 +34,14 @@ it('`formatToPrecision`', () => {
   expect(formatToPrecision(-2 / 3)).equal(-0.67);
 });
 
-it('`formatNumber` 默认选项', () => {
+it('formatNumber: uses the default options', () => {
   expect(formatNumber(1, {})).include({ number: '1', unit: '' });
   expect(formatNumber(10, {})).include({ number: '10', unit: '' });
   expect(formatNumber(10.01, {})).include({ number: '10.01', unit: '' });
   expect(formatNumber(10000, {})).include({ number: '10,000', unit: '' });
 });
 
-it('`formatNumber` 小数点', () => {
+it('formatNumber: formats decimal values', () => {
   expect(formatNumber(1, { dotAfterCount: 0 })).include({ number: '1', unit: '' });
   expect(formatNumber(10, { dotAfterCount: 1 })).include({ number: '10', unit: '' });
   expect(formatNumber(10, { dotAfterCount: 1, autoOmitFraction: false })).include({ number: '10.0', unit: '' });
@@ -54,7 +54,7 @@ it('`formatNumber` 小数点', () => {
   expect(formatNumber(10000.001, { dotAfterCount: 3 })).include({ number: '10,000.001', unit: '' });
 });
 
-it('`formatNumber` 固定进制格式化', () => {
+it('formatNumber: scales units by a fixed factor', () => {
   expect(formatNumber(1, { units: ['', '万', '亿'], unitSize: 10000 })).include({ number: '1', unit: '' });
   expect(formatNumber(10, { units: ['', '万', '亿'], unitSize: 10000 })).include({ number: '10', unit: '' });
   expect(formatNumber(100000, { units: ['', '万', '亿'], unitSize: 10000 })).include({
@@ -86,7 +86,7 @@ it('`formatNumber` 固定进制格式化', () => {
   });
 });
 
-it('`formatNumber` 千分位', () => {
+it('formatNumber: groups thousands', () => {
   expect(formatNumber(100, { units: [''], unitSize: 10 })).include({ number: '100', unit: '' });
   expect(formatNumber(1000, { units: [''], unitSize: 10 })).include({ number: '1,000', unit: '' });
   expect(formatNumber(1000000, { units: [''], unitSize: 10 })).include({ number: '1,000,000', unit: '' });
@@ -100,7 +100,7 @@ it('`formatNumber` 千分位', () => {
   });
 });
 
-it('`formatNumber` 非固定进制格式化', () => {
+it('formatNumber: supports different conversion factors between units', () => {
   expect(formatNumber(60 * 60 * 12, { units: ['秒', '分', '时', '天'], unitSize: [60, 60, 24] })).include({
     number: '12.00',
     unit: '时',
@@ -115,7 +115,7 @@ it('`formatNumber` 非固定进制格式化', () => {
   });
 });
 
-it('`formatNumber` 非固定进制小数进制格式化', () => {
+it('formatNumber: supports fractional conversion factors between units', () => {
   expect(formatNumber(0.1, { units: ['', '%'], unitSize: 1 / 100 })).include({ number: '10.00', unit: '%' });
   expect(formatNumber(0.001, { units: ['', '%'], unitSize: 1 / 100, level: 1 })).include({
     number: '0.10',

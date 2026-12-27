@@ -64,14 +64,14 @@ const style = css({
 });
 
 /**
- * 搜索页，空查询时显示搜索历史，有查询时显示结果
+ * Search page: show search history when no query is entered, show results when a query is present.
  *
- * 输入时发出 `search`，结果由调用方异步获取后设置 `items`；选择后只发出 `change`
+ * Emits `search` on input, with results asynchronously fetched and set into `items` by the caller. Emits only `change` upon selection.
  */
 @customElement('tap-pat-search')
 @adoptedStyle(style)
 @connectStore(locale)
-// 条目可传入模板，需要能被调用方样式化
+// Entries can be passed to a template and must be stylizable by the calling side.
 @light({ penetrable: true })
 export class TapPatSearchElement extends GemElement {
   @attribute heading: string;
@@ -101,7 +101,7 @@ export class TapPatSearchElement extends GemElement {
   };
 
   #onChange = (evt: CustomEvent<string>) => {
-    // `<tap-searchbar>` 的 `change` 会冒泡，避免和自身的 `change` 混淆
+    // The `change` event of `<tap-searchbar>` bubbles. Suppress interference with its own `change` event.
     evt.stopPropagation();
     this.#setQuery(evt.detail);
   };

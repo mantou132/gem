@@ -34,7 +34,7 @@ const nativeTypes: Record<DatePickerType, string> = {
   month: 'month',
 };
 
-// 原生值不带时区，按本地时间解析
+// Parse the native value as local time because it has no time zone.
 const parsers: Record<DatePickerType, (value: string) => Time> = {
   date: (value) => new Time(`${value}T00:00`),
   time: (value) => new Time(`1970-01-01T${value}`),
@@ -77,7 +77,7 @@ const style = css`
     background: ${theme.disabledColor};
   }
   .input {
-    /* 透明覆盖整个元素，点击直接打开原生选择器 */
+    /* Transparently covers the entire element. Clicking opens the native picker. */
     position: absolute;
     inset: 0;
     inline-size: 100%;
@@ -144,7 +144,7 @@ const style = css`
 `;
 
 /**
- * 包装原生日期/时间输入框，`value` 使用原生格式，例如 `2026-11-04`、`14:30`、`2026-11-04T14:30`、`2026-11`
+ * Wrap native date/time input fields, with `value` in native format, e.g. `2026-11-04`, `14:30`, `2026-11-04T14:30`, `2026-11`
  */
 @customElement('tap-date-picker')
 @adoptedStyle(style)
@@ -165,7 +165,7 @@ export class TapDatePickerElement extends GemElement {
   @attribute placeholder: string;
   @attribute min: string;
   @attribute max: string;
-  /**单位：`time`/`datetime` 为秒，`date` 为天，`month` 为月 */
+  /**Unit: `time`/`datetime` in seconds, `date` in days, `month` in months */
   @numattribute step: number;
   @boolattribute required: boolean;
   @boolattribute disabled: boolean;
@@ -200,7 +200,7 @@ export class TapDatePickerElement extends GemElement {
     const { value: element } = this.#inputRef;
     if (!element) return;
     this.change(element.value);
-    // 受控：外部未更新 `value` 时恢复原值
+    // Controlled: restore original value when external does not update `value`
     element.value = this.value;
   };
 

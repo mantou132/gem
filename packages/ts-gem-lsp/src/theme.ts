@@ -4,7 +4,7 @@ import type { Project } from 'typescript/async';
 import { findAncestor } from './template';
 import { ts } from './ts';
 
-/** 函数返回的对象字面量 `() => ({ | })` `return { | }` */
+/** The function returns an object literal `() => ({ | })` `return { | }` */
 function isReturnObject(node: ObjectLiteralExpression) {
   const { parent } = node;
   return (
@@ -13,7 +13,7 @@ function isReturnObject(node: ObjectLiteralExpression) {
   );
 }
 
-/** 返回对象中可以输入键的位置 */
+/** Return the positions in the object where input keys are allowed */
 function findReturnObject(file: SourceFile, offset: number) {
   const obj = findAncestor(ts.ast.getTokenAtPosition(file, offset), ts.ast.isObjectLiteralExpression);
   if (!obj || !isReturnObject(obj)) return;
@@ -23,7 +23,7 @@ function findReturnObject(file: SourceFile, offset: number) {
   return inInitializer ? undefined : obj;
 }
 
-/** 被装饰的成员，嵌套函数中的返回对象不是主题 */
+/** The decorated member. The returned object in a nested function is not the subject. */
 function findDecoratedMember(obj: Node) {
   for (let node = obj.parent; node; node = node.parent) {
     if (ts.ast.isPropertyDeclaration(node) || ts.ast.isMethodDeclaration(node)) return node;
@@ -40,7 +40,7 @@ function findDecoratedMember(obj: Node) {
 }
 
 /**
- * `@theme() #update = () => ({ | })` 中主题的键，主题由 `createDecoratorTheme({ ... })` 创建
+ * `@theme() #update = () => ({ | })` where the key refers to the theme created by `createDecoratorTheme({ ... })`
  */
 export async function getThemeKeys(project: Project, file: SourceFile, offset: number) {
   const obj = findReturnObject(file, offset);
@@ -67,10 +67,10 @@ export async function getThemeKeys(project: Project, file: SourceFile, offset: n
 }
 
 /**
- * 成员访问补全中类型为 `never` 的成员，例如 `state.|`
+ * Members of type `never` in member access completion, for example `state.|`
  */
 export async function getNeverMembers(project: Project, file: SourceFile, offset: number) {
-  // 跳过已输入的标识符
+  // Skip already entered identifier
   let dot = offset;
   while (dot > 0 && /[\w$#]/.test(file.text[dot - 1])) dot--;
   if (file.text[dot - 1] !== '.') return;

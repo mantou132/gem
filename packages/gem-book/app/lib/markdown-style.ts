@@ -3,12 +3,12 @@ import { mediaQuery } from '@mantou/gem/helper/mediaquery';
 
 import { primaryTextColor, theme } from './theme';
 
-/** 外部链接的图标，和 `icons.link` 一样 */
+/** Icon for external links, identical to `icons.link` */
 const LINK_ICON = `url("data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path d="M18.8,85.1h56c2.2,0,4-1.8,4-4v-32h-8v28h-48v-48h28v-8h-32c-2.2,0-4,1.8-4,4v56C14.8,83.3,16.6,85.1,18.8,85.1z"/><polygon points="45.7,48.7 51.3,54.3 77.2,28.5 77.2,37.2 85.2,37.2 85.2,14.9 62.8,14.9 62.8,22.9 71.5,22.9"/></svg>',
 )}")`;
 
-/** 服务端渲染的 Markdown 内容的样式 */
+/** Styling for server-rendered Markdown content */
 export const markdownStyle = css`
   .markdown {
     overflow-wrap: break-word;
@@ -28,7 +28,7 @@ export const markdownStyle = css`
       letter-spacing: -0.02em;
       margin: 0 0 1.5rem;
     }
-    /* 章节之间使用分隔线 */
+    /* A line separator is used between chapters. */
     h2 {
       font-size: 1.5rem;
       margin: 3rem 0 1rem;
@@ -150,7 +150,7 @@ export const markdownStyle = css`
       border-inline-start: 0.25rem solid rgb(from var(--highlight) r g b / 0.2);
       color: rgb(from ${theme.textColor} r g b / 0.8);
       break-inside: avoid;
-      /* 提示块 */
+      /* Tip block */
       &:is(.note, .tip, .important, .warning, .caution) {
         padding: 1rem 1.25rem;
         border: none;
@@ -216,11 +216,11 @@ export const markdownStyle = css`
     th {
       font-weight: normal;
     }
-    /* 可以编辑的代码，例如 <gbp-sandpack> 中，\`<gem-book-code>\` 高亮光标所在的行，不需要焦点框 */
+    /* Editable examples in <gbp-sandpack> already highlight the active line in \`<gem-book-code>\`, so omit the focus ring. */
     gem-book-code pre[contenteditable] {
       outline: none;
     }
-    /* 代码块中省略的行 */
+    /* omitted lines in the code block */
     .gap {
       color: rgb(from ${theme.textColor} r g b / 0.4);
       user-select: none;
@@ -248,7 +248,7 @@ export const markdownStyle = css`
     }
   }
 
-  /* 服务端高亮的代码 https://highlightjs.org/ */
+  /* Code for server-side highlighting https://highlightjs.org/ */
   :where(.hljs-comment, .hljs-quote) {
     color: var(--code-comment-color, light-dark(#6e6e6e, #8b949e));
     font-style: italic;

@@ -1,7 +1,7 @@
 import { _StoreListenerMap, connect, createStore } from '../lib/store';
 import { aTimeout, expect } from './utils';
 
-describe('store 测试', () => {
+describe('Stores', () => {
   it('create store', () => {
     const origin = { a: 1 };
     const store = createStore(origin);
@@ -26,7 +26,7 @@ describe('store 测试', () => {
   });
 });
 
-describe('store `name` `length` 字段', () => {
+describe('Store `name` and `length` properties', () => {
   it('create and update store', () => {
     const store = createStore({ name: 'guest', length: 1 });
     expect({ ...store }).to.deep.equal({ name: 'guest', length: 1 });

@@ -1,89 +1,89 @@
-//! Gem 元素 HMR 的编译期转换，运行时见 `@mantou/gem/helper/hmr`。
+//! Compile-time support for Gem HMR. See `@mantou/gem/helper/hmr` for the runtime.
 //!
-//! # 设计思路
+//! # Design
 //!
-//! 自定义元素无法热替换类：
+//! Three constraints prevent replacing a custom element class directly.
 //!
-//! - 同一个标签名只能 `customElements.define` 一次，已有实例和之后创建的实例
-//!   都只能使用第一次注册的类
-//! - ES 私有成员绑定在某一次类求值上，新类的方法无法访问老实例的 `#x`
-//! - 箭头函数字段在构造时绑定到实例，`@effect`、`@template` 等装饰器也在构造时
-//!   捕获函数引用，替换原型上的方法不会影响它们
+//! - Each tag can be registered only once with `customElements.define`.
+//!   Existing and future instances use the original class.
+//! - Private names belong to a single class evaluation. New methods cannot read an old instance's `#x`.
+//! - Arrow fields bind to the instance during construction. Decorators such as `@effect` and
+//!   `@template` capture function references then, so replacing prototype methods has no effect.
 //!
-//! 所以模块重新执行得到的新类只作为“补丁来源”：运行时把新类的成员合并到已注册的
-//! 老类上，已有实例和状态保持不变。本转换负责把类改写成可以被这样合并的形式，
-//! 并告诉运行时哪些变化无法合并、需要刷新页面。
+//! The runtime uses each newly evaluated class to patch the registered class in place,
+//! preserving existing instances and their state. This transform prepares members for patching
+//! and flags changes that require a page reload.
 //!
-//! # 编译期实现
+//! # Compile-time transforms
 //!
-//! - 私有成员公开化：`#x` 改为 `_private_{key}_x`，`#x in obj` 改为
-//!   `"_private_{key}_x" in obj`。`key` 是标签名（`-` 换成 `_`），没有
-//!   `@customElement` 的类使用 `hash_{文件名和类序号的哈希}`，用于基类等
-//! - 函数成员（方法、getter/setter、箭头函数字段、构造函数，包括静态和私有的）
-//!   拆成“代理 + 影子方法”：原位置保留代理，函数体移到
-//!   `_hmr_{public|private}_{key}_{name}[_get|_set]` 影子方法中。代理每次调用都
-//!   通过 `this._hmr_xxx(...)` 动态查找，运行时替换老类上的影子方法即可生效，
-//!   已绑定的箭头函数字段和装饰器捕获的引用也会调用到新代码。生成器和 async
-//!   修饰保留在影子方法上，代理直接返回其结果。构造函数的代理只调用无参
-//!   `super()`，再调用影子方法
-//! - 所有成员以 `[name, kind, isStatic, shadow?]` 记录到静态字段 `_defined_fields_`，
-//!   运行时据此增删成员：
-//!   - 非函数字段的 `kind` 来自第一个标识符形式的装饰器（`attribute`、`property`、
-//!     `state`、`part`、`slot` 等，其他为 `other`）
-//!   - 函数成员带上影子方法名：没有装饰器的方法和访问器为 `method`，箭头函数字段
-//!     为 `fn`；有装饰器的为 `other`（装饰器需要在构造时执行，增删需要刷新）；
-//!     构造函数为 `ctor`
-//! - 追加类装饰器 `_hmrRegisterClass(key)`。它是最内层装饰器，最先执行，
-//!   运行时以 `key` 找到老类并合并
-//! - 模块顶层 `const x = createStore(...)` 改为
-//!   `_hmrKeep("{文件哈希}_x", () => createStore(...))`，模块重新执行时返回同一个
-//!   store，元素的订阅和状态得以保留。没有使用 `hot.data`，因为 Rspack 不支持
-//!   `import.meta.webpackHot.data`（会被编译成 `undefined`）
-//! - 调用 HMR API：模块中有元素且不需要刷新时 `accept`；需要刷新时
-//!   webpack/`module.hot` 使用 `decline`。`import.meta.hot`（Vite）的 `decline`
-//!   是空操作，更新会被导入方 `accept` 而忽略，所以改为用 `hot.data` 标记已加载，
-//!   模块重新执行时直接 `location.reload()`；没有元素且不需要刷新的模块不生成
-//!   调用，由 host 冒泡给导入它的模块
+//! - Rewrite `#x` as `_private_{key}_x` and `#x in obj` as
+//!   `"_private_{key}_x" in obj`. The key is the tag name with hyphens replaced by underscores.
+//!   Classes without `@customElement` use a hash of the file name and class index.
+//! - Split methods, accessors, arrow fields, and constructors (including static and private members)
+//!   into a stable proxy and a replaceable implementation. Move the body into a shadow method named
+//!   `_hmr_{public|private}_{key}_{name}[_get|_set]`.
+//!   Each call looks up `this._hmr_xxx(...)` dynamically. Replacing the shadow method updates
+//!   bound arrow fields and references captured by decorators too. Keep generator and async
+//!   modifiers on the shadow method and return its result directly from the proxy.
+//!   Constructor proxies call `super()` without arguments before invoking the shadow method.
+//! - Record each member as `[name, kind, isStatic, shadow?]` in the static field `_defined_fields_`.
+//!   The runtime uses this metadata to add and remove members.
+//!   - For non-function fields, infer the kind from the first identifier decorator, such as
+//!     `attribute`, `property`, `state`, `part`, or `slot`. Fall back to `other`.
+//!   - Record the shadow method name for functions. Use `method` for undecorated methods and
+//!     accessors, `fn` for arrow fields, and `other` for decorated functions that require construction.
+//!     Constructors use `ctor`.
+//! - Append `_hmrRegisterClass(key)` as the innermost decorator so it runs first.
+//!   It finds the registered class by key and applies the patch.
+//! - Rewrite top-level `const x = createStore(...)` as
+//!   `_hmrKeep("{fileHash}_x", () => createStore(...))`. Reuse the store across module evaluations
+//!   to preserve subscriptions and state. Rspack compiles `import.meta.webpackHot.data` to
+//!   `undefined`, so the store cannot live in `hot.data`.
+//! - Accept updates for modules with patchable elements. When a reload is required,
+//!   call `module.hot.decline()` in webpack. Vite ignores `import.meta.hot.decline()`,
+//!   so an importer might accept the update silently. Mark the first evaluation in `hot.data`
+//!   and call `location.reload()` on subsequent evaluations. For modules without elements
+//!   or reload requirements, let the host propagate updates to importers.
 //!
-//! `@effect`/`@memo` 的依赖函数会被 `memo` 转换提升为静态方法 `_dep_fn_N`，
-//! 因此也会生成影子方法，依赖的修改可以热更新。
+//! The memo transform lifts dependency functions from `@effect` and `@memo` into static
+//! `_dep_fn_N` methods. Their shadow methods allow hot updates to dependencies.
 //!
-//! # 运行时配合
+//! # Runtime behavior
 //!
-//! 运行时比较新老类的 `_defined_fields_` 和元数据，能合并时：替换全部影子方法
-//! （让所有方法引用新模块的变量）、复制新增方法的代理、为新增箭头函数字段在原型上
-//! 定义按需创建代理的 getter、通过重放字段装饰器增删字段、同步元数据，然后重新渲染
-//! 已有实例。类装饰器返回一个 `Proxy`，使新模块中的
-//! `new MyElement()` 构造已注册的老类；模板字符串按内容复用老对象，未修改的模板
-//! 不会重建 DOM。
+//! Compare `_defined_fields_` and metadata across versions. Replace all shadow methods so
+//! they reference the new module, copy proxies for new methods, and install prototype getters
+//! that create arrow proxies on demand. Replay field decorators to add or remove fields,
+//! synchronize metadata, and rerender existing instances. The decorator returns a `Proxy`
+//! so `new MyElement()` still constructs the registered class. Reusing template strings
+//! by content preserves the DOM for unchanged templates.
 //!
-//! # 刷新页面的条件
+//! # When to reload
 //!
-//! 编译期（`need_reload`，作用于整个模块）：
+//! At compile time, set `need_reload` for the whole module in the following cases.
 //!
-//! - `@connectStore` 的参数是本地变量且不是被保留的 `createStore`
-//! - 模块中出现 `new.target` 或带参数的 `super(...)`
-//! - 构造函数有 TS 参数属性或带值的 `return`
-//! - 类没有 `@customElement` 且没有文件名（无法生成稳定的 `key`）
+//! - `@connectStore` references a local variable other than a preserved `createStore` result.
+//! - The module uses `new.target` or passes arguments to `super(...)`.
+//! - A constructor declares TypeScript parameter properties or returns a value.
+//! - A class lacks both `@customElement` and a file name, so no stable key is available.
 //!
-//! 运行时：增删 `other` 实例成员（普通字段、有装饰器的函数成员）、增删构造函数、
-//! 修改 `mode`/`penetrable`/`noBlocking`、连接的 store 不是同一对象。
+//! At runtime, reload when constructors or `other` instance members are added or removed,
+//! when `mode`, `penetrable`, or `noBlocking` changes, or when a connected store changes identity.
 //!
-//! # 技术限制
+//! # Limitations
 //!
-//! - `need_reload` 是模块级的：一个类需要刷新时，之后的类不再转换，整个模块
-//!   拒绝更新
-//! - 计算属性名的成员不转换，不能热更新
-//! - 私有名按最内层类改写，嵌套类访问外层类的 `#x` 会被改错
-//! - 构造函数中定义嵌套类时，嵌套类构造函数之后的 `return` 检测不到
-//! - 私有成员公开化后外部可以访问，`#x in obj` 变成字符串属性检查
-//! - `_hmrKeep` 只识别直接调用 `createStore` 标识符，别名导入或 `gem.createStore`
-//!   不会被保留；同一文件在页面中被加载两次时会共享同一个 store
-//! - 除依赖函数外，装饰器参数只在类定义时求值一次，修改不生效
-//! - 新实例仍由老类构造，字段初始值的修改不生效；新增的 attribute 不在浏览器
-//!   注册时的 `observedAttributes` 中，运行时改为首次读取属性时从 DOM 获取初始值
-//! - 静态字段值只对通过新模块类名读取生效，`this.constructor` 仍是老类
-//! - 修改过的模板字面量是新的模板，对应 DOM 会重建
+//! - Once a class requires a reload, stop transforming subsequent classes and decline
+//!   the update for the entire module.
+//! - Computed member names do not support hot updates.
+//! - Private names resolve against the innermost class, even for accesses to an outer class.
+//! - A nested constructor can mask subsequent value returns in the enclosing constructor.
+//! - Rewritten private members are public, and `#x in obj` becomes a string property check.
+//! - `_hmrKeep` recognizes only direct `createStore` calls. Aliases and `gem.createStore`
+//!   bypass it. Loading the same file twice on one page shares a single store.
+//! - Except for dependency functions, decorator arguments are evaluated only at class definition.
+//! - New instances retain the original field initializers. Newly added attributes are absent
+//!   from `observedAttributes`, so the runtime reads their initial values from the DOM on first access.
+//! - Updated static values are visible through the new class name. `this.constructor` still points to the original class.
+//! - Changed template literals create new templates and rebuild their DOM.
 
 use std::{mem, vec};
 
@@ -152,7 +152,7 @@ struct TransformVisitor {
     imported_names: IndexSet<Atom>,
     kept_names: IndexSet<Atom>,
     target: HmrTarget,
-    // 用来判断构造函数是否有带值的 `return`，进入内部函数时会暂时重置
+    // Used to check if the constructor has a `return` with a value. Temporarily resets upon entering an inner function.
     in_constructor: bool,
 }
 
@@ -174,7 +174,7 @@ impl TransformVisitor {
                 continue;
             }
             let sym = name.id.sym.clone();
-            // 不使用 `hot.data`，Rspack 不支持 `import.meta.webpackHot.data`
+            // Rspack does not support `import.meta.webpackHot.data` without using `hot.data`.
             let key = format!("{:x}_{}", hash_string(&self.filename), sym);
             let origin = mem::take(&mut **init);
             **init = quote!(
@@ -373,7 +373,7 @@ fn replace_to_proxy_function(
         );
     }
     if is_setter {
-        // setter 必须有且仅有一个参数，不能用 rest，否则下游解析会失败
+        // The setter must have exactly one parameter and cannot use rest parameters. Otherwise, downstream parsing will fail.
         return (
             mem::replace(&mut func.body, gen_proxy_body_setter(shadow_ident).into()),
             mem::replace(
@@ -507,7 +507,7 @@ fn transform_fn(
                     method.kind == MethodKind::Getter,
                     method.kind == MethodKind::Setter,
                 );
-                // 代理直接返回影子方法的结果（Promise/迭代器）
+                // The proxy directly returns the result of the shadow method (Promise/iterator)
                 let is_async = mem::take(&mut method.function.is_async);
                 let is_generator = mem::take(&mut method.function.is_generator);
                 (
@@ -560,7 +560,7 @@ fn transform_fn(
             )
         }
         ClassMember::ClassProp(mut prop) => {
-            // 计算属性名不支持
+            // Computation property name not supported
             if let (Some(origin_ident), Some(v)) = (prop.key.as_ident(), prop.value.as_mut()) {
                 if let Some(func) = v.as_mut_arrow() {
                     let shadow_ident =
@@ -644,7 +644,7 @@ struct FieldProp {
     name: String,
     kind: String,
     is_static: bool,
-    // 函数成员的影子方法名，运行时为新增的箭头函数字段生成代理
+    // Shadow method name for function members. Generates a proxy for runtime-added arrow function fields
     shadow: Option<String>,
 }
 
@@ -694,7 +694,7 @@ fn get_field(origin_member: &ClassMember) -> Option<FieldProp> {
     }
 }
 
-/// 函数成员：有装饰器的记为 `other`（增删需要刷新），构造函数记为 `ctor`
+/// Function members: marked as `other` if decorated (refresh required on add/delete). Marked as `ctor` for constructors
 fn get_fn_field(origin_member: &ClassMember, shadow_member: &ClassMember) -> Option<FieldProp> {
     let ClassMember::Method(shadow) = shadow_member else {
         return None;
@@ -940,7 +940,7 @@ impl VisitMut for TransformVisitor {
     }
 
     fn visit_mut_module_items(&mut self, node: &mut Vec<ModuleItem>) {
-        // 先于类处理，`connectStore` 需要判断 store 是否被保留
+        // Pre-process before class initialization; `connectStore` must check if the store is retained.
         for item in node.iter_mut() {
             let var = match item {
                 ModuleItem::Stmt(Stmt::Decl(Decl::Var(var))) => var,
@@ -960,8 +960,8 @@ impl VisitMut for TransformVisitor {
         };
 
         if self.need_reload {
-            // `import.meta.hot` 没有 `decline`，更新可能被导入方接受而被忽略，
-            // 所以模块重新执行时直接刷新页面
+            // `import.meta.hot` has no `decline`; updates may be accepted and ignored by the importing side.
+            // So when the module is re-executed, simply refresh the page.
             if self.target == HmrTarget::ImportMetaHot {
                 node.push(quote!(
                     "

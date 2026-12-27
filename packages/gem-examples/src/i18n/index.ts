@@ -15,7 +15,7 @@ const i18n = new I18n<typeof en>({
     de: {
       title: 'Das ist I18n',
     },
-    // 按需加载，也可以是 `() => import('./zh.json')`
+    // Lazy-loaded, alternatively `() => import('./zh.json')`
     zh: async () => ({ title: '这是 I18n' }),
   },
   onChange: console.log,

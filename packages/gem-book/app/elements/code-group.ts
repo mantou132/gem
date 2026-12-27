@@ -48,7 +48,7 @@ const style = css`
   }
 `;
 
-/** 默认显示的文件：`active` 的文件，否则是第一个没有隐藏的文件 */
+/** Default files shown: the files of `active`, otherwise the first non-hidden file. */
 export function getDefaultFile(files: CodeFile[]) {
   const active = files.findIndex(({ status }) => status === 'active');
   return active >= 0
@@ -59,12 +59,12 @@ export function getDefaultFile(files: CodeFile[]) {
       );
 }
 
-/** 子元素的插槽和 `files` 由服务端渲染 Markdown 时生成 */
+/** Child slots and `files` are generated when the server renders Markdown. */
 @customElement('gbp-code-group')
 @adoptedStyle(style)
 @shadow()
 export class GbpCodeGroupElement extends GemElement {
-  /** 代码块的文件名和状态，JSON */
+  /** File name and status of the code block, JSON */
   @attribute files: string;
 
   #state = createState({ current: -1 });

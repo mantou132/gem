@@ -11,12 +11,12 @@ static IMG_REG: Lazy<Regex> =
 
 enum AwaitItem {
     Img(Ident),
-    // 原始标识符和重命名后的 url 标识符
+    // Original identifier and renamed URL identifier
     ArrayBuffer(Ident, Ident),
 }
 
 struct TransformVisitor {
-    // 服务端没有 `Image`，`fetch` 也不能使用相对 URL，只改写成 `?url`
+    // No `Image` on the server, `fetch` cannot use relative URLs. Only rewrite to `?url`
     server: bool,
     await_items: Vec<AwaitItem>,
 }

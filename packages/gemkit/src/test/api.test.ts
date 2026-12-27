@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -13,7 +13,7 @@ import type { Params } from '../page';
 import { endpoint, type json } from '../request';
 import type { Jsonify, MergeActions, Serializable, StandardSchemaV1 } from '../types';
 
-test('createApi: 属性是路径，调用是参数，请求方法发送请求', async ({ assert, mock }) => {
+test('createApi: builds paths from properties and arguments and dispatches HTTP methods', async ({ assert, mock }) => {
   const calls: [string, RequestInit][] = [];
   mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     calls.push([url, init]);
@@ -35,19 +35,19 @@ test('createApi: 属性是路径，调用是参数，请求方法发送请求', 
   ]);
   await apis.api.likes.GET({ page: '2' });
   assert.deepEqual(calls.at(-1), ['/api/likes?page=2', { method: 'GET', headers: { [CLIENT_HEADER]: '1' } }]);
-  // 值为 `undefined` 的字段不发送
+  // Fields with value `undefined` are not sent.
   await apis.api.likes.GET({ page: 2, tag: undefined });
   assert.equal(calls.at(-1)![0], '/api/likes?page=2');
   await apis.api.likes.GET({ tag: undefined });
   assert.equal(calls.at(-1)![0], '/api/likes');
-  // 剩余参数
+  // Remaining parameters
   await apis.files('a', 'b/c').DELETE();
   assert.deepEqual(calls.at(-1), ['/files/a/b%2Fc', { method: 'DELETE', headers: { [CLIENT_HEADER]: '1' } }]);
-  // 不是 JSON 时得到原始响应
+  // Return raw response when not JSON
   assert.equal(await (await apis['rss.xml'].GET()).text(), '<rss></rss>');
-  // 错误
+  // Error
   await assert.rejects(apis.api.locked.POST(), (err) => err instanceof HttpError && err.status === 403);
-  // 跳转时客户端导航，页面渲染后以 `RedirectError` reject，`finally` 会执行
+  // On client navigation, after page rendering, a `RedirectError` is rejected. The `finally` block will execute.
   const pushed = mock.method(history, 'push', () => {});
   let settled = false;
   await assert.rejects(
@@ -56,11 +56,13 @@ test('createApi: 属性是路径，调用是参数，请求方法发送请求', 
   );
   assert.equal(settled, true);
   assert.deepEqual(pushed.mock.calls[0].arguments[0], { path: '/me', query: '', hash: '' });
-  // 不是 thenable
+  // Not a thenable
   assert.equal(typeof (await apis.api), 'function');
 });
 
-test('formActions: action 名称和结果的类型来自 `actions`，返回表单的剩余属性', ({ assert }) => {
+test('formActions: infers action names and results from `actions` and returns spreadable form attributes', ({
+  assert,
+}) => {
   const actions = {
     login: async () => ({ errors: ['invalid'] }),
     logout: () => {},
@@ -74,11 +76,11 @@ test('formActions: action 名称和结果的类型来自 `actions`，返回表�
   assert.equal(props.action, '?/login');
   assert.equal(typeof props.onsubmit, 'function');
   assert.equal(logout().action, '?/logout');
-  // @ts-expect-error 不存在的 action
+  // @ts-expect-error Invalid action
   formActions<typeof actions>().register;
 });
 
-test('formActions: 回调的结果区分成功和 `fail`，`data` 是 JSON 转换后的类型', () => {
+test('formActions: distinguishes success from `fail` and infers serialized `data`', () => {
   const actions = {
     sign: async (ok: boolean) => (ok ? { id: 1, at: new Date() } : fail(400, { error: 'required' as const })),
     reset: () => {},
@@ -91,29 +93,29 @@ test('formActions: 回调的结果区分成功和 `fail`，`data` 是 JSON 转�
     }
     if (result.type === 'failure') {
       const value: { error: 'required' } = result.data;
-      // @ts-expect-error 不是成功的结果
+      // @ts-expect-error Not the result of success
       result.data.id;
       return value;
     }
     const location: string = result.type === 'redirect' ? result.location : result.error.message;
     return location;
   });
-  // 没有返回值时 `data` 是 `undefined`
+  // When no return value is present, `data` is `undefined`.
   reset((result) => {
     const value: undefined = result.type === 'success' ? result.data : undefined;
     return value;
   });
-  // 没有提交过时是 `undefined`，只有成功和 `fail` 的结果
+  // No submission is `undefined`. Only successful and `fail` outcomes.
   void (() => {
     const result = sign.result;
-    // @ts-expect-error 可能是 `undefined`
+    // @ts-expect-error Could be `undefined`
     result.type;
-    // @ts-expect-error 不包括跳转
+    // @ts-expect-error Redirects are excluded.
     if (result?.type === 'redirect') return;
   });
 });
 
-test('formActions: `result` 读取 `actionStore` 中同名 action 的结果', ({ assert }) => {
+test('formActions: reads the matching action result from `actionStore`', ({ assert }) => {
   const { sign, other } = formActions<{ sign: () => ActionFailure<{ error: string }>; other: () => null }>();
   actionStore({ name: 'sign', result: { type: 'failure', status: 400, data: { error: 'required' } } });
   assert.deepEqual(sign.result, { type: 'failure', status: 400, data: { error: 'required' } });
@@ -122,7 +124,7 @@ test('formActions: `result` 读取 `actionStore` 中同名 action 的结果', ({
   assert.equal(sign.result, undefined);
 });
 
-test('EndpointMethods: `GET` `DELETE` 的输入只能是查询参数能表示的值', () => {
+test('EndpointMethods: restricts `GET` and `DELETE` inputs to query parameters', () => {
   type Methods = EndpointMethods<{
     GET: (ctx: unknown, input: { page: number; tags: string[] }) => null;
     DELETE: (ctx: unknown, input?: { id: string; force?: boolean }) => null;
@@ -130,16 +132,16 @@ test('EndpointMethods: `GET` `DELETE` 的输入只能是查询参数能表示的
   }>;
   const call = <F extends (...args: any) => any>(_: F, ...args: Parameters<F>) => args;
   const methods = {} as Methods;
-  // @ts-expect-error 数组不能作为查询参数
+  // @ts-expect-error Arrays cannot be used as query parameters
   call(methods.GET, { page: 1, tags: ['a'] });
   call(methods.DELETE, { id: 'a', force: true });
   call(methods.DELETE);
-  // 请求体可以是任意 JSON
+  // The request body can be any JSON.
   call(methods.POST, { tags: ['a'] });
 });
 
-test('EndpointMethods: `endpoint` 的参数是 schema 的输入类型，输入是 `unknown` 的字段使用输出类型', () => {
-  // 只用到类型，和 zod 的 `input`、`output` 一致
+test('EndpointMethods: uses schema input types and falls back to output types for `unknown` fields', () => {
+  // Only using types, and consistent with zod's `input` and `output`.
   const schema = <I, O>() => ({}) as StandardSchemaV1<I, O>;
   type Methods = EndpointMethods<{
     // `z.object({ count: z.number().default(1) }).default({ count: 1 })`
@@ -153,27 +155,27 @@ test('EndpointMethods: `endpoint` 的参数是 schema 的输入类型，输入�
   }>;
   const call = <F extends (...args: any) => any>(_: F, ...args: Parameters<F>) => args;
   const methods = {} as Methods;
-  // 有默认值时可以省略
+  // Can be omitted when a default value is provided.
   call(methods.POST);
   call(methods.POST, {});
   call(methods.POST, { count: 1 });
   // @ts-expect-error
   call(methods.POST, { count: '1' });
-  // 转换的输入是 `unknown`，使用输出类型
+  // The input to the conversion is `unknown`, using output type
   call(methods.GET, { page: 2 });
   // @ts-expect-error
   call(methods.GET, { page: 'x' });
-  // @ts-expect-error 必须传入
+  // @ts-expect-error Must be passed
   call(methods.GET);
-  // `transform` 之前的类型
+  // Type before `transform`
   call(methods.PUT, { at: '2026-01-01' });
   // @ts-expect-error
   call(methods.PUT, { at: new Date() });
-  // 处理函数得到的是输出类型
+  // The handling function returns an output type
   endpoint(schema<{ count?: number } | undefined, { count: number }>(), (_, { count }) => count.toFixed());
 });
 
-test('EndpointMethods: 结果是转换成 JSON 后的类型，`json()` 的响应是它的数据', async () => {
+test('EndpointMethods: infers serialized results and unwraps `json()` responses', async () => {
   type Methods = EndpointMethods<{
     GET: () => { at: Date; count: number };
     POST: () => Promise<ReturnType<typeof json<{ id: number }>>>;
@@ -184,10 +186,10 @@ test('EndpointMethods: 结果是转换成 JSON 后的类型，`json()` 的响应
   const methods = {} as Methods;
   const result = <F extends (...args: any) => Promise<any>>(_: F) => ({}) as Awaited<ReturnType<F>>;
   const get: { at: string; count: number } = result(methods.GET);
-  // @ts-expect-error `Date` 转换成字符串
+  // @ts-expect-error Convert `Date` to string
   const getBad: { at: Date } = result(methods.GET);
   const post: { id: number } = result(methods.POST);
-  // @ts-expect-error 不是原始的 `Response`
+  // @ts-expect-error Not the original `Response`
   const postBad: Response = result(methods.POST);
   const put: Response = result(methods.PUT);
   const del: null = result(methods.DELETE);
@@ -195,7 +197,7 @@ test('EndpointMethods: 结果是转换成 JSON 后的类型，`json()` 的响应
   void [get, getBad, post, postBad, put, del, patch];
 });
 
-test('Jsonify: JSON 序列化后的类型', () => {
+test('Jsonify: models the result of JSON serialization', () => {
   type Data = Jsonify<{
     date: Date;
     count: number;
@@ -204,9 +206,9 @@ test('Jsonify: JSON 序列化后的类型', () => {
     skipped: undefined;
   }>;
   const data: Data = { date: '', count: 1, nested: { list: ['a', null], at: [''] } };
-  // @ts-expect-error `Date` 转换成字符串
+  // @ts-expect-error Convert `Date` to string
   data.date = new Date();
-  // @ts-expect-error 函数和值为 `undefined` 的字段被去掉
+  // @ts-expect-error Functions and fields with values of `undefined` are omitted.
   data.nested.fn;
   // @ts-expect-error
   data.skipped;
@@ -215,7 +217,7 @@ test('Jsonify: JSON 序列化后的类型', () => {
   void [optional, any];
 });
 
-test('MergeActions: 从外到内合并 actions，内层同名的覆盖外层的', () => {
+test('MergeActions: lets inner actions override inherited actions by name', () => {
   type Root = { actions: { logout: () => 'root'; shared: () => 'root' } };
   type Blog = { actions: { shared: () => 'blog' } };
   type Page = { load: () => null };
@@ -225,15 +227,15 @@ test('MergeActions: 从外到内合并 actions，内层同名的覆盖外层的'
     return value;
   });
   shared((result) => {
-    // @ts-expect-error 被内层的覆盖
+    // @ts-expect-error Overridden by the inner layer
     const value: 'root' | undefined = result.type === 'success' ? result.data : undefined;
     return value;
   });
-  // @ts-expect-error 没有 actions 的模块
+  // @ts-expect-error Module without actions
   formActions<MergeActions<[Page]>>().logout;
 });
 
-test('Serializable: 允许 JSON 值和带 `toJSON` 的对象，拒绝不可序列化值', () => {
+test('Serializable: accepts JSON values and objects with `toJSON` and rejects unsupported types', () => {
   const ok: Serializable[] = [
     'str',
     1,
@@ -243,15 +245,15 @@ test('Serializable: 允许 JSON 值和带 `toJSON` 的对象，拒绝不可序�
     new Date(),
     { a: 1, nested: [new Date(), { ok: true }] },
   ];
-  // @ts-expect-error `bigint` 不可序列化
+  // @ts-expect-error `bigint` is not serializable
   const big: Serializable = 1n;
-  // @ts-expect-error 函数不可序列化
+  // @ts-expect-error Function is not serializable
   const fn: Serializable = () => {};
-  // @ts-expect-error `symbol` 不可序列化
+  // @ts-expect-error `symbol` is not serializable
   const sym: Serializable = Symbol('x');
-  // @ts-expect-error `Map` 不可序列化
+  // @ts-expect-error `Map` is not serializable
   const map: Serializable = new Map([['a', 1]]);
-  // @ts-expect-error `Set` 不可序列化
+  // @ts-expect-error `Set` is not serializable
   const set: Serializable = new Set([1, 2]);
   void [ok, big, fn, sym, map, set];
 });

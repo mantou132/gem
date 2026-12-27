@@ -37,7 +37,7 @@ export class IsoUserElement extends GemElement {
   #render = () => html`${userStore.name}@${this.#state.path}`;
 }
 
-// 等待期间其他请求修改 store
+// Other requests modify the store during waiting period
 @customElement('iso-writer')
 export class IsoWriterElement extends GemElement {
   @server()
@@ -63,7 +63,7 @@ export class IsoI18nElement extends GemElement {
 
 const text = (result: string) => result.replace(/<!--[^>]*-->/g, '').replace(/<[^>]+>/g, '');
 
-test('并发渲染：每个请求有独立的 store、history 和 location', async ({ assert }) => {
+test('isolates stores, history, and location across concurrent requests', async ({ assert }) => {
   const names = ['alice', 'bob', 'carol-long-name', 'd'];
   const results = await Promise.all(
     names.map((name) =>
@@ -77,10 +77,10 @@ test('并发渲染：每个请求有独立的 store、history 和 location', asy
     results.map((r) => text(r).split('{')[0]),
     names.map((name) => `${name}@/${name}`),
   );
-  assert.equal(userStore.name, 'guest', '不修改全局的值');
+  assert.equal(userStore.name, 'guest', 'Do not modify global values');
 });
 
-test('并发渲染：其他请求更新 store 不影响当前请求的元素', async ({ assert }) => {
+test('isolates elements from store updates in other requests', async ({ assert }) => {
   const [a, b] = await Promise.all([
     runInRequest(() => {
       userStore({ name: 'alice' });
@@ -93,7 +93,7 @@ test('并发渲染：其他请求更新 store 不影响当前请求的元素', a
   assert.equal(userStore.name, 'guest');
 });
 
-test('runInRequest：在同一个请求中设置状态后渲染', async ({ assert }) => {
+test('runInRequest: renders with state set in the same request', async ({ assert }) => {
   const result = await runInRequest(async () => {
     userStore({ name: 'inner' });
     await delay(1);
@@ -103,7 +103,7 @@ test('runInRequest：在同一个请求中设置状态后渲染', async ({ asser
   assert.equal(userStore.name, 'guest');
 });
 
-test('runInRequest：请求中修改 basePath', async ({ assert }) => {
+test('runInRequest: scopes basePath changes to the current request', async ({ assert }) => {
   const result = await runInRequest(() => {
     history.basePath = '/zh';
     return renderToString(html`<iso-user></iso-user>`, { url: 'http://localhost/a' });
@@ -112,7 +112,7 @@ test('runInRequest：请求中修改 basePath', async ({ assert }) => {
   assert.equal(history.basePath, '');
 });
 
-test('并发渲染：每个请求有独立的 I18n 语言', async ({ assert }) => {
+test('isolates the active language across concurrent requests', async ({ assert }) => {
   const results = await Promise.all(
     ['en', 'zh'].map((lang) =>
       runInRequest(async () => {
@@ -125,10 +125,10 @@ test('并发渲染：每个请求有独立的 I18n 语言', async ({ assert }) =
     results.map((r) => text(r).split('{')[0]),
     ['Hello', '你好'],
   );
-  assert.equal(i18n.currentLanguage, 'en', '不修改全局的语言');
+  assert.equal(i18n.currentLanguage, 'en', 'Do not modify the global language');
 });
 
-test('并发渲染：主题样式只应用到当前请求', async ({ assert }) => {
+test('scopes theme styles to the current request', async ({ assert }) => {
   const colors = ['blue', 'green'];
   const results = await Promise.all(
     colors.map((textColor) =>
@@ -143,7 +143,9 @@ test('并发渲染：主题样式只应用到当前请求', async ({ assert }) =
   assert.match(await renderToString(themed()), /--text-color-app-theme:red;/);
 });
 
-test('并发请求切换语言后首次导入同一个子模块，每个请求加载自己的语言', async ({ assert }) => {
+test('loads the correct language per request when concurrent requests first import the same submodule', async ({
+  assert,
+}) => {
   const app = new I18n({ fallbackLanguage: 'en', resources: { en: {}, ja: {} } });
   const createPage = () =>
     app.createSubModule('page', {

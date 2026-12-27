@@ -159,7 +159,7 @@ const style = css`
       padding-inline-start: 0.5rem;
       border-inline-start: 1px solid ${theme.borderColor};
     }
-    /* 顶层的分组之间使用分隔线 */
+    /* Separator lines are used between top-level groups. */
     > ul > li:has(> details):not(:first-child),
     > ul > li:has(> details) + li {
       margin-top: 0.75rem;
@@ -206,7 +206,7 @@ const style = css`
         background: rgb(from ${theme.primaryColor} r g b / 0.12);
       }
     }
-    /* 顶层的页面和分组标题一样 */
+    /* The top-level page and group title are the same. */
     > ul > li > .link {
       font-weight: 600;
       &:not(.current) {
@@ -234,7 +234,7 @@ const style = css`
       margin: 0;
     }
   }
-  /* 首页和没有侧边栏的页面 */
+  /* Homepage and pages without sidebar */
   .full {
     grid-template-columns: minmax(0, 1fr);
     .sidebar {
@@ -305,7 +305,7 @@ const style = css`
 
 @layout()
 @adoptedStyle(style)
-// 侧边栏等使用已渲染的页面的路径，和页面同时切换，否则新页面加载完成前旧页面会显示在新的布局中
+// Sidebar and other components use the route of already rendered pages, switching concurrently with the page. Otherwise, the old page would be displayed in the new layout before the new page fully loads.
 @connectStore(routeStore)
 export default class RootLayout extends GemElement {
   @property data?: Site;
@@ -322,15 +322,15 @@ export default class RootLayout extends GemElement {
     history.push({ path: (evt.target as HTMLSelectElement).value });
   };
 
-  // 在渲染页面中的插件前更新，服务端渲染时也一样，页面相关的数据由页面更新
+  // Update before rendering page plugins, and likewise during server-side rendering. Page-related data is updated by the page.
   @memo((i) => [i.data])
   #updateBookStore = () => bookStore({ lang: i18n.currentLanguage, site: this.data });
 
-  // 新页面显示时关闭菜单
+  // Close the menu when a new page is displayed.
   @effect(() => [routeStore.path, i18n.currentLanguage])
   #closeMenu = () => this.#state({ menuOpen: false });
 
-  // 导航可能是目录，目录中的页面都高亮
+  // Navigation might be a directory, and all pages within the directory are highlighted.
   #renderNav = (cls: string) =>
     this.data &&
     getContent(this.data, routeStore.path).nav.map(

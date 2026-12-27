@@ -1,4 +1,4 @@
-// 服务端和客户端共享
+// Shared between server and client
 
 type DirectiveResult = {
   _$litDirective$: new (partInfo: object) => { render(...values: unknown[]): unknown };
@@ -10,7 +10,7 @@ export const childPartInfo = { type: 2 };
 const isDirectiveResult = (value: unknown): value is DirectiveResult =>
   !!value && typeof value === 'object' && '_$litDirective$' in value;
 
-/** 指令的值使用 `render` 的结果，服务端渲染和水合时使用，例如 `keyed` 渲染其中的模板 */
+/** The instruction value uses the result of `render`, employed during server-side rendering and hydration, for example, the template within `keyed` rendering. */
 export function resolveDirective(value: unknown, partInfo: object): unknown {
   if (!isDirectiveResult(value)) return value;
   const directive = new value._$litDirective$(partInfo);

@@ -2,7 +2,7 @@ import path from 'node:path';
 import { after } from 'node:test';
 import { Worker } from 'node:worker_threads';
 
-// 服务端渲染在 worker 中执行，和客户端的 DOM 环境隔离
+// Server-side rendering executes in a worker and is isolated from the client's DOM environment.
 const worker = new Worker(`require('tsx/cjs');require(${JSON.stringify(path.join(__dirname, 'ssr-worker.ts'))})`, {
   eval: true,
 });
@@ -20,7 +20,7 @@ worker.on('message', ({ id, html, error }) => {
   error ? reject(error) : resolve(html);
 });
 
-/** 在服务端渲染 fixture 模块导出的函数的返回值，返回值也可以是 `[result, options]` */
+/** In server-side rendering, the fixture module-exported function's return value can be `[result, options]`. */
 export function ssr(fixture: string, name: string, ...args: unknown[]) {
   return new Promise<string>((resolve, reject) => {
     pending.set(++id, { resolve, reject });

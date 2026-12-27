@@ -15,20 +15,20 @@ export { createPath, matchPath } from '../../lib/utils';
 type Params = Record<string, string>;
 
 export interface RouteItem<T = unknown> {
-  // 支持 *
-  // 支持 /a/*
-  // 不支持相对路径
-  // 不能匹配查询字符串
+  // Supports *
+  // Supports /a/*
+  // Relative paths are not supported
+  // Cannot match query string
   pattern: string;
   redirect?: string;
   content?: TemplateResult;
-  // 返回 `undefined` 意味着不会执行 `render`， 支持 React 等组件挂载到 `<gem-route>` 元素下
+  // Returning `undefined` means `render` will not be executed, enabling React-like component mounting under `<gem-route>` elements.
   getContent?: (
     params: Params,
     renderRoot: DocumentFragment | GemLightRouteElement,
   ) => TemplateResult | undefined | Promise<TemplateResult | undefined>;
   title?: string;
-  // 用来传递数据
+  // Used to pass data
   data?: T;
 }
 
@@ -48,7 +48,7 @@ export type RouteTrigger = {
 
 const scrollPositionMap = new Map<string, number>();
 
-// 导航到了新的历史记录，前进、后退和页面加载时为 `false`
+// Navigated to a new history entry, returns `false` for forward, backward, and page reload.
 let pushed = false;
 
 @light({ penetrable: true })
@@ -56,37 +56,37 @@ export class GemLightRouteElement extends GemElement {
   @boolattribute transition: boolean;
   @property routes?: RouteItem[] | RoutesObject;
   /**
-   * 路由更新后更新的 store，能从中读取到安全的路由数据
+   * The store updated after route refresh contains safe route data that can be read from it.
    *
    * @example
    * const locationStore = GemRouteElement.createLocationStore()
    * html`<gem-route .locationStore=${locationStore}>`
    */
   @property locationStore?: ReturnType<(typeof GemRouteElement)['createLocationStore']>;
-  @property key?: any; // 除了 href 提供另外一种方式来更新，比如语言更新也需要刷新 <gem-route>
+  @property key?: any; // Besides the href providing an alternative way to update, such as language updates, also require a <gem-route> refresh.
   @emitter loading: Emitter<RouteItem | null>;
   @emitter beforeroutechange: Emitter<RouteItem | null>;
-  @emitter routechange: Emitter<RouteItem | null>; // path 改变或者 key 改变，包含初始渲染
+  @emitter routechange: Emitter<RouteItem | null>; // Path or key changes, including initial render
   @emitter error: Emitter<any>;
 
   /**
-   * 自动让滚动容器恢复滚动位置，导航到新的历史记录时滚动到顶部，
-   * 函数返回空值时不处理当前路由，例如只有子路由渲染后才需要滚动
+   * Automatically restore the scroll position of the scroll container, scrolling to the top when navigating to a new history entry.
+   * The function does not handle route navigation when returning null, for example, scrolling is only needed after child routes have rendered.
    */
   @property scrollContainer?: Element | (() => Element | null | undefined);
-  /**恢复滚动位置前等待，例如等待异步加载的内容撑开滚动容器 */
+  /**Wait before restoring scroll position, e.g., waiting for asynchronously loaded content to expand the scroll container */
   @property scrollWait?: () => Promise<unknown>;
-  /**默认当有 `hash` 时不进行滚动 */
+  /**Default to not scroll when `hash` is present. */
   @property scrollIgnoreHash?: boolean;
 
   @property trigger: RouteTrigger = history;
 
-  /**当前使用的路由对象 */
+  /**The currently used router object */
   currentRoute: RouteItem | null;
-  /**当前匹配的路由的 params */
+  /**The params of the currently matched route */
   currentParams: Params = {};
 
-  /**不要多个 `<gem-route>` 共享，因为那样会导致后面的元素卸载前触发更新 */
+  /**Do not share multiple `<gem-route>` instances, as that would trigger updates before subsequent elements are unmounted. */
   static createLocationStore = () => {
     const { path, query, hash, data } = history.getParams();
     return createStore({ path, query, hash, data, params: {} as Params });
@@ -131,7 +131,7 @@ export class GemLightRouteElement extends GemElement {
     });
   };
 
-  // 已经处理过滚动的历史记录，同一条历史记录重新渲染时保持滚动位置
+  // Already handled scroll history. Maintains scroll position when re-rendering the same history entry.
   #scrolledKey?: string;
 
   #updateScrollContainerPosition = async () => {
@@ -142,11 +142,11 @@ export class GemLightRouteElement extends GemElement {
     const scrollTop = scrollPositionMap.get(key);
     if (!pushed && scrollTop !== undefined) {
       await this.scrollWait?.();
-      // 等待时可能已经导航
+      // Navigation might have occurred during waiting.
       if (key === history.currentKey) container.scroll(0, scrollTop);
       return;
     }
-    // 前进、后退或者页面加载时位置未知（例如刷新后），保持浏览器恢复的位置，浏览器只恢复文档的滚动位置
+    // Go forward, backward, or when page loads with unknown position (e.g., after refresh), restore browser's scroll position. Browser restores only the document's scroll position.
     if (!pushed && container === document.scrollingElement) return;
     if (this.scrollIgnoreHash || !history.getParams().hash) container.scroll(0, 0);
   };
@@ -159,9 +159,9 @@ export class GemLightRouteElement extends GemElement {
     this.currentParams = params;
     const changeContent = async () => {
       this.#state({ content });
-      // 要确保新页面能读取到新路由数据
+      // Ensure the new page can access the updated route data.
       this.#updateLocationStore();
-      // 等待页面渲染完成
+      // Wait for the page to be fully rendered
       await Promise.resolve();
       this.#updateScrollContainerPosition();
       this.routechange(this.currentRoute);
@@ -177,7 +177,7 @@ export class GemLightRouteElement extends GemElement {
   #rememberScrollPosition = () => {
     if (!this.scrollContainer) return;
     return addListener(history, 'beforechange', () => {
-      // 前进和后退时浏览器的历史记录已经改变，Gem 的还没有改变
+      // Browser history is updated on forward and backward navigation, but Gem's history has not changed.
       pushed = globalThis.history.state?.$key === history.currentKey;
       const container = this.#scrollContainer;
       if (container) scrollPositionMap.set(history.currentKey, container.scrollTop);
@@ -195,7 +195,7 @@ export class GemLightRouteElement extends GemElement {
 
   @effect((i) => i.#updateContentDep())
   #updateContent = ([key, path]: any, old?: any) => {
-    // 只有查询参数改变
+    // Only the query parameters have changed.
     if (old && key === old[0] && path === old[1]) {
       this.#updateLocationStore();
       return;
@@ -216,7 +216,7 @@ export class GemLightRouteElement extends GemElement {
     return content === INIT_CONTENT ? html`<slot></slot>` : content;
   };
 
-  // 重写 `update`，并暴露为公共字段
+  // Rewrite `update` and expose it as a public field
   update = async () => {
     const { path, hash, query } = this.trigger.getParams();
     const { route, params = {} } = GemRouteElement.findRoute(this.routes, path);
@@ -230,7 +230,7 @@ export class GemLightRouteElement extends GemElement {
       return;
     }
     if (this.trigger === history) {
-      // 嵌套路由执行顺序也是从父到子
+      // Nested route execution order is also from parent to child.
       if (location.href !== titleStore.url || route?.title) {
         titleStore({ url: location.href, title: route?.title });
       }

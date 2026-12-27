@@ -11,7 +11,7 @@ snapshot.setDefaultSnapshotSerializers([(v) => v]);
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gemkit-'));
 after(() => fs.rmSync(tmpDir, { recursive: true }));
 
-/** 在临时目录中创建文件，可以指定内容，返回根目录 */
+/** Create a file in the temporary directory with specified content, return to the root directory */
 function createFixture(files: (string | [file: string, content: string])[]) {
   const root = fs.mkdtempSync(path.join(tmpDir, 'app-'));
   for (const item of files) {
@@ -46,7 +46,7 @@ const pageFiles: (string | [string, string])[] = [
   'src/pages/api/likes/top.server.ts',
 ];
 
-test('scanPages: 页面、layout 和标签名', ({ assert }) => {
+test('scanPages: discovers pages, layouts, and tag names', ({ assert }) => {
   const root = createFixture(pageFiles);
   const pagesDir = path.join(root, 'src/pages');
   const { root: layout, error } = scanPages(pagesDir);
@@ -54,7 +54,7 @@ test('scanPages: 页面、layout 和标签名', ({ assert }) => {
 
   assert.equal(layout.tag, 'gemkit-layout-root');
   assert.equal(rel(layout.file), '_layout.ts');
-  // `_` 开头、`.d.ts` 和测试文件不是页面，没有 layout 的目录中的页面属于上级 layout
+  // Pages starting with `_`, having `.d.ts` or test files, or directories without a layout belong to the parent layout.
   assert.deepEqual(
     layout.pages.map(({ pattern, tag }) => [pattern, tag]),
     [
@@ -84,7 +84,7 @@ test('scanPages: 页面、layout 和标签名', ({ assert }) => {
   assert.deepEqual(error && { ...error, file: rel(error.file) }, { file: '_error.ts', tag: 'gemkit-page-error' });
 });
 
-test('scanPages: 没有同名页面模块的 `*.server.ts` 是 API 路由', ({ assert }) => {
+test('scanPages: treats a standalone `*.server.ts` file as an API route', ({ assert }) => {
   const root = createFixture(pageFiles);
   const pagesDir = path.join(root, 'src/pages');
   const { endpoints } = scanPages(pagesDir);
@@ -99,7 +99,7 @@ test('scanPages: 没有同名页面模块的 `*.server.ts` 是 API 路由', ({ a
   );
 });
 
-test('scanPages: 没有 layout 和错误页面', ({ assert }) => {
+test('scanPages: handles projects without layouts or error pages', ({ assert }) => {
   const root = createFixture(['src/pages/index.ts']);
   const { root: layout, error } = scanPages(path.join(root, 'src/pages'));
   assert.equal(layout.tag, '');
@@ -107,19 +107,19 @@ test('scanPages: 没有 layout 和错误页面', ({ assert }) => {
   assert.equal(error, undefined);
 });
 
-test('scanPages: 标签名重复时报错', ({ assert }) => {
+test('scanPages: rejects duplicate tag names', ({ assert }) => {
   const root = createFixture(['src/pages/a-b.ts', 'src/pages/a_b.ts']);
   assert.throws(() => scanPages(path.join(root, 'src/pages')), /have the same tag `gemkit-page-a-b`/);
 });
 
-test('scanPages: API 路由和页面的路径相同时报错', ({ assert }) => {
+test('scanPages: rejects API routes that conflict with page paths', ({ assert }) => {
   const root = createFixture(['src/pages/post/[id].ts', 'src/pages/post/[slug].server.ts']);
   assert.throws(() => scanPages(path.join(root, 'src/pages')), /have the same path `\/post\/:slug`/);
   const index = createFixture(['src/pages/blog.ts', 'src/pages/blog/index.server.ts']);
   assert.throws(() => scanPages(path.join(index, 'src/pages')), /have the same path `\/blog`/);
 });
 
-test('scanPages: 路由分组不是路径的一部分，分组的 layout 匹配其中的页面和子 layout', ({ assert }) => {
+test('scanPages: excludes groups from URLs and applies group layouts to descendant routes', ({ assert }) => {
   const root = createFixture([
     'src/pages/index.ts',
     'src/pages/(marketing)/_layout.ts',
@@ -157,12 +157,12 @@ test('scanPages: 路由分组不是路径的一部分，分组的 layout 匹配�
   );
 });
 
-test('scanPages: 不同路由分组中的页面路径相同时报错', ({ assert }) => {
+test('scanPages: rejects duplicate page paths across route groups', ({ assert }) => {
   const root = createFixture(['src/pages/(a)/about.ts', 'src/pages/(b)/about.ts']);
   assert.throws(() => scanPages(path.join(root, 'src/pages')), /have the same path `\/about`/);
 });
 
-test('generate: 路由分组的 layout 的多个路由使用同一个模板', ({ assert }) => {
+test('generate: shares a layout template across routes in a group', ({ assert }) => {
   const root = createFixture(['src/pages/(site)/_layout.ts', 'src/pages/(site)/a.ts', 'src/pages/(site)/b.ts']);
   generate(root, {});
   const routes = fs.readFileSync(path.join(root, '.gemkit/routes.ts'), 'utf8');
@@ -170,7 +170,7 @@ test('generate: 路由分组的 layout 的多个路由使用同一个模板', ({
   assert.match(routes, /layout0\("\/a"\),\n\s+layout0\("\/b"\),/);
 });
 
-test('generate: 生成路由和入口文件', ({ assert }) => {
+test('generate: emits route and entry files', ({ assert }) => {
   const root = createFixture([
     ...pageFiles,
     'src/app.ts',
@@ -196,7 +196,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
     'tsconfig.json',
     'types',
   ]);
-  // 生成目录忽略自身
+  // Generate directory ignoring itself
   assert.equal(read('.gitignore'), '*\n');
   assert.equal(read('package.json'), '{ "type": "module", "sideEffects": true }\n');
   assert.snapshot(read('routes.ts'));
@@ -211,7 +211,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
   assert.match(client, /startClient\(\{"title":"Site","titleTemplate":"%s \| Site"\}\);/);
 
   const server = read('server.ts');
-  // 服务端使用 `routes.ts` 中的页面路由匹配，API 路由只在服务端入口中
+  // The server uses page route matching from `routes.ts`; API routes are only defined in the server entry point.
   assert.doesNotMatch(server, /pattern: '\/blog/);
   assert.match(
     server,
@@ -221,10 +221,10 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
   assert.match(server, /'gemkit-page-blog-slug': \(\) => import\("..\/src\/pages\/blog\/\[slug\].server"\),/);
   assert.match(server, /import \* as appServerModule from "..\/src\/app.server";/);
   assert.match(server, /^ {2}appServerModule,$/m);
-  // 客户端路由不能引用 `*.server.ts`
+  // Client router cannot reference `*.server.ts`
   assert.doesNotMatch(read('routes.ts'), /\.server/);
 
-  // 只引用服务端模块的类型，构建时会移除
+  // Only importing type declarations from server-side modules will cause them to be stripped during build.
   assert.snapshot(read('api.ts'));
 
   assert.deepEqual(JSON.parse(read('tsconfig.json')), {
@@ -242,7 +242,7 @@ test('generate: 生成路由和入口文件', ({ assert }) => {
   });
 });
 
-test('generate: 每个页面、布局和 API 路由的参数类型，来自文件路径', ({ assert }) => {
+test('generate: derives parameter types for pages, layouts, and API routes from file paths', ({ assert }) => {
   const root = createFixture([
     'src/pages/_layout.ts',
     'src/pages/index.ts',
@@ -261,26 +261,26 @@ test('generate: 每个页面、布局和 API 路由的参数类型，来自文�
 
   assert.equal(params('_layout.$types.d.ts'), '{}');
   assert.equal(params('index.$types.d.ts'), '{}');
-  // 布局不包括子路由的参数，路由分组不是路径的一部分
+  // Layout does not include child route parameters. Route groups are not part of the path.
   assert.equal(params('[lang]/_layout.$types.d.ts'), '{ "lang": string }');
   assert.equal(params('[lang]/(docs)/_layout.$types.d.ts'), '{ "lang": string }');
   assert.equal(params('[lang]/(docs)/[...path].$types.d.ts'), '{ "lang": string; "path": string }');
-  // 页面模块和服务端模块使用同一个类型文件
+  // Page and server modules use the same type file
   assert.equal(params('[lang]/blog/[slug].$types.d.ts'), '{ "lang": string; "slug": string }');
   assert.equal(params('api/likes/[slug].$types.d.ts'), '{ "slug": string }');
   const read = (file: string) => fs.readFileSync(path.join(typesDir, file), 'utf8');
-  // API 路由只有处理函数的类型
+  // API routes have only the type for the handler function
   const endpoint = read('api/likes/[slug].$types.d.ts');
   assert.match(endpoint, /export type ServerContext = Context<Params>;/);
   assert.match(endpoint, /export type Handler = RequestHandler<Params>;/);
   assert.doesNotMatch(endpoint, /Actions|ServerData|Paths/);
-  // 有服务端模块时 `ServerData` 是它的 `load` 的结果，路径相对于源码
+  // When a server module exists, `ServerData` is the result of its `load`, with the path relative to the source code.
   const post = read('[lang]/blog/[slug].$types.d.ts');
   assert.match(post, /export type ServerData = typeof import\("\.\/\[slug\]\.server"\) extends/);
   assert.match(post, /export type Actions = /);
   assert.match(post, /export type Paths = /);
   assert.match(read('index.$types.d.ts'), /export type ServerData = undefined;/);
-  // 表单可以提交到上层布局和自己的 actions，从外到内，路径相对于源码
+  // The form can be submitted to upper layout and its own actions, from outer to inner, relative to the source code.
   assert.match(
     post,
     /export type FormActions = MergeActions<\[typeof import\("\.\.\/_layout\.server"\), typeof import\("\.\/\[slug\]\.server"\)\]>;/,
@@ -290,10 +290,10 @@ test('generate: 每个页面、布局和 API 路由的参数类型，来自文�
     /export type FormActions = MergeActions<\[typeof import\("\.\.\/_layout\.server"\)\]>;/,
   );
   assert.match(read('index.$types.d.ts'), /export type FormActions = MergeActions<\[\]>;/);
-  // `paths` 只对页面有效
+  // `paths` is valid only for pages
   assert.doesNotMatch(read('[lang]/_layout.$types.d.ts'), /Paths/);
 
-  // 删除或者改名的路由不再有类型文件
+  // Routes that are deleted or renamed no longer have type files.
   fs.renameSync(
     path.join(root, 'src/pages/api/likes/[slug].server.ts'),
     path.join(root, 'src/pages/api/likes/[id].server.ts'),
@@ -302,15 +302,15 @@ test('generate: 每个页面、布局和 API 路由的参数类型，来自文�
   generate(root, {});
   assert.equal(params('api/likes/[id].$types.d.ts'), '{ "id": string }');
   assert.equal(fs.existsSync(path.join(typesDir, 'api/likes/[slug].$types.d.ts')), false);
-  assert.equal(fs.existsSync(path.join(typesDir, '[lang]/blog')), false, '空目录也删除');
+  assert.equal(fs.existsSync(path.join(typesDir, '[lang]/blog')), false, 'Empty directories are also deleted');
 });
 
-test('generate: 路径中有保留名称的 API 路由不在 `$gemkit/api` 中，返回警告', ({ assert }) => {
+test('generate: warns and omits API routes with reserved path segments from `$gemkit/api`', ({ assert }) => {
   const root = createFixture([
     'src/pages/api/then/[id].server.ts',
     'src/pages/api/items/GET.server.ts',
     'src/pages/api/user-info.server.ts',
-    // 参数名不是路径的静态部分
+    // Parameter name is not a static part of the path
     'src/pages/api/likes/[then].server.ts',
   ]);
   const { warnings } = generate(root, {});
@@ -322,22 +322,22 @@ test('generate: 路径中有保留名称的 API 路由不在 `$gemkit/api` 中�
   assert.doesNotMatch(api, /"then"|"GET"|items/);
   assert.match(api, /"user-info": EndpointMethods/);
   assert.match(api, /\(then: string\): EndpointMethods/);
-  // 服务端仍然处理这些路由
+  // The server still handles these routes.
   assert.match(fs.readFileSync(path.join(root, '.gemkit/server.ts'), 'utf8'), /pattern: '\/api\/then\/:id'/);
 });
 
-test('generate: 根目录剩余参数页面排在首页之后', ({ assert }) => {
+test('generate: places the root catch-all route after the home page', ({ assert }) => {
   const root = createFixture(['src/pages/index.ts', 'src/pages/[...rest].ts', 'src/pages/files/[...path].ts']);
   generate(root, {});
   const routes = fs.readFileSync(path.join(root, '.gemkit/routes.ts'), 'utf8');
-  // `*` 能匹配空片段，所以 `/` 要排在 `/*` 之前
+  // `*` matches an empty fragment, so `/` must come before `/*`.
   assert.deepEqual(
     [...routes.matchAll(/pageRoute\("([^"]+)"/g)].map(([, pattern]) => pattern),
     ['/files/*', '/', '/*'],
   );
 });
 
-test('generate: 没有语言文件', ({ assert }) => {
+test('generate: supports projects without language files', ({ assert }) => {
   const root = createFixture(['src/pages/index.ts']);
   generate(root, {});
   const i18n = fs.readFileSync(path.join(root, '.gemkit/i18n.ts'), 'utf8');
@@ -345,12 +345,12 @@ test('generate: 没有语言文件', ({ assert }) => {
   assert.match(i18n, /export const languages: string\[\] = \[\];/);
 });
 
-test('generate: 指定的默认语言不存在时报错', ({ assert }) => {
+test('generate: rejects missing default languages', ({ assert }) => {
   const root = createFixture(['src/pages/index.ts', 'src/locales/en.json']);
   assert.throws(() => generate(root, { defaultLanguage: 'fr' }), /not found `src\/locales\/fr.json`/);
 });
 
-test('generate: 默认语言也使用路径前缀', ({ assert }) => {
+test('generate: prefixes paths even for the default language', ({ assert }) => {
   const root = createFixture(['src/pages/index.ts', 'src/locales/en.json', 'src/locales/zh.json']);
   generate(root, { prefixDefaultLanguage: true });
   const i18n = fs.readFileSync(path.join(root, '.gemkit/i18n.ts'), 'utf8');
@@ -359,7 +359,7 @@ test('generate: 默认语言也使用路径前缀', ({ assert }) => {
   assert.match(server, /^ {2}prefixDefaultLanguage,$/m);
 });
 
-test('generate: 使用其他目录中的页面和语言文件', ({ assert }) => {
+test('generate: resolves pages and language files in custom directories', ({ assert }) => {
   const root = createFixture(['theme/pages/index.ts', 'theme/locales/en.json', 'theme/app.ts']);
   generate(root, { srcDir: 'theme' });
   const read = (file: string) => fs.readFileSync(path.join(root, '.gemkit', file), 'utf8');
@@ -375,7 +375,7 @@ test('generate: 使用其他目录中的页面和语言文件', ({ assert }) => 
   );
 });
 
-test('scanPages: `ssr = false` 对 layout 中的页面都有效，分析是否导出了 `load`', ({ assert }) => {
+test('scanPages: propagates `ssr = false` from layouts and detects `load` exports', ({ assert }) => {
   const root = createFixture([
     'src/pages/_layout.ts',
     'src/pages/index.ts',
@@ -398,7 +398,7 @@ test('scanPages: `ssr = false` 对 layout 中的页面都有效，分析是否�
   ]);
   const [{ layout: app }] = layout.layouts;
   assert.deepEqual(pick(app), ['gemkit-layout-app', false, false]);
-  // `export *` 不能确定，认为导出了 `load`
+  // `export *` is ambiguous. Assuming it exports `load`.
   assert.deepEqual(app.pages.map(pick), [['gemkit-page-app-index', false, true]]);
   const [{ layout: settings }] = app.layouts;
   assert.deepEqual(
@@ -410,7 +410,7 @@ test('scanPages: `ssr = false` 对 layout 中的页面都有效，分析是否�
   );
 });
 
-test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只在客户端执行', ({ assert }) => {
+test('generate: runs `src/app.ts` only on the client when the root layout sets `ssr = false`', ({ assert }) => {
   const root = createFixture([
     'src/pages/_layout.ts',
     ['src/pages/_layout.server.ts', 'export const ssr = false;'],
@@ -422,7 +422,7 @@ test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只�
   assert.deepEqual(generate(root, {}), { spa: true, clientRoutes: true, warnings: [] });
   const read = (file: string) => fs.readFileSync(path.join(root, '.gemkit', file), 'utf8');
   const routes = read('routes.ts');
-  // 服务端构建时替换成空模块
+  // Replace with an empty module during server-side build.
   assert.match(routes, /import \* as RootLayout from "..\/src\/pages\/_layout\?gemkit-client";/);
   assert.match(
     routes,
@@ -432,7 +432,7 @@ test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只�
     routes,
     /load: \(\) => import\(\/\* webpackChunkName: "gemkit-page-index" \*\/ "..\/src\/pages\/index\?gemkit-client"\), ssr: false \}/,
   );
-  // 没有 `load`，客户端不请求数据
+  // Without `load`, the client will not request data.
   assert.match(routes, /load: async \(\) => RootLayout, server: true, noLoad: true, ssr: false \}/);
   assert.match(
     read('client.ts'),
@@ -443,7 +443,7 @@ test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只�
 
   const ssr = createFixture(['src/pages/_layout.ts', 'src/pages/index.ts', 'src/app.ts', 'src/app.client.ts']);
   assert.deepEqual(generate(ssr, {}), { spa: false, clientRoutes: false, warnings: [] });
-  // 有 `ssr = false` 的页面时输出外壳页面作为后备页面
+  // Output the shell page as fallback page when `ssr = false` is present.
   const mixed = createFixture([
     'src/pages/index.ts',
     'src/pages/play.ts',
@@ -454,7 +454,7 @@ test('generate: 根 layout `ssr = false` 时是单页应用，`src/app.ts` 只�
   assert.doesNotMatch(fs.readFileSync(path.join(ssr, '.gemkit/server.ts'), 'utf8'), /app.client/);
 });
 
-test('generate: links 只包含页面，路径和参数随文件更新', ({ assert }) => {
+test('generate: tracks page paths and parameters as files change', ({ assert }) => {
   const root = createFixture([
     'src/pages/index.ts',
     'src/pages/_error.ts',
@@ -484,15 +484,15 @@ test('generate: links 只包含页面，路径和参数随文件更新', ({ asse
     `import { path, routes } from './.gemkit/links';
     path('/about');
     path('/:gid/*', { gid: '42', rest: 'a/b' });
-    // @ts-expect-error 已删除页面
+    // @ts-expect-error Page deleted
     routes['/'];
-    // @ts-expect-error 参数已改名
+    // @ts-expect-error Parameter renamed
     path('/:id/*', { id: '42', rest: 'a/b' });
-    // @ts-expect-error 缺少参数
+    // @ts-expect-error Missing parameter
     path('/:gid/*');
-    // @ts-expect-error 参数名错误
+    // @ts-expect-error Incorrect parameter name
     path('/:gid/*', { id: '42', rest: 'a/b' });
-    // @ts-expect-error 静态页面不接受参数
+    // @ts-expect-error Static pages do not accept parameters
     path('/about', {});
     `,
   );
@@ -506,7 +506,7 @@ test('generate: links 只包含页面，路径和参数随文件更新', ({ asse
   );
 });
 
-test('语言目录和无前缀的嵌套路由组', ({ assert }) => {
+test('supports language directories and nested route groups without locale prefixes', ({ assert }) => {
   const root = createFixture([
     'src/locales/en/basic.json',
     'src/locales/ja/basic.json',

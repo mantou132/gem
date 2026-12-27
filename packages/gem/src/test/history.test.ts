@@ -1,12 +1,12 @@
 import { createHistoryParams, history } from '../lib/history';
 import { aTimeout, expect, nextFrame, waitForPopState } from './utils';
 
-describe('history 测试', () => {
+describe('History', () => {
   afterEach(() => {
     history.basePath = '';
   });
 
-  it('createHistoryParams 用 params 生成路径，保留其他导航选项', () => {
+  it('createHistoryParams: builds the path from parameters and preserves other navigation options', () => {
     const options = { query: '?tab=info', hash: '#details', data: { from: '/' } };
     expect(createHistoryParams({ pattern: '/game/:gid' }, { ...options, params: { gid: '42' } })).to.deep.equal({
       ...options,
@@ -16,7 +16,7 @@ describe('history 测试', () => {
   });
 
   it('hash', async () => {
-    // 等待浏览器就绪
+    // Wait for browser to be ready
     await nextFrame();
     const historyLength = window.history.length;
     const hash = window.location.hash;
@@ -69,7 +69,7 @@ describe('history 测试', () => {
   });
   it('keep title when only hash changed', async () => {
     history.replace({ title: 'Page' });
-    // 模拟应用格式化 document.title
+    // Simulate application formatting of document.title
     document.title = 'Page | Site';
     location.hash = '#x';
     await aTimeout(10);
@@ -115,31 +115,28 @@ describe('history 测试', () => {
     let state = { open: true };
     const close = () => (state = { open: false });
     const open = () => (state = { open: true });
-    // 打开 modal
+    // Open modal
     history.push({ close });
     await aTimeout(10);
     expect(() => history.push({ data: { $key: 1 } })).to.throw();
-    // 关闭 modal
+    // Close modal
     await waitForPopState(() => history.back());
     expect(state.open).to.false;
-    // 打开 modal
+    // Open modal
     await waitForPopState(() => history.forward());
-    // 替换 close
+    // Replace close
     history.replace({ close, open });
     await aTimeout(10);
     expect(window.history?.state?.$hasOpenHandle).to.true;
     await aTimeout(10);
     expect(window.location.href).to.equal(href);
-    // 跳转页面
     history.pushIgnoreCloseHandle({ path: '/b' });
     await aTimeout(10);
     expect(window.location.pathname).to.equal('/b');
-    // 返回首页
     await waitForPopState(() => history.back());
     expect(state.open).to.be.false;
     await waitForPopState(() => history.forward());
     expect(window.location.pathname).to.equal('/b');
-    // 点击链接
     history.pushIgnoreCloseHandle({ path: '/c' });
     await aTimeout(10);
     expect(window.location.pathname).to.equal('/c');
@@ -162,7 +159,7 @@ describe('history 测试', () => {
     expect(window.location.pathname).to.equal('/c');
     expect(new URLSearchParams(location.search).get('tab')).to.equal('bb');
   });
-  // 在一个 window 中测试，所以 `basePath` 的测试必须放最后
+  // Testing within a window, so the `basePath` test must be placed last.
   it('basePath', async () => {
     history.push({ path: '/d' });
     await aTimeout(10);

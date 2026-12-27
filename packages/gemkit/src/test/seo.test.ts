@@ -46,7 +46,7 @@ setOutlets({
 
 const TEMPLATE = '<!doctype html><html><head><title></title></head><body><!--gemkit-body--></body></html>';
 
-test('formatSitemap / sitemap: 转义、去重并输出标准 XML 与响应头', async () => {
+test('sitemap: escapes and deduplicates URLs and returns XML with the correct headers', async () => {
   const res = sitemap(
     [
       'https://example.com/',
@@ -81,7 +81,7 @@ test('formatSitemap / sitemap: 转义、去重并输出标准 XML 与响应头',
   assert.match(body, /<changefreq>daily<\/changefreq><priority>0\.8<\/priority>/);
 });
 
-test('server SEO: 配置 site 时在 200 页面输出 canonical 和多语言 hreflang，404 页面不输出', async () => {
+test('server SEO: emits canonical and alternate links for successful pages and omits them on 404 pages', async () => {
   const renderer = createRenderer({
     app: html`<gemkit-outlet></gemkit-outlet>`,
     site: 'https://example.com',
@@ -108,7 +108,7 @@ test('server SEO: 配置 site 时在 200 页面输出 canonical 和多语言 hre
   assert.doesNotMatch(notFoundHtml, /rel="canonical"/);
 });
 
-test('server SEO: 未配置 site 时不输出 canonical；跳转页状态码不是 200', async () => {
+test('server SEO: omits canonical links without a site URL and preserves redirect status codes', async () => {
   const renderer = createRenderer({
     app: html`<gemkit-outlet></gemkit-outlet>`,
     languages: ['en', 'zh'],
@@ -126,14 +126,14 @@ test('server SEO: 未配置 site 时不输出 canonical；跳转页状态码不�
   assert.equal(pageResult?.status, 200);
 });
 
-test('htmlTemplate: 将静态 HTML 字符串作为模版渲染，服务端不写入全局缓存', () => {
+test('htmlTemplate: renders static HTML without populating the global server cache', () => {
   const first = htmlTemplate('<p>hello</p>');
   const second = htmlTemplate('<p>hello</p>');
   assert.deepEqual(first.strings.raw, ['<p>hello</p>']);
   assert.notEqual(first.strings, second.strings);
 });
 
-test('SEO：官网、无前缀页面和仅部分语言可用的动态页面', () => {
+test('SEO: limits alternate links to available locales and emits only a canonical link for unprefixed pages', () => {
   const links = (path: string, languages: string[]) =>
     getSeoLinks('https://example.com', path, languages, 'en', (lang) => `/${lang}/privacy`);
   assert.deepEqual(

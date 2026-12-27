@@ -7,19 +7,19 @@ import type { Template } from './template';
 import { findAncestor, findTemplates } from './template';
 import { ts } from './ts';
 
-/** 模板所在的元素类 */
+/** The class of the element containing the template */
 export function getElementClass(template: Template) {
   return findAncestor(template.node, (node): node is ClassDeclaration => {
     return ts.ast.isClassDeclaration(node) && !!getTagFromDecorator(node);
   });
 }
 
-/** 变量引用解析到其初始值，可能在其他文件中 */
+/** Variable reference resolved to its initial value, possibly defined in another file. */
 async function resolveStyleExpression(project: Project, node: Node): Promise<Node | undefined> {
   if (!ts.ast.isIdentifier(node)) return node;
   const { checker } = project;
   let symbol = await checker.getSymbolAtLocation(node);
-  // 从其他模块导入
+  // Import from other modules
   if (symbol && symbol.flags & ts.api.SymbolFlags.Alias) symbol = await checker.getAliasedSymbol(symbol);
   const declaration = await symbol?.valueDeclaration?.resolve(project);
   if (!declaration || !ts.ast.isVariableDeclaration(declaration) || !declaration.initializer) return;
@@ -27,7 +27,7 @@ async function resolveStyleExpression(project: Project, node: Node): Promise<Nod
 }
 
 /**
- * 元素通过 `@adoptedStyle` 使用的样式模板，不支持获取继承类的样式
+ * Style templates used via `@adoptedStyle` do not support retrieving inherited class styles.
  */
 export async function getElementStyles(project: Project, element: ClassDeclaration) {
   const args = (element.modifiers ?? []).flatMap((modifier) => {
@@ -41,27 +41,27 @@ export async function getElementStyles(project: Project, element: ClassDeclarati
   );
 }
 
-/** 元素样式中的类名和 id（带 `#`），值是选择器在样式模板中的位置 */
+/** Class and ID names (with `#`) in element styles, where the value is the position of the selector in the style template */
 export async function getElementSelectors(project: Project, element: ClassDeclaration, css: CssService) {
   const styles = await getElementStyles(project, element);
   return styles.flatMap((template) => css.classIdSelectors(template).map((selector) => ({ ...selector, template })));
 }
 
-/** `classMap({ | })` 中可以输入键的位置 */
+/** The positions where keys can be input in `classMap({ | })` */
 export function findClassMapObject(file: SourceFile, offset: number) {
   const token = ts.ast.getTokenAtPosition(file, offset);
   const obj = findAncestor(token, ts.ast.isObjectLiteralExpression) as ObjectLiteralExpression | undefined;
   const call = obj?.parent;
   if (!obj || !call || !ts.ast.isCallExpression(call) || !ts.ast.isIdentifier(call.expression)) return;
   if (call.expression.text !== 'classMap') return;
-  // 在值中不是键
+  // Not a key in the value
   const inInitializer = obj.properties.some(
     (p) => ts.ast.isPropertyAssignment(p) && offset > p.initializer.getStart(file) && offset <= p.initializer.end,
   );
   return inInitializer ? undefined : obj;
 }
 
-/** 元素样式中还没有使用的类名 */
+/** Class names not yet used in element styles */
 export async function getClassMapKeys(project: Project, file: SourceFile, offset: number, css: CssService) {
   const obj = findClassMapObject(file, offset);
   const element = obj && findAncestor(obj, (node): node is ClassDeclaration => ts.ast.isClassDeclaration(node));

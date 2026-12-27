@@ -17,7 +17,7 @@ const style = css`
   }
 `;
 
-// 让 tap-button 样式等于 dy-button
+// Make the tap-button style equal to dy-button
 (TapButtonElement[Symbol.metadata] as Metadata).adoptedStyleSheets?.push(style);
 
 const dropdownStyle = css`

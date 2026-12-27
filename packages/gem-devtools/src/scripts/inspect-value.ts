@@ -8,7 +8,7 @@ export const inspectValue = (path: Path, token: string) => {
   if (value instanceof Element || value instanceof CharacterData) {
     let element = value;
     if (element instanceof HTMLSlotElement) {
-      // 只支持 inspect 第一个分配的元素
+      // Supports only inspecting the first allocated element.
       element = element.assignedElements()[0] || value;
     }
     inspect(element);

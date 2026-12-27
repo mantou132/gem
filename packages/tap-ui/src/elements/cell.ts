@@ -139,7 +139,7 @@ export type CellItem = {
   onChange?: (checked: boolean) => void;
 };
 
-// 内容可被外部样式化，类名使用生成的唯一名称，避免被外部同名规则意外命中
+// Content can be styled externally. Class names use generated unique identifiers to prevent unintended matching by external rules with the same name.
 export const groupStyle = css({
   $: `
     display: block;

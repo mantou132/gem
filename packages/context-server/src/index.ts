@@ -18,7 +18,7 @@ async function fetchText(url: string) {
   return res.text();
 }
 
-// `llms.txt` 列出了所有页面的 Markdown 链接
+// `llms.txt` lists Markdown links for all pages
 async function downloadDocs(source: Source) {
   const llmsUrl = sources[source];
   const index = await fetchText(llmsUrl);

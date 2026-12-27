@@ -23,25 +23,25 @@ function mount(html: string) {
   return container;
 }
 
-test('stores: 创建有 key 的 store 时使用服务端的值', async ({ assert }) => {
+test('stores: initializes keyed stores with server values', async ({ assert }) => {
   mount(await ssr('stores.ts', 'withStore', 'bob'));
   assert.equal(createStore({ nickname: 'guest' }, 'user').nickname, 'bob');
-  assert.equal(createStore({ nickname: 'guest' }).nickname, 'guest', '没有 key 的 store 不恢复');
+  assert.equal(createStore({ nickname: 'guest' }).nickname, 'guest', 'A store without a key will not be restored');
 });
 
-test('theme: 有 key 的主题服务端和客户端的变量名一致', async ({ assert }) => {
+test('theme: generates consistent variable names for keyed themes on the server and client', async ({ assert }) => {
   const html = await ssr('themes.ts', 'themed');
   assert.equal(theme.textColor, 'var(--text-color-app-theme)');
-  assert.equal(html.includes('--text-color-app-theme:red;'), true, '服务端定义的变量名');
-  assert.equal(html.includes(`color: ${theme.textColor};`), true, '服务端使用的变量名');
+  assert.equal(html.includes('--text-color-app-theme:red;'), true, 'Variable names defined on the server side');
+  assert.equal(html.includes(`color: ${theme.textColor};`), true, 'Variable names used on the server side');
 });
 
-test('theme: 首次渲染时输出每个元素的实例主题', async ({ assert }) => {
+test('theme: emits instance styles on the first render', async ({ assert }) => {
   const html = await ssr('themes.ts', 'buttons');
   assert.deepEqual(html.match(/--bg-button:[^;]*;/g), ['--bg-button:red;', '--bg-button:blue;']);
 });
 
-test('@server: 客户端恢复状态，复用节点', async ({ assert }) => {
+test('@server: restores state and reuses DOM nodes on the client', async ({ assert }) => {
   const html = await ssr('server.ts', 'outer');
   counter.calls = 0;
   const container = document.createElement('div');
@@ -50,33 +50,33 @@ test('@server: 客户端恢复状态，复用节点', async ({ assert }) => {
   const i = container.querySelector('i')!;
   document.body.append(container);
   const outer = container.querySelector('app-server-outer')!;
-  assert.equal(outer.hasAttribute('ssr-state'), false, '移除状态属性');
+  assert.equal(outer.hasAttribute('ssr-state'), false, 'Remove the state attribute');
   assert.equal(container.querySelector('b'), b);
-  assert.equal(container.querySelector('i'), i, '恢复状态后 v-if 分支保持一致');
+  assert.equal(container.querySelector('i'), i, 'After state recovery, the v-if branch remains consistent');
   assert.equal(b.textContent, '<outer>');
   assert.equal(i.textContent, 'inner');
   assert.equal(ssrContext.restoredElements.has(outer as GemElement), true);
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(counter.calls, 0, '恢复状态后跳过首轮副作用');
+  assert.equal(counter.calls, 0, 'Skip the first round of side effects after recovery');
   assert.equal(ssrContext.restoredElements.has(outer as GemElement), false);
 });
 
-test('@server: 恢复状态后首轮副作用之前跳过执行', async ({ assert }) => {
+test('@server: skips execution before the first effect after state restoration', async ({ assert }) => {
   const container = mount(await ssr('server.ts', 'method'));
   counter.methodCalls = 0;
   const restored = container.querySelector<DemoServerMethodElement>('app-server-method')!;
   restored.load();
-  assert.equal(counter.methodCalls, 0, '恢复状态的元素跳过');
+  assert.equal(counter.methodCalls, 0, 'Elements in recovery state are skipped');
   const created = document.createElement('app-server-method') as DemoServerMethodElement;
   document.body.append(created);
   created.load();
-  assert.equal(counter.methodCalls, 1, '客户端创建的元素正常执行');
+  assert.equal(counter.methodCalls, 1, 'Elements created by the client are executed normally');
   await new Promise((resolve) => setTimeout(resolve));
   restored.load();
-  assert.equal(counter.methodCalls, 2, '首轮副作用之后正常执行');
+  assert.equal(counter.methodCalls, 2, 'Proceed normally after the first round of side effects');
 });
 
-test('纯服务端元素：首屏使用服务端内容，客户端创建时获取 HTML', async ({ assert }) => {
+test('server-only elements: reuse initial HTML and fetch it for new instances', async ({ assert }) => {
   const html = await ssr('server-element.ts', 'serverElement');
   const calls: unknown[][] = [];
   setServerElementLoader(async (...args) => {
@@ -88,7 +88,7 @@ test('纯服务端元素：首屏使用服务端内容，客户端创建时获�
   const ssrElement = container.querySelector('app-server-element')!;
   assert.equal(ssrElement.hasAttribute('ssr-server'), false);
   assert.match(ssrElement.textContent!, /a:1:loaded/);
-  assert.equal(calls.length, 0, '首屏不获取');
+  assert.equal(calls.length, 0, 'Skip the initial fetch during hydration');
 
   const element = document.createElement('app-server-element');
   element.setAttribute('text', 'a');
@@ -107,17 +107,17 @@ test('纯服务端元素：首屏使用服务端内容，客户端创建时获�
 
   element.setAttribute('text', 'a');
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls.length, 1, '设置相同的值时不获取');
+  assert.equal(calls.length, 1, 'Does not retrieve when setting the same value');
 
   element.setAttribute('text', 'b');
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls.length, 2, 'attribute 改变时重新获取');
+  assert.equal(calls.length, 2, 'Refresh when attribute changes');
   assert.equal(calls[1][0], getServerElementKey('app-server-element', { text: 'b' }, { data: { n: 1 } }));
 });
 
-test('纯服务端元素：服务端隐藏的元素显示时获取 HTML', async ({ assert }) => {
+test('server-only elements: fetch HTML when a hidden element becomes visible', async ({ assert }) => {
   const html = await ssr('server-element.ts', 'hiddenServerElement', false);
-  assert.doesNotMatch(html, /ssr-server/, '隐藏的元素没有服务端内容');
+  assert.doesNotMatch(html, /ssr-server/, 'Hidden elements have no server-side content');
   const source = await ssr('server-element.ts', 'serverElement');
   let calls = 0;
   setServerElementLoader(async () => {
@@ -130,15 +130,15 @@ test('纯服务端元素：服务端隐藏的元素显示时获取 HTML', async 
   const container = mount(html);
   hydrateContainer(hiddenServerElement(false), container);
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls, 0, '隐藏时不获取');
+  assert.equal(calls, 0, 'Do not fetch when hidden');
   litRender(hiddenServerElement(true), container);
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls, 1, '显示时获取');
+  assert.equal(calls, 1, 'Fetch the HTML when the element becomes visible');
   assert.match(container.querySelector('app-server-element')!.textContent!, /a:1:loaded/);
   container.remove();
 });
 
-test('延时视图：交互时加载并重放事件', async ({ assert }) => {
+test('deferred views: replay the interaction that triggered loading', async ({ assert }) => {
   const clicks: string[] = [];
   let loads = 0;
   class LazyElement extends HTMLElement {
@@ -147,7 +147,7 @@ test('延时视图：交互时加载并重放事件', async ({ assert }) => {
       this.addEventListener('click', (evt) => clicks.push((evt.target as Element).localName));
     }
   }
-  // 和 `import()` 一样异步加载
+  // Lazy-loaded asynchronously, just like `import()`
   defineLazy('app-lazy', async () => {
     loads++;
     await Promise.resolve();
@@ -156,15 +156,15 @@ test('延时视图：交互时加载并重放事件', async ({ assert }) => {
   const container = mount('<app-lazy><button></button></app-lazy>');
   let outerClicks = 0;
   container.addEventListener('click', () => outerClicks++);
-  assert.equal(customElements.get('app-lazy'), undefined, '交互前不加载');
+  assert.equal(customElements.get('app-lazy'), undefined, 'Do not load before interaction');
   container.querySelector('button')!.click();
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(loads, 1);
-  assert.deepEqual(clicks, ['button'], '重放触发加载的事件');
-  assert.equal(outerClicks, 1, '其他监听器只收到重放的事件');
+  assert.deepEqual(clicks, ['button'], 'Replay triggers the load event');
+  assert.equal(outerClicks, 1, 'Other listeners receive only replayed events');
 });
 
-test('延时视图：`on: load` 页面加载完时加载服务端渲染的元素', async ({ assert }) => {
+test('deferred views: load server-rendered elements on page load with `on: load`', async ({ assert }) => {
   let loads = 0;
   mount('<app-lazy-load ssr-server=""></app-lazy-load>');
   defineLazy(
@@ -175,17 +175,17 @@ test('延时视图：`on: load` 页面加载完时加载服务端渲染的元素
     },
     { on: 'load' },
   );
-  // 页面已经加载完，等待空闲
+  // Page has been loaded, waiting for idle state
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(loads, 1);
-  // 页面中没有元素时不加载
+  // Do not load if no elements are present on the page.
   let unused = 0;
   defineLazy('app-lazy-unused', async () => void unused++, { on: 'load' });
   await new Promise((resolve) => setTimeout(resolve, 10));
   assert.equal(unused, 0);
 });
 
-test('延时视图：`on: visible` 元素进入视口时加载', async ({ assert }) => {
+test('deferred views: load elements entering the viewport with `on: visible`', async ({ assert }) => {
   const observed: Element[] = [];
   let callback: IntersectionObserverCallback;
   (globalThis as any).IntersectionObserver = class {
@@ -201,7 +201,7 @@ test('延时视图：`on: visible` 元素进入视口时加载', async ({ assert
   };
   let loads = 0;
   const container = mount('<div><app-lazy-visible ssr-server=""></app-lazy-visible></div>');
-  // 声明式 Shadow DOM 中的元素
+  // Elements in declarative Shadow DOM
   container.firstElementChild!.attachShadow({ mode: 'open' }).innerHTML =
     '<app-lazy-visible ssr-server=""></app-lazy-visible>';
   defineLazy(
@@ -213,15 +213,15 @@ test('延时视图：`on: visible` 元素进入视口时加载', async ({ assert
     { on: 'visible' },
   );
   assert.equal(observed.length, 2);
-  assert.equal(loads, 0, '进入视口前不加载');
+  assert.equal(loads, 0, 'Do not load before entering the viewport');
   callback!([{ target: observed[0], isIntersecting: true } as any], {} as any);
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(loads, 1);
-  assert.equal(observed.length, 1, '已经加载的元素不再观察');
+  assert.equal(observed.length, 1, 'Elements already loaded are no longer observed');
   delete (globalThis as any).IntersectionObserver;
 });
 
-test('延时视图：客户端创建时获取 HTML，交互时再加载', async ({ assert }) => {
+test('deferred views: fetch HTML on creation and load the component on interaction', async ({ assert }) => {
   const calls: unknown[][] = [];
   setServerElementLoader(async (...args) => {
     calls.push(args);
@@ -240,48 +240,48 @@ test('延时视图：客户端创建时获取 HTML，交互时再加载', async 
     [getServerElementKey('app-lazy-created', { text: 'a' }, {}), 'app-lazy-created', { text: 'a' }, {}],
   ]);
   assert.equal(element.querySelector('b')?.textContent, 'server');
-  assert.equal(element.getAttribute('ssr-state'), '[]', '水合时恢复状态');
-  assert.equal(element.hasAttribute('ssr-server'), true, '升级前保留标记，移动时不再获取');
+  assert.equal(element.getAttribute('ssr-state'), '[]', 'Return to state upon hydration');
+  assert.equal(element.hasAttribute('ssr-server'), true, 'Keep upgrade flag, do not retrieve during move');
   element.after(element);
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(calls.length, 1, '嵌套的元素和移动的元素不再获取');
-  assert.equal(loads, 0, '交互前不加载');
+  assert.equal(calls.length, 1, 'Nested and movable elements no longer acquire');
+  assert.equal(loads, 0, 'Do not load before interaction');
   element.querySelector('b')!.click();
   await new Promise((resolve) => setTimeout(resolve));
   assert.equal(loads, 1);
   element.remove();
 });
 
-test('水合时模板和服务端不一致，由客户端重新渲染', async ({ assert, mock }) => {
+test('rerenders mismatched templates on the client during hydration', async ({ assert, mock }) => {
   const warn = mock.method(console, 'warn', () => {});
   const container = mount(await ssr('mismatch.ts', 'mismatch'));
   const div = container.querySelector('app-mismatch div')!;
   await import('./fixtures/mismatch');
-  assert.equal(container.querySelector('app-mismatch div'), div, '模板一致的部分复用节点');
+  assert.equal(container.querySelector('app-mismatch div'), div, 'Reuse nodes for consistent template sections');
   assert.equal(div.querySelector('p'), null);
   assert.equal(div.textContent, 'clientb');
   assert.equal(warn.mock.callCount(), 1);
 });
 
-test('父模版设置了 property 的元素在父模版水合后才渲染', async ({ assert, mock }) => {
+test('waits for parent hydration before rendering elements with bound properties', async ({ assert, mock }) => {
   const warn = mock.method(console, 'warn', () => {});
   const html = await ssr('props.ts', 'props');
   assert.match(
     html,
     /<app-props-child ssr-props="" ssr-css-states="gem-element gem-style-boundary">/,
-    '标记父模版设置了 property 的元素',
+    'Mark elements whose properties are set by the parent template',
   );
   const container = mount(html);
   const b = container.querySelector('app-props-child b');
   const { renders } = await import('./fixtures/props');
   const child = container.querySelector('app-props-child')!;
-  assert.deepEqual(renders, ['a'], '首次渲染就有 property');
+  assert.deepEqual(renders, ['a'], 'First render has a property');
   assert.equal(child.hasAttribute('ssr-props'), false);
-  assert.equal(child.querySelector('b'), b, '复用节点');
+  assert.equal(child.querySelector('b'), b);
   assert.equal(warn.mock.callCount(), 0);
 });
 
-test('纯服务端元素中的元素使用服务端输出的 property', async ({ assert }) => {
+test('restores properties on children of server-only elements', async ({ assert }) => {
   const html = await ssr('server-element.ts', 'serverProps');
   assert.match(html, /<app-props-child ssr-props="\{&quot;item&quot;:\{&quot;name&quot;:&quot;s&quot;\}\}"/);
   customElements.define('app-server-props', class extends GemServerElement {});
@@ -289,28 +289,28 @@ test('纯服务端元素中的元素使用服务端输出的 property', async ({
   const b = container.querySelector('app-server-props b');
   const { renders } = await import('./fixtures/props');
   const child = container.querySelector('app-server-props app-props-child')!;
-  assert.equal(renders.includes(''), false, '首次渲染就有 property');
+  assert.equal(renders.includes(''), false, 'First render has a property');
   assert.equal(child.hasAttribute('ssr-props'), false);
   assert.deepEqual((child as any).item, { name: 's' });
-  assert.equal(child.querySelector('b'), b, '复用节点');
+  assert.equal(child.querySelector('b'), b);
 });
 
-test('CSS 状态：服务端输出 attribute，样式同时匹配，水合时恢复', async ({ assert }) => {
+test('CSS states: match server attributes and restore state during hydration', async ({ assert }) => {
   const html = await ssr('css-states.ts', 'cssState');
   assert.match(html, /<app-css-state ssr-state="\[\]" ssr-css-states="gem-element gem-style-boundary open">/);
   assert.match(html, /:scope:is\(:state\(open\),\[ssr-css-states~="open"\]\)/);
   const element = mount(html).querySelector<DemoCSSStateElement>('app-css-state')!;
   await import('./fixtures/css-states');
-  assert.equal(element.hasAttribute('ssr-css-states'), false, '移除 attribute');
+  assert.equal(element.hasAttribute('ssr-css-states'), false, 'Remove attribute');
   assert.equal(element.open, true);
 });
 
-test('纯客户端元素：父模版水合，元素在客户端渲染', async ({ assert }) => {
+test('client-only elements: render on the client while the parent hydrates', async ({ assert }) => {
   const container = mount(await ssr('client-element.ts', 'clientElement'));
   const b = container.querySelector('app-client-parent > b');
   const { renders } = await import('./fixtures/client-element');
   await new Promise((resolve) => setTimeout(resolve));
-  assert.equal(container.querySelector('app-client-parent > b'), b, '父模版复用节点');
+  assert.equal(container.querySelector('app-client-parent > b'), b, 'Parent template reuses node');
   assert.equal(container.querySelector('app-client-element p')!.textContent, 'a:1');
   assert.equal(renders.at(-1), 'a:1');
 });

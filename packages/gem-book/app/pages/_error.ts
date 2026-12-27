@@ -27,10 +27,10 @@ const style = css`
   }
 `;
 
-/** 404 显示本地化的提示，其他错误显示错误信息 */
+/** Show localized message for 404, otherwise display error message. */
 const getMessage = ({ status, message }: ErrorData) => (status === 404 ? i18n.get('notFound') : message);
 
-/** 错误页面，未匹配的路径和 `load` 中的 `notFound()` 也使用该页面 */
+/** Error page, mismatched path, and the `notFound()` in `load` also uses this page */
 @page<Params, ErrorData>({ title: ({ data }) => getMessage(data) })
 @adoptedStyle(style)
 export default class ErrorPage extends GemElement {

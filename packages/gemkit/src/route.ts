@@ -6,34 +6,34 @@ import type { Params } from './page';
 
 type ElementModule = { default: CustomElementConstructor };
 
-/** 生成的路由的信息，链接预取时使用 */
+/** Information about generated routes, used for link prefetching */
 export interface RouteInfo {
   tag: string;
   load: () => Promise<ElementModule>;
-  /** 有 `*.server.ts` */
+  /** There is `*.server.ts` */
   server?: boolean;
-  /** `*.server.ts` 没有导出 `load`（构建时分析），不需要服务端数据 */
+  /** `*.server.ts` does not export `load` (build-time analysis); no server-side data required. */
   noLoad?: boolean;
-  /** `*.server.ts` 中导出了 `ssr = false`，或者在 `ssr = false` 的 layout 中，服务端不渲染 */
+  /** `*.server.ts` exports `ssr = false`, or in a layout with `ssr = false`, server-side rendering is disabled. */
   ssr?: false;
   layout?: boolean;
-  /** `[...rest]` 的参数名 */
+  /** The parameter name for `[...rest]` */
   rest?: string;
 }
 
-/** 需要加载服务端数据 */
+/** Need to load server-side data */
 export const hasServerLoad = ({ server, noLoad }: RouteInfo) => server && !noLoad;
 
-/** 渲染一层路由，`params` 是元素的参数，`data` 是加载的数据或者错误页面的 `ErrorData` */
+/** Render a route layer, where `params` are the element's parameters, and `data` is the loaded data or an error page's `ErrorData`. */
 type Render = (params: Params, data: unknown) => TemplateResult;
 
-// 每个 layout 的子路由，key 是 layout 的标签名，根路由的 key 为空字符串
+// Each layout's child routes have keys corresponding to the layout's tag name. The root route has an empty string as its key.
 let outletRoutes: Record<string, RouteItem<RouteInfo>[]> = {};
 
-// 错误页面，也是没有匹配时的 404 页面，`handle`、`load` 等出错时渲染在出错的路由的位置
+// Error page, also the 404 page for unmatched routes, renders at the error route location when `handle`, `load`, etc. fail.
 export let errorPage: RouteInfo | undefined;
 
-// 路由的渲染函数
+// The rendering function of a router
 const renders = new Map<RouteInfo, Render>();
 
 export const getRender = (info: RouteInfo) => renders.get(info)!;
@@ -43,24 +43,24 @@ export function setRoutes(routes: Record<string, RouteItem<RouteInfo>[]>, error?
   errorPage = error?.data;
 }
 
-/** 有子路由的 layout 的标签名，根路由为空字符串 */
+/** The label name for the layout of a child route. The root route has an empty string. */
 export const isOwner = (tag: string) => tag in outletRoutes;
 
-/** 创建页面路由，`render` 使用页面的标签名渲染 */
+/** Create page routes, using the page's tag name to render via `render`. */
 export function pageRoute(pattern: string, info: RouteInfo, render: Render): RouteItem<RouteInfo> {
   renders.set(info, render);
   return { pattern, data: info };
 }
 
-/** 创建错误页面的路由，没有匹配的路由时渲染 404，`render` 使用页面的标签名渲染 */
+/** Create a route for error pages, rendering 404 when no matching route is found. Use the page's tag name in the `render` function. */
 export function errorRoute(info: RouteInfo, render: (params: Params, error: ErrorData) => TemplateResult) {
   renders.set(info, render as Render);
   return { pattern: '*', data: info } satisfies RouteItem<RouteInfo>;
 }
 
 /**
- * 创建 layout 路由，`render` 使用 layout 的标签名渲染，返回的函数为每个匹配的路径创建路由；
- * 路由分组的 layout 匹配多个路径，它们是同一个 layout，在其中的页面间导航时复用 layout 元素
+ * Create a layout route; `render` uses the layout's tag name for rendering, returning a function that creates routes for each matched path.
+ * The layout of a route group matches multiple paths, sharing the same layout. Layout elements are reused when navigating between pages within it.
  */
 export function layoutRoute(
   info: RouteInfo,
@@ -71,21 +71,21 @@ export function layoutRoute(
   return (pattern) => ({ pattern, data });
 }
 
-/** `*` 匹配的参数名是 `0`，改成 `[...rest]` 的参数名 */
+/** The parameter matched by `*` is named `0`. Change it to the parameter name `[...rest]` */
 export function nameRestParam(params: Params, rest?: string) {
   if (!rest) return params;
   const { 0: value, ...others } = params;
   return { ...others, [rest]: value };
 }
 
-/** 子路由匹配的部分（`*`）不属于 layout 的参数 */
+/** The route matching portion (`*`) does not belong to the layout parameters. */
 const getLayoutParams = (params: Params) =>
   Object.fromEntries(Object.entries(params).filter(([key]) => !/^\d+$/.test(key)));
 
-/** 路径匹配的一层路由，`params` 是元素的参数，layout 不包括子路由匹配的部分 */
+/** A matched route and its element parameters. Layout `params` exclude segments matched by child routes. */
 export type MatchedRoute = { info: RouteInfo; params: Params };
 
-/** 路径匹配的 layout 和页面（或者 404 页面），从根路由逐层匹配 */
+/** Layout and page (or 404 page) matching via route path, matched layer by layer from the root route */
 export function matchRoutes(path: string) {
   const result: MatchedRoute[] = [];
   let routes: RouteItem<RouteInfo>[] | undefined = outletRoutes[''];
@@ -100,13 +100,13 @@ export function matchRoutes(path: string) {
   return result;
 }
 
-/** 路径匹配的页面，没有匹配时（渲染 404 页面）返回 `undefined` */
+/** Page for path matching, returns `undefined` when no match is found (renders 404 page) */
 export function matchPage(path: string) {
   const page = matchRoutes(path).at(-1);
   if (page && !page.info.layout && page.info !== errorPage) return page;
 }
 
-/** 所有页面路由，不包括错误页面 */
+/** All page routes, excluding error pages */
 export function getPageRoutes() {
   return Object.values(outletRoutes)
     .flat()

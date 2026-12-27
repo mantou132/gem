@@ -11,10 +11,10 @@ import langNames from '../app/lib/lang.json' with { type: 'json' };
 import type { SiteConfig } from '../app/lib/types.ts';
 import type { GemBookConfig } from './config.ts';
 
-/** gem-book 内置的页面、元素和语言文件 */
+/** Pages, elements, and language files built into gem-book */
 const appDir = fileURLToPath(new URL('../app', import.meta.url));
 
-/** 生成的 gemkit 源码目录，在项目目录中 */
+/** Generated gemkit source code directory within the project directory. */
 const SRC_DIR = '.gem-book';
 
 const resolveDir = (specifier: string) => path.dirname(fileURLToPath(import.meta.resolve(specifier)));
@@ -23,7 +23,7 @@ const isURL = (s: string) => /^(https?:)?\/\//.test(s);
 
 const toPosix = (file: string) => file.replaceAll(path.sep, '/');
 
-/** 生成的模块中导入其他文件使用的相对路径 */
+/** Relative paths used for importing files within the generated module */
 const toImportPath = (from: string, file: string) => {
   const rel = toPosix(path.relative(from, file));
   return JSON.stringify(rel.startsWith('.') ? rel : `./${rel}`);
@@ -34,12 +34,12 @@ const writeIfChanged = (file: string, content: string) => {
   fs.writeFileSync(file, content);
 };
 
-// 属性值中可能有 `>`，例如 `<gbp-example>` 的 `props='{"@click": "() => {}"}'`
+// The property value may contain `>`, for example `<gbp-example>` with `props='{"@click": "() => {}}'`.
 const PLUGIN_TAG_REG = /<gbp-(import|example)\b((?:[^>"']|"[^"]*"|'[^']*')*)>/g;
 
 const getAttr = (attrs: string, name: string) => attrs.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1] || '';
 
-/** 文档目录中的 Markdown 文件，文档目录可能是项目目录 */
+/** Markdown files in the document directory. The document directory may be the project directory */
 const getMdFiles = (dir: string): string[] =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
@@ -53,7 +53,7 @@ const applyImportMap = (importMap: Record<string, string>, specifier: string) =>
 };
 
 /**
- * `GEM_BOOK_REPLACE` 时 esm.sh 的模块使用 `importMap` 替换成本地文件，例如开发 UI 库时直接使用源码，
+ * When `GEM_BOOK_REPLACE` is triggered, esm.sh module uses `importMap` to replace with local files, for example, directly using source code during UI library development.
  * `https://esm.sh/duoyun-ui@1/elements/button` => `duoyun-ui/elements/button`
  */
 function replaceUrl(rootPath: string, importMap: Record<string, string>, url: string) {
@@ -68,9 +68,9 @@ function replaceUrl(rootPath: string, importMap: Record<string, string>, url: st
 }
 
 /**
- * 文档中 `<gbp-import>` 导入的本地文件，key 是服务端渲染的 `src`（相对于项目目录的路径），
- * `src` 相对于文档（`.` 开头）或者项目目录，`dependencies` 指定的版本，例如 `canvas-confetti, lodash@4`；
- * `replace` 时还有 `<gbp-import>` 和 `<gbp-example>` 中替换的 esm.sh 模块，key 是网址
+ * The `<gbp-import>` imports local files, where the key is the `src` used in server-side rendering (relative path from project directory).
+ * `src` relative to the document (starting with `.`) or project directory, `dependencies` specifying the version, e.g. `canvas-confetti, lodash@4`.
+ * During `replace`, there are still ESM.js modules from esm.sh in `<gbp-import>` and `<gbp-example>`, with the key being the URL.
  */
 function getLocalImports(rootPath: string, docsDir: string, importMap: Record<string, string>, replace: boolean) {
   const imports = new Map<string, string>();
@@ -79,7 +79,7 @@ function getLocalImports(rootPath: string, docsDir: string, importMap: Record<st
   for (const file of getMdFiles(docsDir)) {
     for (const [, tag, attrs] of fs.readFileSync(file, 'utf8').matchAll(PLUGIN_TAG_REG)) {
       const src = getAttr(attrs, 'src');
-      // `<gbp-example>` 可以有多个模块
+      // The `<gbp-example>` can have multiple modules.
       const srcList = (tag === 'example' ? src.split(',') : [src]).map((e) => e.trim()).filter(Boolean);
       for (const item of srcList) {
         if (isURL(item)) {
@@ -94,7 +94,7 @@ function getLocalImports(rootPath: string, docsDir: string, importMap: Record<st
         const target = item.startsWith('.')
           ? path.resolve(path.dirname(file), item)
           : path.resolve(rootPath, applyImportMap(importMap, item) || item);
-        // 代码块中的示例可能不存在
+        // The example in the code block may not exist.
         if (fs.existsSync(target)) imports.set(toPosix(path.relative(rootPath, target)), target);
       }
       for (const dep of getAttr(attrs, 'dependencies').split(',')) {
@@ -106,7 +106,7 @@ function getLocalImports(rootPath: string, docsDir: string, importMap: Record<st
   return { imports, replaced, versions };
 }
 
-/** 包名，例如 `@scope/name/sub` => `@scope/name` */
+/** Package name, for example `@scope/name/sub` => `@scope/name` */
 const getPackageName = (specifier: string) =>
   specifier
     .split('/')
@@ -114,14 +114,14 @@ const getPackageName = (specifier: string) =>
     .join('/');
 
 /**
- * 本地的 `<gbp-import>` 模块和网站一起打包，使用网站的 Gem，其他依赖从 esm.sh 加载，项目不需要安装，
- * 同目录中被导入的文件也一样
+ * The `<gbp-import>` module is bundled with the website and uses the website's Gem. All other dependencies are loaded from esm.sh. The project does not require installation.
+ * Files imported from the same directory are treated the same.
  */
 const externalDeps =
   (dirs: string[], versions: Record<string, string>) =>
   async ({ request, contextInfo }: { request?: string; contextInfo?: { issuer: string } }) => {
     const issuer = contextInfo?.issuer;
-    // 网站的 Gem、插件 API 和编译生成的辅助函数需要打包
+    // The website's Gem, plugin API, and compiled generation helper functions require packaging.
     if (
       !request ||
       !issuer ||
@@ -136,15 +136,15 @@ const externalDeps =
     return `import https://esm.sh/${version ? `${name}@${version}` : name}${request.slice(name.length)}`;
   };
 
-/** 全站插件：项目中的文件或者包 */
+/** Site plugin: files or packages in the project */
 const resolvePlugin = (rootPath: string, plugin: string) => {
   const file = path.resolve(rootPath, plugin);
   return fs.existsSync(file) ? file : plugin;
 };
 
 /**
- * gemkit 在客户端和服务端的入口中导入 `app.ts`：导入全站插件，
- * 注册本地的 `<gbp-import>` 模块，在使用时才加载，key 和服务端渲染的 `src` 一致
+ * gemkit imports `app.ts` at the entry points of client and server: imports the full-site plugins.
+ * Register the local `<gbp-import>` module for lazy loading. The key matches the server-rendered `src`.
  */
 function generateApp(srcDir: string, plugins: string[], localImports: Map<string, string>) {
   const imports = plugins.map(
@@ -160,16 +160,16 @@ function generateApp(srcDir: string, plugins: string[], localImports: Map<string
 }
 
 export interface GemBookOptions extends Omit<GemBookConfig, 'title' | 'theme' | 'port'> {
-  /** 文档目录，相对于项目目录，也是静态资源目录 */
+  /** Document directory, relative to the project directory, also serves as the static resources directory. */
   docsDir: string;
   title: string;
-  /** 主题的值，覆盖默认主题 */
+  /** The value of the theme, overriding the default theme */
   theme?: Partial<typeof defaultTheme>;
 }
 
 /**
- * 把 `llms` 页面的数据文件输出成 `llms.txt`、`llms-full.txt` 和每个页面的 `.md`，
- * 多语言时根目录的 `llms.txt` 是默认语言的
+ * Output the data file from the `llms` page as `llms.txt`, `llms-full.txt`, and as individual `.md` files for each page.
+ * When multilingual, the `llms.txt` in the root directory defaults to the primary language.
  */
 function writeLlms(webDir: string, languages: string[], defaultLanguage: string, i18n: boolean) {
   for (const lang of languages) {
@@ -192,18 +192,18 @@ function writeLlms(webDir: string, languages: string[], defaultLanguage: string,
     }
     fs.rmSync(dataDir, { recursive: true });
   }
-  // 没有语言前缀的跳转页面
+  // Page for redirection without language prefix
   if (i18n) fs.rmSync(path.join(webDir, 'llms'), { recursive: true, force: true });
 }
 
-/** 文档目录中以语言代码命名的子目录 */
+/** Subdirectories in the documentation directory named with language codes */
 const getLanguages = (docsDir: string) =>
   fs
     .readdirSync(docsDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && entry.name in langNames)
     .map(({ name }) => name);
 
-/** HTML 模版，主题变量和页面级的样式直接写在模版中，服务端渲染时也能生效 */
+/** HTML template with theme variables and page-level styles directly written in the template, effective during server-side rendering. */
 const getTemplate = (theme: typeof defaultTheme) => `<!doctype html>
 <html>
   <head>
@@ -244,14 +244,14 @@ const getTemplate = (theme: typeof defaultTheme) => `<!doctype html>
 `;
 
 /**
- * 生成 gemkit 的源码目录：页面导出 gem-book 内置的页面，语言文件根据文档的语言生成，
- * 不能直接使用 `app` 目录，因为语言由项目的文档决定
+ * Generate gemkit source code directory: export pages from gem-book, language files generated based on document language.
+ * Cannot directly use the `app` directory since the language is determined by the project's documentation.
  */
 function generateSrc(srcDir: string, languages: string[], theme: typeof defaultTheme) {
   fs.rmSync(srcDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(srcDir, 'pages'), { recursive: true });
   fs.mkdirSync(path.join(srcDir, 'locales'));
-  // 生成的内容不需要提交
+  // The generated content does not need to be submitted.
   fs.writeFileSync(path.join(srcDir, '.gitignore'), '*\n');
   fs.writeFileSync(path.join(srcDir, 'index.html'), getTemplate(theme));
   for (const file of fs.readdirSync(path.join(appDir, 'pages'))) {
@@ -259,7 +259,7 @@ function generateSrc(srcDir: string, languages: string[], theme: typeof defaultT
       .relative(path.join(srcDir, 'pages'), path.join(appDir, 'pages', file))
       .replaceAll(path.sep, '/');
     const specifier = JSON.stringify(target.replace(/\.ts$/, ''));
-    // `*.server.ts` 没有默认导出
+    // `*.server.ts` has no default export
     const content = file.includes('.server.')
       ? `export * from ${specifier};\n`
       : `export { default } from ${specifier};\n`;
@@ -285,21 +285,21 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
     global = {},
     importMap = {},
   } = options;
-  // gemkit 的插件需要在创建时指定 unplugin-gem 处理的文件，Rsbuild 的项目目录默认是 cwd
+  // The gemkit plugin needs to specify the files to be processed by unplugin-gem at creation time. The Rsbuild project directory defaults to `cwd`.
   const rootPath = process.cwd();
   const docs = path.resolve(rootPath, docsDir);
   const plugins = (options.plugins || []).map((plugin) => resolvePlugin(rootPath, plugin));
-  // 开发时新增的本地模块需要重启才能被 unplugin-gem 处理
-  // 开发 UI 库时使用源码，例如 `GEM_BOOK_REPLACE=true gem-book docs`
+  // Local modules added during development require a restart to be processed by unplugin-gem.
+  // Use source code while developing a UI library, for example `GEM_BOOK_REPLACE=true gem-book docs`
   const replace = !!process.env.GEM_BOOK_REPLACE;
   const { imports: localImports, replaced, versions } = getLocalImports(rootPath, docs, importMap, replace);
   const localFiles = [...localImports.values()];
-  // 替换的源码使用项目安装的依赖
+  // The source code uses dependencies installed by the project.
   const externals = externalDeps(
     [...new Set(localFiles.filter((file) => !replaced.has(file)).map((file) => path.dirname(file)))],
     versions,
   );
-  // 替换的源码导入的其他文件也需要 unplugin-gem 处理，pnpm 的包是符号链接，使用真实路径
+  // The source code imports from other files also need to be processed by unplugin-gem. Pnpm packages are symbolic links and should use real paths.
   const replacedDirs = replace
     ? Object.values(importMap).flatMap((dir) => {
         const target = path.resolve(rootPath, dir);
@@ -310,11 +310,11 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
     name: 'gem-book',
     setup(api) {
       const srcDir = path.join(rootPath, SRC_DIR);
-      // 没有开启多语言时只有一个语言，文档在根目录
+      // Single-language sites keep documents at the root.
       const languages = i18n ? getLanguages(docs) : [fallbackLanguage || 'en'];
       generateSrc(srcDir, languages, { ...defaultTheme, ...theme });
       generateApp(srcDir, plugins, localImports);
-      // 文档中增删 `<gbp-import>` 时更新
+      // Update when inserting or removing `<gbp-import>` in the document.
       if (api.context.action === 'dev') {
         const watcher = fs.watch(docs, { recursive: true }, (_, filename) => {
           if (filename?.endsWith('.md'))
@@ -325,7 +325,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
       const iconFile = icon && !isURL(icon) ? path.resolve(rootPath, icon) : undefined;
       const config: SiteConfig = {
         title,
-        // 本地图标作为 favicon 输出到根目录
+        // Output the map icon as favicon to the root directory.
         icon: iconFile ? `/${path.basename(iconFile)}` : icon,
         i18n,
         displayRank: !!options.displayRank,
@@ -335,13 +335,13 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
         sourceBranch: options.sourceBranch || 'main',
         docsearch: options.docsearch,
         comment: options.comment,
-        // 开发时不统计
+        // Do not count during development
         ga: api.context.action === 'build' ? options.ga : undefined,
       };
       const webDir = path.join(rootPath, 'dist/web');
-      // 和 gemkit 的默认语言一致
+      // Consistent with gemkit's default language
       const defaultLanguage = fallbackLanguage || (languages.includes('en') ? 'en' : languages[0]);
-      // 在 gemkit 预渲染之后执行
+      // To be executed after gemkit prerendering
       api.onAfterBuild({ order: 'post', handler: () => writeLlms(webDir, languages, defaultLanguage, i18n) });
       api.modifyRsbuildConfig((userConfig, { mergeRsbuildConfig }) =>
         mergeRsbuildConfig(userConfig, {
@@ -349,7 +349,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
             define: {
               __GEM_BOOK_PROJECT_DIR__: JSON.stringify(rootPath),
               __GEM_BOOK_DOCS_DIR__: JSON.stringify(docs),
-              // 对象需要括号，否则 `{...}.title` 不能解析
+              // Objects require parentheses; otherwise `{...}.title` cannot be parsed.
               __GEM_BOOK_CONFIG__: `(${JSON.stringify(config)})`,
               __GEM_BOOK_NAV__: JSON.stringify(nav),
               __GEM_BOOK_FOOTER__: JSON.stringify(footer),
@@ -360,10 +360,10 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
           },
           html: { favicon: iconFile || icon },
           resolve: {
-            // 生成的模块在项目目录中，项目可能没有安装这些依赖
+            // The generated module is in the project directory, and the project might not have installed these dependencies.
             alias: {
               '@mantou/gem': resolveDir('@mantou/gem'),
-              // 插件的 API，项目可能没有安装 gem-book（例如使用 `npx`）
+              // Plugin's API; the project might not have the gem-book installed (e.g., using `npx`)
               'gem-book/plugin$': path.join(appDir, 'plugin.ts'),
               'gem-book/plugin/server$': path.join(appDir, 'plugin.server.ts'),
               '@mantou/gemkit$': fileURLToPath(import.meta.resolve('@mantou/gemkit')),
@@ -372,7 +372,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
               '@mantou/gemkit/internal/server$': fileURLToPath(import.meta.resolve('@mantou/gemkit/internal/server')),
             },
           },
-          // 文档中引用的图片等资源，文档已经渲染到页面中，不需要输出
+          // Resources referenced in the document are already rendered on the page and do not need to be output.
           server: {
             publicDir: { name: docs, ignore: ['**/*.md', '**/config.yml'] },
           },
@@ -381,23 +381,23 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
             node: {
               output: {
                 externals: [
-                  // `<gbp-api>` 使用，不能打包，项目中可能没有安装
+                  // Using `<gbp-api>`, not packable; the project may not have installed it.
                   Object.fromEntries(
                     ['tsrs/unstable/sync', 'tsrs/unstable/ast'].map((id) => [
                       id,
                       `commonjs ${fileURLToPath(import.meta.resolve(id))}`,
                     ]),
                   ),
-                  // 服务端不会加载
+                  // The server will not load.
                   externals,
                 ],
               },
             },
           },
           dev: {
-            // 文档不是模块，修改后刷新页面重新渲染
+            // The document is not a module. After modification, refresh the page to re-render.
             watchFiles: { paths: docs, type: 'reload-page' },
-            // 页面中多个示例同时激活懒编译会连续重新编译，已请求的 chunk 和新编译的不一致，模块加载失败
+            // Multiple examples simultaneously triggering lazy compilation will cause consecutive recompilations, leading to inconsistency between requested chunks and newly compiled ones, resulting in module loading failure.
             lazyCompilation: false,
           },
         }),
@@ -406,7 +406,7 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
   };
 
   return [
-    // 在 gemkit 生成路由之前生成源码目录
+    // Generate source code directory before gemkit generates routes
     plugin,
     pluginGemkit({
       srcDir: SRC_DIR,
@@ -416,14 +416,14 @@ export function pluginGemBook(options: GemBookOptions): RsbuildPlugins {
       defaultLanguage: fallbackLanguage,
       prefixDefaultLanguage: i18n,
       gem: {
-        // 例如模版中的 `<gbp-docsearch>`
+        // For example, `<gbp-docsearch>` in the template
         autoImport: { elements: { 'gem-book': { 'gbp-*': '/elements/*' } } },
         include: [
           /[\\/]\.gem-book[\\/]/,
           /[\\/]\.gemkit[\\/]/,
           appDir,
           resolveDir('@mantou/gemkit'),
-          // 本地的 `<gbp-import>` 模块和全站插件
+          // The local `<gbp-import>` module and the site-wide plugin
           ...localFiles,
           ...replacedDirs,
           ...plugins.filter((plugin) => path.isAbsolute(plugin)),

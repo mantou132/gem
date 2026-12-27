@@ -17,7 +17,7 @@ const TEMPLATE_TAGS = {
 
 const SUBSTITUTION_CHAR = '_';
 
-// 只有声明的样式需要包裹在规则中才能解析
+// Only declared styles need to be wrapped in rules for parsing.
 const DECLARATIONS_PREFIX = '.parent { ';
 const DECLARATIONS_SUFFIX = ' }';
 
@@ -38,7 +38,7 @@ export function toPosition(text: string, offset: number): Position {
   return { line, character: offset - lineStart };
 }
 
-/** 光标所在的 token，光标在 token 末尾时（例如 `name|`）也返回该 token，和 TypeScript 一致 */
+/** The token containing the cursor. Returns the token when the cursor is at the end of the token (e.g. `name|`), consistent with TypeScript. */
 export function getTouchingToken(file: SourceFile, offset: number) {
   const token = ts.ast.getTokenAtPosition(file, offset);
   if (offset === 0 || token.getStart(file) !== offset) return token;
@@ -80,7 +80,7 @@ function getTemplateInfo(node: TemplateLiteralNode) {
   }
 }
 
-/** 虚拟文档和源文件之间的位置映射 */
+/** Position mapping between virtual documents and source files */
 export interface VirtualDocument {
   readonly doc: TextDocument;
   readonly fileName: string;
@@ -89,22 +89,22 @@ export interface VirtualDocument {
 }
 
 /**
- * 模板字符串对应的虚拟文档，插值替换成等长的占位字符，保持偏移一致
+ * Replace interpolations with equal-length placeholders in the virtual document to preserve offsets.
  */
 export class Template implements VirtualDocument {
   readonly kind: TemplateKind;
-  /** 模板标签名，例如 `html` `raw` */
+  /** Template tag name, for example `html` `raw` */
   readonly tagName: string;
   readonly node: TemplateLiteralNode;
   readonly file: SourceFile;
   readonly fileName: string;
   readonly doc: TextDocument;
-  /** 只有声明的样式，例如 styled`` */
+  /** Only declared styles, such as styled`` */
   readonly declarationsOnly: boolean;
-  /** 模板内容在源文件中的起始偏移（反引号之后） */
+  /** The starting offset of the template content in the source file (after the backtick) */
   readonly #start: number;
   readonly #prefix: string;
-  /** 插值表达式的范围，属于 TypeScript 代码 */
+  /** The scope of interpolation expressions belongs to TypeScript code. */
   readonly #substitutions: [number, number][] = [];
 
   constructor(file: SourceFile, node: TemplateLiteralNode, info: NonNullable<ReturnType<typeof getTemplateInfo>>) {
@@ -138,7 +138,7 @@ export class Template implements VirtualDocument {
     return !this.#substitutions.some(([start, end]) => offset >= start && offset <= end);
   }
 
-  /** 虚拟文档中的偏移范围内是否有插值 */
+  /** Is there interpolation within the offset range of a virtual document? */
   hasSubstitution(virtualStart: number, virtualEnd: number) {
     const start = this.fromVirtualOffset(virtualStart);
     const end = this.fromVirtualOffset(virtualEnd);
@@ -165,7 +165,7 @@ export class Template implements VirtualDocument {
     return { start: this.toPosition(virtualRange.start), end: this.toPosition(virtualRange.end) };
   }
 
-  /** 虚拟文档中的偏移范围对应的源文件范围 */
+  /** The source file range corresponding to the offset range in the virtual document */
   toRangeFromOffsets(virtualStart: number, virtualEnd: number): Range {
     const { text } = this.file;
     return {
@@ -199,12 +199,12 @@ export function findTemplate(file: SourceFile, offset: number) {
   return template?.contains(offset) ? template : undefined;
 }
 
-/** HTML 模板中 `<style>` 的内容 */
+/** The content within the `<style>` tag in an HTML template */
 export class EmbeddedDocument implements VirtualDocument {
   readonly doc: TextDocument;
   readonly fileName: string;
   readonly #template: Template;
-  /** 内容在模板虚拟文档中的起始偏移 */
+  /** Starting offset of content in the template virtual document */
   readonly #start: number;
 
   constructor(template: Template, start: number, end: number, languageId: string) {
@@ -225,16 +225,16 @@ export class EmbeddedDocument implements VirtualDocument {
   }
 }
 
-// 样式值需要包裹在声明中才能解析
+// Style values must be wrapped in declarations to be parsed.
 const STYLE_VALUE_PREFIX = '.parent { color: ';
 const STYLE_VALUE_SUFFIX = ' }';
 
-/** `styleMap({ key: 'value' })` 中的样式值 */
+/** Style values in `styleMap({ key: 'value' })` */
 export class StyleValue implements VirtualDocument {
   readonly doc: TextDocument;
   readonly fileName: string;
   readonly #file: SourceFile;
-  /** 值在源文件中的起始偏移（引号之后） */
+  /** The starting offset of the value (after the quote) in the source file */
   readonly #start: number;
 
   constructor(file: SourceFile, node: StringLiteral) {

@@ -5,7 +5,7 @@ import { expect, fixture, nextFrame } from '../utils';
 import '../../elements/unsafe';
 
 describe('GemUnsafeElement', () => {
-  it('渲染 HTML 字符串，应用样式', async () => {
+  it('renders an HTML string with its styles', async () => {
     const ele: GemUnsafeElement = await fixture(
       html`<gem-unsafe html="<p>a</p>" .styles=${css`p { color: rgb(255, 0, 0); }`}></gem-unsafe>`,
     );

@@ -28,7 +28,7 @@ import './divider';
 import './scroll-box';
 
 const style = css`
-  /* dialog 可能会在刷新前后保持打开 */
+  /* The dialog may remain open before and after refresh. */
   :host {
     view-transition-name: tap-dialog;
     position: fixed;

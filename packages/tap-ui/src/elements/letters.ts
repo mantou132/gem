@@ -535,7 +535,7 @@ export class TapLettersElement extends GemElement {
   #maskId = `letters-mask-${randomStr()}`;
 
   #state = createState({
-    // 缓动函数计算后的动画进度
+    // Animated progress computed by easing function
     progress: 0,
   });
 

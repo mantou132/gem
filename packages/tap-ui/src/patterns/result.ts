@@ -69,9 +69,9 @@ const style = css({
 });
 
 /**
- * 结果页，例如操作成功/失败、需要权限
+ * Result page, e.g., operation success/failure, permission required
  *
- * 按钮只发出事件，跳转或关闭由调用方处理
+ * The button emits events only. Navigation or closure is handled by the caller.
  */
 @customElement('tap-pat-result')
 @adoptedStyle(style)

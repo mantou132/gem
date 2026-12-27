@@ -9,17 +9,17 @@ export function splitInt(int: string | number, comma = 3) {
 }
 
 interface FormatNumberOptions {
-  // 小数位数，默认 2
+  // Number of decimal places, default 2
   dotAfterCount?: number;
-  // 进制大小，如 1/100, 10, 1024, [60, 60, 24, 30, 365]，默认 10
+  // Base size, e.g., 1/100, 10, 1024, [60, 60, 24, 30, 365], default: 10
   unitSize?: number | number[];
-  // 单位，默认 ['']
+  // Unit, default ['']
   units?: string[];
-  // 使用逗号分割，指定分割位，默认 3
+  // Comma-separated, specify the split position, default 3
   comma?: number;
-  // 如果没有进行进制转换的整数将不带小数，例如 `1` 显示成 `1` 而不是 `1.00`， 默认为 `true`
+  // If no base conversion is performed, the integer will be displayed without decimals, for example, `1` is shown as `1` rather than `1.00`. Default is `true`.
   autoOmitFraction?: boolean;
-  // 指定输出单位级别
+  // Specify the output unit level
   level?: number;
 }
 
@@ -54,13 +54,13 @@ export function formatNumber(value: number | undefined | null, option: FormatNum
   const fractPartStr = fractPart.slice(2);
   const int = fractPart.startsWith('1') ? oint + 1 : oint;
   return {
-    // 整数
+    // Integer
     int,
-    // 小数
+    // Decimal
     fract,
-    // 格式化后的整个数字
+    // The entire number formatted
     number: `${splitInt(int, comma)}${onlyInt || dotAfterCount === 0 ? '' : `.${fractPartStr}`}`,
-    // 单位
+    // Unit
     unit: units[l],
   };
 }

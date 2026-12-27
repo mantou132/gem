@@ -1,4 +1,4 @@
-/**只要元素显示在屏幕内，屏幕就不会自动熄灭 */
+/** The screen will not automatically turn off as long as any element is visible on the screen. */
 
 import { logger } from '@mantou/gem/helper/logger';
 import { mounted } from '@mantou/gem/lib/decorators';
@@ -25,7 +25,7 @@ export function wakeLock(ele: DuoyunWakeLockBaseElement) {
     }
   };
 
-  // 当页面处于非活动状态时该锁自动失效
+  // The lock automatically expires when the page is not active.
   const removeListener = addListener(document, 'visibilitychange', listener);
   const removeShowListener = addListener(ele, 'show', listener);
   const removeHideListener = addListener(ele, 'hide', listener);
