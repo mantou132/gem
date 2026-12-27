@@ -4,7 +4,7 @@ import { TapCollapseElement, TapCollapsePanelElement } from '@mantou/tap-ui/elem
 
 import { theme } from '../lib/theme';
 
-// 桌面端外观：带边框的面板，标题栏使用浅背景，箭头在左侧
+// Desktop appearance: panel with border, title bar using light background, arrow on the left side
 const panelStyle = css`
   :host(:where(:not([hidden]))) {
     border-block-start: 1px solid ${theme.borderColor};
@@ -37,7 +37,7 @@ const panelStyle = css`
   }
 `;
 
-// dy-collapse 渲染的是 tap-collapse-panel，让其样式等于 dy-collapse-panel
+// dy-collapse renders the tap-collapse-panel, making its styles equivalent to dy-collapse-panel.
 (TapCollapsePanelElement[Symbol.metadata] as Metadata).adoptedStyleSheets?.push(panelStyle);
 
 @customElement('dy-collapse-panel')

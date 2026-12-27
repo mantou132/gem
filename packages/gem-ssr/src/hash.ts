@@ -1,4 +1,4 @@
-// 服务端和客户端共享
+// Shared between server and client
 
 import type { TemplateResult } from '@mantou/gem/lib/lit-html';
 
@@ -20,7 +20,7 @@ export function hash(str: string) {
 
 const digests = new WeakMap<TemplateStringsArray, string>();
 
-/** 模板的摘要，水合时用来判断服务端和客户端渲染的是不是同一个模板 */
+/** Summary of the template used by hydration to determine if the server and client rendering are using the same template. */
 export function getTemplateDigest({ type, strings }: TemplateResult) {
   let digest = digests.get(strings);
   if (!digest) {

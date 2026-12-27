@@ -58,7 +58,7 @@ const style = css`
   }
 `;
 
-/** 使用 Gitalk 评论，每个页面一个 issue，使用 `comment` 配置 */
+/** Use Gitalk comments, one issue per page, configured with `comment`. */
 @customElement('gbp-comment')
 @adoptedStyle(style)
 @connectStore(history.store)
@@ -80,7 +80,7 @@ export class GbpCommentElement extends GemElement {
       repo: comment.repo || repo,
       owner: comment.owner || owner,
       admin: [comment.owner || owner, ...(comment.admin || [])],
-      // 和旧版本一样不包括语言前缀，各语言共用评论
+      // Same as previous version without language prefixes. Shared comments across languages
       id: `${location.origin}${history.getParams().path}`,
       distractionFreeMode: false,
       language: i18n.currentLanguage,

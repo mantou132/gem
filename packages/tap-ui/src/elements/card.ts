@@ -289,7 +289,7 @@ export class TapCardElement extends GemElement {
     pageStore({ shouldDim: (this.expand = true) });
   };
 
-  // 渲染后占位才有尺寸，之前测量会强制布局，内容高度变小导致滚动位置被改变
+  // The placeholder has dimensions only after rendering. Prior measurements forced layout, reducing content height and altering the scroll position.
   @effect((i) => [i.expand])
   #enter = () => {
     if (!this.expand) return;

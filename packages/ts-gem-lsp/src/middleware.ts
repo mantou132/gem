@@ -59,7 +59,7 @@ import { getNeverMembers, getThemeKeys } from './theme';
 import type { GemCompletionData } from './translate';
 import { ts } from './ts';
 
-// 宿主无关：VS Code 中间件、LSP 代理都调用同一份变换
+// Host-agnostic: The VS Code middleware and LSP proxy use the same transformation.
 export type Transformer<P, R> = (result: R, context: { readonly params: P }) => Promise<R>;
 
 export interface GemMiddleware {
@@ -84,7 +84,7 @@ const SNIPPET_FORMAT = 2 as VSOnAutoInsertResponseItem['_vs_textEditFormat'];
 
 type CompletionResult = CompletionList | CompletionItem[] | null;
 
-/** TypeScript 可能使用 `changes` 或 `documentChanges` */
+/** TypeScript might use `changes` or `documentChanges` */
 function mergeWorkspaceEdit(edit: WorkspaceEdit, changes: Record<string, TextEdit[]>): WorkspaceEdit {
   if (edit.documentChanges) {
     const documentChanges = Object.entries(changes).map(([uri, edits]) => ({
@@ -100,7 +100,7 @@ function mergeWorkspaceEdit(edit: WorkspaceEdit, changes: Record<string, TextEdi
 
 const isBefore = (a: Position, b: Position) => a.line < b.line || (a.line === b.line && a.character <= b.character);
 
-/** 模板中的符号放到包含该模板的最内层符号下 */
+/** Place symbols from the template under the innermost symbols containing the template. */
 function insertSymbols(symbols: DocumentSymbol[], range: Range, children: DocumentSymbol[]) {
   const parent = symbols.find((s) => isBefore(s.range.start, range.start) && isBefore(range.end, s.range.end));
   if (parent) insertSymbols((parent.children ??= []), range, children);
@@ -109,9 +109,9 @@ function insertSymbols(symbols: DocumentSymbol[], range: Range, children: Docume
 
 export interface GemService {
   middleware: GemMiddleware;
-  /** 宿主在项目文件修改时调用，不传 URI 时全部重新扫描 */
+  /** Called when the host modifies project files. If no URI is provided, performs a full rescan. */
   invalidate: (uri?: string) => void;
-  /** TypeScript 不提供颜色，宿主直接注册 */
+  /** TypeScript does not provide colors. The host registers them directly. */
   documentColors: (uri: string) => Promise<ColorInformation[]>;
   colorPresentations: (color: Color, range: Range) => ColorPresentation[];
 }
@@ -119,7 +119,7 @@ export interface GemService {
 export function createGemMiddleware(
   getApi: () => Promise<API<true>>,
   getConfig: () => GemConfiguration = () => defaultConfiguration,
-  /** 由宿主请求 TypeScript 重命名，提供时支持在模板中重命名属性 */
+  /** Requested by host for TypeScript renaming. Supports property renaming in templates when provided */
   renameDeclaration?: (params: RenameParams) => Promise<WorkspaceEdit | null>,
 ): GemService {
   let rules: { key: string; value: ElementDefineRules } | undefined;
@@ -140,7 +140,7 @@ export function createGemMiddleware(
     return project && file && { project, file };
   }
 
-  /** 样式模板和 html 模板中的 `<style>` */
+  /** Style template and `<style>` in HTML template */
   function getCssDocuments(file: SourceFile, htmlTemplates: Template[] = findTemplates(file, 'html')) {
     return [...findTemplates(file, 'css'), ...htmlTemplates.flatMap((t) => html.styles(t))];
   }
@@ -151,16 +151,16 @@ export function createGemMiddleware(
     return info && { ...ctx, info };
   }
 
-  /** 模板之外的补全：`classMap` 的键、主题的键，过滤值为 `never` 的成员 */
+  /** Completion outside templates: keys of `classMap`, theme keys, filtering out members typed as `never` */
   async function getScriptCompletion(uri: string, position: Position, result: CompletionResult) {
     const ctx = await getFileContext(uri);
     if (!ctx) return result;
     const { project, file } = ctx;
     const offset = toOffset(file.text, position);
     const keys = (await getClassMapKeys(project, file, offset, css)) ?? (await getThemeKeys(project, file, offset));
-    // 和 ts-gem-plugin 一致，只提供这些键
+    // Consistent with ts-gem-plugin, providing only these keys
     if (keys?.length) {
-      // 带上 Gem 标记，解析补全项时不转给 TypeScript
+      // With Gem marker, do not pass completion items to TypeScript
       const items = keys.map((label) => ({
         label,
         kind: ENUM_MEMBER_KIND,
@@ -181,7 +181,7 @@ export function createGemMiddleware(
     return Array.isArray(result) ? filter(result) : { ...result, items: filter(result.items) };
   }
 
-  /** 光标所在的样式文档：样式模板或 html 模板中的 `<style>` */
+  /** The styled document at the cursor: the `<style>` in a style template or HTML template */
   async function getCssContext(uri: string, position: Position) {
     const ctx = await getTemplateContext(uri, position);
     if (!ctx) return;
@@ -210,7 +210,7 @@ export function createGemMiddleware(
     }));
   }
 
-  /** 字符串参数中的标签，例如 `createElement('my-tag')`，模板中的标签由 html 服务处理 */
+  /** Tags in string arguments, such as `createElement('my-tag')`; tags in templates are handled by the HTML service. */
   async function getStringTagDefinition(uri: string, position: Position): Promise<LocationLink[] | undefined> {
     const ctx = await getFileContext(uri);
     if (!ctx) return;
@@ -241,7 +241,7 @@ export function createGemMiddleware(
     return prop && { ...ctx, prop };
   }
 
-  /** 模板中绑定元素属性的特性，属性需要在项目中定义 */
+  /** The feature for binding element properties in a template requires the attribute to be defined in the project. */
   async function getAttributeContext(uri: string, position: Position) {
     if (!renameDeclaration) return;
     const ctx = await getTemplateContext(uri, position);
@@ -260,7 +260,7 @@ export function createGemMiddleware(
     return { ...ctx, attr, prop, declaration };
   }
 
-  /** 类名的定义（样式中的选择器）和使用的地方 */
+  /** Class name definition (style selector) and its usage locations */
   async function getClassNameReferences(uri: string, position: Position) {
     const ctx = await getFileContext(uri);
     if (!ctx) return;
@@ -280,7 +280,7 @@ export function createGemMiddleware(
     const elements = await findElementsUsingStyle(project, template, index);
     const selectors = await Promise.all(elements.map((e) => findClassNameSelectors(project, e, selector.name, css)));
     const usages = elements.flatMap((e) => findClassNameUsages(e).filter((usage) => usage.name === selector.name));
-    // 多个元素使用同一个样式时选择器会重复
+    // When multiple elements share the same style, the selector is repeated.
     const unique = new Map([...selectors.flat(), ...usages].map((l) => [JSON.stringify([l.uri, l.range]), l]));
     return [...unique.values()];
   }
@@ -313,11 +313,11 @@ export function createGemMiddleware(
           : css.complete(template, offset, [...(await index.get(project)).keys()]);
       return list as CompletionList;
     },
-    // Gem 补全项已包含文档，TypeScript 不认识这些补全项
+    // The Gem completion items include documentation, which TypeScript does not recognize.
     'completionItem/resolve': async (result, { params }) => {
       return (params.data as GemCompletionData | undefined)?.gem ? params : result;
     },
-    // 未变化的报告无法修改，依赖 TypeScript 在文件变化时返回完整报告
+    // Reports that haven't changed cannot be modified. They rely on TypeScript to return the full report upon file changes.
     'textDocument/diagnostic': async (result, { params }) => {
       if (result.kind !== 'full') return result;
       const ctx = await getFileContext(params.textDocument.uri);
@@ -381,11 +381,11 @@ export function createGemMiddleware(
       const attrCtx = await getAttributeContext(params.textDocument.uri, params.position);
       return attrCtx ? { range: attrCtx.attr.range, placeholder: attrCtx.attr.name } : result;
     },
-    // 在定义处重命名所有使用的地方，在模板中只重命名当前元素的开始和结束标签
+    // Rename all usages at the definition site. In the template, rename only the start and end tags of the current element.
     'textDocument/rename': async (result, { params }) => {
       const { textDocument, position, newName } = params;
       const ctx = await getTagContext(textDocument.uri, position);
-      // 自定义属性只在当前样式文档中重命名
+      // Custom properties are renamed only within the current style document.
       const cssCtx = !ctx && (await getCssContext(textDocument.uri, position));
       const cssProp = cssCtx && css.customPropertyAt(cssCtx.vDoc, cssCtx.offset);
       if (cssCtx && cssProp) {
@@ -394,7 +394,7 @@ export function createGemMiddleware(
         const locations = [...declarations, ...references].map((range) => ({ uri: textDocument.uri, range }));
         return { changes: toTextEdits(locations, name) };
       }
-      // 在模板中重命名特性：重命名属性声明，再修改所有模板中的特性
+      // Rename the property declaration, then update the attribute in all templates.
       const attrCtx = !ctx && (await getAttributeContext(textDocument.uri, position));
       if (attrCtx) {
         const { project, attr, prop, declaration } = attrCtx;
@@ -404,7 +404,7 @@ export function createGemMiddleware(
         return mergeWorkspaceEdit(edit ?? { changes: {} }, getPropRenameEdits(references, propName));
       }
       if (!ctx) {
-        // 重命名属性时同时修改模板中绑定的特性
+        // Rename a property while simultaneously updating bound attributes in templates.
         const propCtx = await getPropContext(textDocument.uri, position);
         if (!propCtx || !result) return result;
         const references = await findPropReferences(propCtx.project, propCtx.prop, index);
@@ -426,14 +426,14 @@ export function createGemMiddleware(
         ...getCssDocuments(ctx.file, templates).flatMap((doc) => css.foldingRanges(doc)),
       ];
     },
-    // 编辑器支持层级符号时 TypeScript 返回 `DocumentSymbol`
+    // Editor supports hierarchical symbols when TypeScript returns `DocumentSymbol`
     'textDocument/documentSymbol': async (result, { params }) => {
       if (result?.some((s) => 'location' in s)) return result;
       const ctx = await getFileContext(params.textDocument.uri);
       if (!ctx) return result;
       const { file } = ctx;
       const symbols = (result as DocumentSymbol[] | null) ?? [];
-      // 只有声明的样式没有选择器
+      // Only declared styles have no selectors
       const cssTemplates = findTemplates(file, 'css').filter((t) => !t.declarationsOnly);
       for (const template of [...findTemplates(file, 'html'), ...cssTemplates]) {
         const range = {
@@ -455,7 +455,7 @@ export function createGemMiddleware(
       const ranges = html.linkedEditingRanges(ctx.template, ctx.offset);
       return ranges ? { ranges } : result;
     },
-    // VS Code 输入 `>` 后自动插入结束标签
+    // VS Code inserts a closing tag automatically after typing `>`.
     'textDocument/_vs_onAutoInsert': async (result, { params }) => {
       const ctx = await getTemplateContext(params._vs_textDocument.uri, params._vs_position);
       if (ctx?.template.kind !== 'html') return result;

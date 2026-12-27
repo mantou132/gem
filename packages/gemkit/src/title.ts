@@ -1,7 +1,7 @@
 export interface TitleOptions {
-  /** 网站标题，页面没有标题时使用 */
+  /** Website title. Use this when the page has no title */
   title?: string;
-  /** 页面标题模版，`%s` 会替换成页面标题 */
+  /** Page title template, `%s` will be replaced with the page title */
   titleTemplate?: string;
 }
 

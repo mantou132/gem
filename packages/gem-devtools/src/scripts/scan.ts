@@ -1,4 +1,4 @@
-// 由于只复制函数体，所以不能使用装饰器、字段，直到浏览器原生支持
+// Since only the function body is copied, decorators and fields cannot be used until the browser natively supports them.
 export const appendScanElement = () => {
   const { setEngine, css, createState, GemElement, render, html } = window.__GEM_DEVTOOLS__HOOK__!;
 
@@ -94,7 +94,7 @@ export const appendScanElement = () => {
   document.body.after(document.createElement('devtools-scan'));
 };
 
-// 卸载时还原渲染引擎
+// Restore rendering engine upon uninstall
 export const removeScanElement = () => document.querySelector('devtools-scan')?.remove();
 
 export const checkScanElement = () => !!document.querySelector('devtools-scan');

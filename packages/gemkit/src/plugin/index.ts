@@ -44,24 +44,24 @@ export type { GemkitConfig } from './codegen';
 
 export interface GemkitOptions extends GemkitConfig {
   /**
-   * 构建后预渲染所有静态路由和 `paths` 指定的动态路由
+   * Build and prerender all static routes and dynamically generated routes specified by `paths`
    * @default true
    */
   prerender?: boolean;
   /**
-   * 配置了 `site` 且存在预渲染页面时自动生成 `sitemap.xml`，项目自定义了 `sitemap.xml.server.ts` 时不覆盖
+   * Generates `sitemap.xml` when `site` is configured and prerendered pages exist, without overriding when project customizes `sitemap.xml.server.ts`.
    * @default true
    */
   sitemap?: boolean;
   /**
-   * 部署平台，构建时输出平台需要的文件，默认根据平台的环境变量或者 Wrangler 配置识别，
-   * 没有识别出来或者为 `false` 时使用 Node.js（`gemkit start` 或者静态托管）
+   * Deployment platform. Outputs files required by the platform. By default, detects platform via environment variables or Wrangler configuration.
+   * Use Node.js (`gemkit start` or static hosting) when not recognized or is `false`.
    */
   adapter?: GemkitAdapter | false;
   /**
-   * 传递给 `unplugin-gem` 的选项，默认开启除 `resolvePath` 外的所有功能；
-   * `autoImport` 和 Gemkit 的默认值合并，键是包名或者别名，不是文件路径，`src` 是 `<srcDir>` 的别名，
-   * 默认 `<app-foo>` 自动导入 `src/elements/foo`，设置 `elements.src` 会替换它
+   * Options passed to `unplugin-gem`, with all features enabled by default except `resolvePath`.
+   * Merge default values of `autoImport` and Gemkit. Keys are package names or aliases, not file paths; `src` is an alias for `<srcDir>`.
+   * The `<app-foo>` is automatically imported from `src/elements/foo`. Setting `elements.src` will override it.
    * @example
    * ```ts
    * {
@@ -81,7 +81,7 @@ const PRERENDER_CONCURRENCY = 8;
 
 const WRANGLER_FILES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'];
 
-/** 动态导入的 layout 和页面的 chunk 以标签名命名，返回标签名对应的 JS 和 CSS 文件，包括拆分出的公共 chunk */
+/** The chunk for dynamically imported layouts and pages is named by tag, returning the corresponding JS and CSS files for the tag, including split public chunks. */
 function getRouteChunks(stats: Rspack.Stats) {
   const {
     namedChunkGroups = {},
@@ -103,11 +103,11 @@ function getRouteChunks(stats: Rspack.Stats) {
   );
 }
 
-// Wrangler 配置的 Worker 入口是 Gemkit 的产物，项目中可能有其他用途的 Worker
+// The Worker entrypoint for Wrangler is derived from Gemkit. Other uses of Workers may exist within the project.
 const isGemkitWorker = (file: string) =>
   fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes('dist/cloudflare/index.js');
 
-/** 根据平台构建时设置的环境变量或者 Wrangler 配置识别平台，没有识别出来时使用 Node.js */
+/** Determine the platform based on environment variables set during platform construction or Wrangler configuration. Fall back to Node.js if not identified. */
 function detectAdapter(rootPath: string): GemkitAdapter | undefined {
   if (process.env.VERCEL) return vercel();
   if (process.env.NETLIFY) return netlify();
@@ -144,7 +144,7 @@ const AUTO_IMPORT_MEMBERS = {
   '$gemkit/api': ['apis'],
 };
 
-// 只处理页面、页面数据、表单提交和 API 路由请求，其他请求交给 Rsbuild
+// Only handles page, page data, form submission, and API route requests. All other requests are passed to Rsbuild.
 const ssrMiddleware =
   (getHandler: () => Promise<Handler>) =>
   async (req: IncomingMessage, res: ServerResponse, next: (err?: unknown) => void) => {
@@ -155,7 +155,7 @@ const ssrMiddleware =
     try {
       const handler = await getHandler();
       if (!isSSR && !handler.isEndpoint(pathname)) return next();
-      // 转换成 `Request` 和 `Response`，不替换全局的 `Request` 和 `Response`
+      // Convert to `Request` and `Response`, without replacing global `Request` and `Response`
       const listener = getRequestListener((request) => handler(request, nodePlatform), {
         overrideGlobalObjects: false,
         errorHandler: next,
@@ -167,10 +167,10 @@ const ssrMiddleware =
   };
 
 /**
- * 静态托管使用的 404 页面，layout 不能预渲染时不输出；
- * 单页应用（根 layout `ssr = false`）的内容和路径无关，同时输出成 `200.html`，作为所有路径的后备页面；
- * 其他有 `ssr = false` 的路由的应用输出外壳页面作为 `200.html`，所有路由都由客户端渲染，
- * 用于没有预渲染的路径，例如只在客户端渲染的动态路径
+ * The 404 page for static hosting is omitted if the layout cannot be prerendered.
+ * Single-page application (root layout `ssr = false`) content and path-agnostic, outputs as `200.html` as a fallback page for all paths;
+ * Applications with `ssr = false` output the shell page as `200.html`, with all routes rendered on the client side.
+ * For paths without prerendering, such as dynamically rendered paths that render only on the client side
  */
 async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: boolean) {
   const { webDir } = getDistPaths(distDir);
@@ -189,19 +189,19 @@ async function writeFallbackPages(distDir: string, spa: boolean, clientRoutes: b
 
 const NOINDEX_META = /<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*\bnoindex\b)/i;
 
-/** 预渲染所有静态路由和 `paths` 指定的动态路由，返回状态为 200、非跳转且允许索引的路径 */
+/** Prerender all static routes and dynamically generated routes specified by `paths`, returning paths with status 200, no redirects, and indexable. */
 async function prerenderPages(distDir: string) {
   const { webDir, cacheDir } = getDistPaths(distDir);
   const { renderer, template: html } = await loadRenderer(distDir);
   const paths = await renderer.getPaths();
   const indexedPaths: string[] = [];
-  // 每个请求的状态是独立的，可以并行渲染
+  // Each request's state is isolated and can be rendered in parallel.
   await Promise.all(
     Array.from({ length: PRERENDER_CONCURRENCY }, async () => {
       for (let pathname = paths.shift(); pathname !== undefined; pathname = paths.shift()) {
         const result = await prerenderPage(renderer, html, pathname);
         if (!result) continue;
-        // 使用 ISR 的页面写到缓存中，`gemkit start` 按 `revalidate` 重新渲染
+        // Write page content to cache using ISR, and `gemkit start` triggers revalidation to re-render.
         const isr = (await renderer.getRevalidate(pathname)) !== undefined;
         await writeFiles(isr ? cacheDir : webDir, result.files);
         const pageHtml = result.files.get(path.posix.join(pathname, 'index.html')) || '';
@@ -226,11 +226,11 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
       const genDir = path.join(rootPath, '.gemkit');
       const distDir = path.join(rootPath, 'dist');
       const isDev = api.context.action === 'dev';
-      // 开发时总是使用 Node.js
+      // Always use Node.js during development.
       const adapter = isDev || adapterOption === false ? undefined : adapterOption || detectAdapter(rootPath);
 
-      // 创建 `.gemkit` 目录，`generateHandler` 写入其中
-      // 生成的警告（例如 API 路由不能通过 `$gemkit/api` 调用），开发时只在内容改变后再输出
+      // Create a `.gemkit` directory and write `generateHandler` into it.
+      // Generate warnings (e.g., API routes cannot be accessed via `$gemkit/api`), and output them only after content changes during development.
       let lastWarnings = '';
       const logWarnings = (warnings: string[]) => {
         if (warnings.join('\n') === lastWarnings) return;
@@ -241,11 +241,11 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
       logWarnings(warnings);
       const handlerEntry = adapter && generateHandler(rootPath, adapter.runtime);
 
-      // 页面和语言文件增删时重新生成
+      // Regenerate when pages or language files are added or deleted.
       if (isDev) {
         const watcher = fs.watch(srcDir, { recursive: true }, (_, filename) => {
           if (!filename || !/^(pages|locales)[/\\]|^app\./.test(filename)) return;
-          // 编辑中的错误（例如标签名重复、改名时目录短暂不存在）不应该让开发服务器退出
+          // Errors during editing (e.g., duplicate tag names, temporary directory absence during renaming) should not cause the development server to exit.
           try {
             logWarnings(generate(rootPath, config).warnings);
           } catch (err) {
@@ -255,7 +255,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
         api.onCloseDevServer(() => watcher.close());
       }
 
-      // 客户端构建完成后写入版本和路由的 chunk，服务端构建依赖客户端构建，之后才开始
+      // After the client build is completed, write the chunk with version and route. The server build depends on the client build and starts only after that.
       const clientBuildPlugin: Rspack.RspackPluginInstance = {
         apply: (compiler) => {
           compiler.hooks.done.tap('gemkit', (stats) =>
@@ -270,8 +270,8 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
         members: { ...AUTO_IMPORT_MEMBERS, ...userAutoImport.members },
         elements: { [SRC_ALIAS]: { 'app-*': '/elements/*' }, ...userAutoImport.elements },
       };
-      // 构建前生成 dts，`gemkit sync` 也只执行到这里；
-      // swc 插件在 WASI 中只能访问 cwd，需要相对路径；文件存在时不会重新生成，先删除以应用最新配置
+      // Generate dts before build; `gemkit sync` also executes only up to this point.
+      // The swc plugin can only access the current working directory (cwd) in WASI and requires relative paths. Files are not regenerated if they exist, so they must be deleted to apply the latest configuration.
       const dtsFile = path.join(genDir, 'auto-import.d.ts');
       fs.rmSync(dtsFile, { force: true });
       await generateAutoImportDts({ autoImport, autoImportDts: path.relative(process.cwd(), dtsFile) });
@@ -290,12 +290,12 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
           hmr: gemOptions.hmr ?? isDev,
         });
 
-      // `*.server.ts` 只能在服务端使用，避免服务端代码泄露到客户端
+      // `*.server.ts` is intended for use only on the server side to prevent server-side code from leaking to the client.
       api.transform({ test: /\.server\.[cm]?[jt]s$/, environments: ['web'] }, ({ resourcePath }) => {
         throw new Error(`gemkit: \`${path.relative(rootPath, resourcePath)}\` can only be imported on the server`);
       });
 
-      // `ssr = false` 的页面和 layout 不在服务端执行，和 `@client()` 一样替换成空模块，元素类只用来读取选项
+      // Pages and layouts with `ssr = false` are not executed on the server side and are equivalent to `@client()` by being replaced with an empty module; element classes are used solely for reading options.
       api.transform(
         { test: /\.[cm]?[jt]s$/, resourceQuery: new RegExp(`[?&]${CLIENT_QUERY}\\b`), environments: ['node'] },
         () => 'export default class {}\n',
@@ -305,7 +305,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
         const userTemplate = path.join(srcDir, 'index.html');
         return mergeRsbuildConfig(userConfig, {
           source: {
-            // 没有预渲染时不会输出 `__elements.json`，客户端直接请求服务端渲染元素
+            // No `__elements.json` is generated without prerendering; clients directly request rendered elements from the server.
             define: {
               'process.env.GEMKIT_PRERENDER': JSON.stringify(String(prerender && !isDev)),
               'process.env.GEMKIT_SITE': JSON.stringify(config.site || ''),
@@ -328,24 +328,24 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
               source: {
                 entry: {
                   index: path.join(genDir, 'server.ts'),
-                  // 静态的命名导出，Node.js 的 ESM 可以识别，平台不打包函数时也能导入
+                  // Static named export, recognizable by Node.js ESM, can be imported even when the platform does not bundle the function.
                   ...(handlerEntry && { handler: { import: handlerEntry, library: { type: 'commonjs-static' } } }),
                 },
               },
               output: {
                 target: 'node',
-                // Rsbuild 在开发时运行 ESM 产物需要 `--experimental-vm-modules`
+                // Rsbuild requires `--experimental-vm-modules` to run ESM builds during development.
                 module: false,
                 distPath: { root: 'dist/server' },
               },
               dev: { hmr: false, lazyCompilation: false },
-              // 平台打包函数时不能处理加载 chunk 的动态 `require`，每个入口输出成一个文件
+              // The platform's bundle function cannot handle dynamic `require` for loading chunks; each entry is output as a separate file.
               ...(handlerEntry && { splitChunks: false }),
               tools: {
                 rspack: {
                   plugins: [gemPlugin()],
                   output: { asyncChunks: !handlerEntry },
-                  // 导入客户端构建写入的版本和路由 chunk，开发时不需要
+                  // Import client-built version and route chunk for writing. Not required during development.
                   ...(!isDev && { dependencies: ['web'] }),
                 },
               },
@@ -372,14 +372,14 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
       });
 
       api.onAfterBuild(async ({ stats }) => {
-        // 构建失败时产物不完整，继续处理会抛出其他错误，掩盖构建错误
+        // Incomplete artifacts on build failure. Further processing will throw additional errors, masking the original build failure.
         if (stats?.hasErrors()) return;
         const { webDir, serverDir, cacheDir, template } = getDistPaths(distDir);
-        // 项目可能是 ESM 包，服务端产物是 CommonJS
+        // The project might be an ESM package, but the server-side output is CommonJS.
         fs.writeFileSync(path.join(serverDir, 'package.json'), '{ "type": "commonjs" }\n');
-        // HTML 模版只给服务端使用，避免静态服务器把它当成首页
+        // The HTML template is intended for server-side use only to prevent static servers from treating it as the homepage.
         fs.renameSync(path.join(webDir, 'index.html'), template);
-        // 上次构建的 ISR 缓存属于旧的代码
+        // The ISR cache from the last build pertains to old code.
         fs.rmSync(cacheDir, { recursive: true, force: true });
         if (prerender) {
           const { indexedPaths, hasSitemapEndpoint } = await prerenderPages(distDir);
@@ -393,7 +393,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
             }
           }
         }
-        // 单页应用不需要预渲染也能静态托管
+        // Single-page applications do not require prerendering to be statically hosted.
         if (prerender || spa) await writeFallbackPages(distDir, spa, clientRoutes);
         if (adapter) {
           const handlerFile = path.join(serverDir, 'handler.js');
@@ -409,7 +409,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
           });
           logger.info(`gemkit: wrote ${adapter.name} output`);
         } else {
-          // 平台会压缩响应，Node.js 服务器直接提供压缩好的文件
+          // The platform compresses responses. The Node.js server directly serves the compressed files.
           await precompress(webDir);
           logger.info(`gemkit: precompressed ${path.relative(rootPath, webDir)}`);
         }
@@ -418,7 +418,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
   };
 }
 
-/** `gemkit sync`：执行插件的 `setup` 生成 `.gemkit`，不构建，类型检查前使用 */
+/** `gemkit sync`: Executes the plugin's `setup` to generate `.gemkit`, without building, to be used prior to type checking. */
 export async function sync(cwd = process.cwd()) {
   const { content } = await loadConfig({ cwd });
   const rsbuild = await createRsbuild({ cwd, config: content, loadEnv: true });

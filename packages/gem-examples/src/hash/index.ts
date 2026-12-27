@@ -22,8 +22,8 @@ class _Article extends GemElement {
 
   @mounted()
   #init = () => {
-    // 在当前页面刷新浏览器会保留滚动位置
-    // 开新窗口测试带 hash 链接
+    // Refreshing the browser on the current page will preserve the scroll position.
+    // Open a new window to test hash-linked URLs
     this.#checkHash();
     return addListener(window, 'hashchange', this.#checkHash);
   };

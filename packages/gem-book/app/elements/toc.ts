@@ -55,10 +55,10 @@ const style = css`
   }
 `;
 
-/** 当前标题：最后一个滚动到页面顶部附近的标题 */
+/** Current title: The last title scrolled near the top of the page */
 const OFFSET = 100;
 
-/** 页面目录，滚动时高亮当前标题 */
+/** Page table of contents, highlighting current heading on scroll */
 @customElement('gem-book-toc')
 @adoptedStyle(style)
 @shadow()
@@ -74,8 +74,8 @@ export class GemBookTocElement extends GemElement {
     if (current && current.id !== this.#state.current) this.#state({ current: current.id });
   };
 
-  // `<gem-link>` 只更新地址的 hash，滚动到标题需要自己处理
-  // 默认是第一个标题，服务端渲染时也一样
+  // `<gem-link>` only updates the URL hash. Scrolling to a headline must be handled separately.
+  // Default is the first heading, and this holds true during server-side rendering.
   get #current() {
     return this.#state.current || this.headings[0]?.id;
   }

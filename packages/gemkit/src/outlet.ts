@@ -6,13 +6,13 @@ import { ssrContext } from '@mantou/gem-ssr/decorators';
 import { addOutlet, defineElement, getCommittedRoutes, getLevel, loadServerRoutes } from './navigation';
 import { getRender, isOwner, type RouteInfo, setRoutes } from './route';
 
-// 服务端渲染的 `<gemkit-outlet>` 在定义时就会升级，所以在设置路由后再定义
+// The `<gemkit-outlet>` in server-side rendering is upgraded at definition time, so routing should be set before definition.
 export function setOutlets(routes: Record<string, RouteItem<RouteInfo>[]>, error?: RouteItem<RouteInfo>) {
   setRoutes(routes, error);
   defineElement('gemkit-outlet', GemkitOutletElement);
 }
 
-/** 祖先元素，包括 ShadowDOM 的宿主 */
+/** Ancestor element, including the host of ShadowDOM */
 function* ancestors(node: Node) {
   let current = node.parentNode;
   while (current) {
@@ -28,24 +28,24 @@ const style = css`
 `;
 
 /**
- * 在 layout 中渲染子路由
+ * Render child routes in layout
  *
- * 渲染已提交的导航中自己所在层级的路由；页面参数改变时（例如 `/blog/a` 到 `/blog/b`）重新创建页面元素，
- * 页面中的元素和状态都不复用，只有查询参数改变、提交表单或者 `invalidate()` 重新加载时复用页面元素
+ * Render the route at the current nesting level in the submitted navigation. Recreate page elements when page parameters change (e.g. from `/blog/a` to `/blog/b`).
+ * Elements and state are not reused. Reuse only occurs when query parameters change, the form is submitted, or `invalidate()` is called to reload the page.
  */
 @adoptedStyle(style)
 class GemkitOutletElement extends GemElement {
-  /** 页面的滚动容器，用来恢复或者重置滚动位置，默认使用外层 outlet 的，最外层默认为文档 */
+  /** The scroll container for restoring or resetting scroll position, defaulting to the outermost outlet, with the outermost defaulting to the document. */
   @property scrollContainer?: Element | (() => Element | null | undefined);
-  /** 导航中这个 outlet 的内容重新渲染时，整个提交使用一个视图过渡 */
+  /** Apply a single view transition to the entire navigation when this outlet rerenders. */
   @boolattribute transition: boolean;
 
-  // 服务端渲染时等待路由加载并提交后，渲染并输出内容
+  // During SSR, wait for the route to load and commit before rendering the outlet.
   #wait = isServer && ssrContext.waits.set(this, loadServerRoutes().then(this.update));
 
   #ownerTag?: string;
 
-  // 所在的 layout 的标签名，根路由为空字符串
+  // The tag name of the layout, root route is an empty string.
   get #owner() {
     this.#ownerTag ??= [...ancestors(this)].find((element) => isOwner(element.localName))?.localName ?? '';
     return this.#ownerTag;
@@ -73,8 +73,8 @@ class GemkitOutletElement extends GemElement {
     });
   };
 
-  // 还没有提交（水合前）或者所在的 layout 即将被移除时保持原来的内容；
-  // 服务端不渲染的路由输出空的 outlet，没有匹配的子路由（没有错误页面）时为空
+  // Preserve content before hydration and while the enclosing layout is being removed.
+  // Server-side rendered routes output an empty outlet. When no matching child routes are found (and no error page is displayed), the output is empty.
   @template()
   #content = () => {
     const routes = getCommittedRoutes();

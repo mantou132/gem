@@ -1,4 +1,4 @@
-/** 行范围，例如 `2-3,-4--6,author-license`，支持负数（从末尾计算）和字符串匹配，返回合并后的 `[start, end]`，从 1 开始 */
+/** Range of lines, e.g. `2-3,-4--6,author-license`, supports negative numbers (counting from end) and string matching, returns merged `[start, end]` ranges, 1-indexed */
 export function getRanges(str: string, lines: string[]) {
   const len = lines.length;
   const findLineNumber = (s: string, start = 1) => {
@@ -6,10 +6,10 @@ export function getRanges(str: string, lines: string[]) {
     return lines.findIndex((line, index) => index >= start - 1 && line.includes(s)) + 1;
   };
   const ranges = str.split(',').map((range) => {
-    // 第二位可以省略，第一位不行，0 无意义，解析数字忽略空格，字符匹配包含空格
+    // Second can be omitted, first cannot; 0 is meaningless. Number parsing ignores whitespace. Character matching includes whitespace.
     // 3-4
     // 2 => 2-2
-    // 2-2 => 2-2 // 使用字符串搜索时 end 大于 start
+    // 2-2 => 2-2 // When searching with strings, end is greater than start
     // 2- => 2-max
     // -2 => (-2)-(-2)
     // -2- => (-2)-max
@@ -17,9 +17,9 @@ export function getRanges(str: string, lines: string[]) {
     // -3--2 => (-3)-(-2)
     const [startStr, endStr = startStr] = range.split(/(?<!-|^)-/);
     const start = Number(startStr) || findLineNumber(startStr) || 1;
-    // 如果使用字符匹配，认为输入是严格顺序的，所以结束是在 start 后搜索
+    // If character matching is used, the input is considered to have a strict order, so the search ends after start.
     const end = Number(endStr) || findLineNumber(endStr, endStr === startStr ? start : start + 1) || -1;
-    // 包含首尾
+    // Including both start and end
     return [start < 0 ? len + start + 1 : start, end < 0 ? len + end + 1 : end || len].sort((a, b) => a - b);
   });
   const result: number[][] = [];
@@ -27,7 +27,7 @@ export function getRanges(str: string, lines: string[]) {
     .sort((a, b) => a[0] - b[0])
     .forEach((range, index, arr) => {
       const prev = arr[index - 1];
-      // 连号时并入前一个 range
+      // Merge into the previous range when consecutive.
       if (prev && prev[1] + 1 === range[0]) {
         prev[1] = range[1];
       } else {
@@ -37,7 +37,7 @@ export function getRanges(str: string, lines: string[]) {
   return result;
 }
 
-/** 按范围取出各部分的内容和行号 */
+/** Extract content and line numbers for each section within a range */
 export function getParts(lines: string[], ranges: number[][]) {
   const lineNumbersParts = Array.from<unknown, number[]>(ranges, () => []);
   const parts = ranges.map(([start, end], index) => {

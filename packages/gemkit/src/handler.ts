@@ -12,61 +12,61 @@ import {
 import type { Renderer } from './server';
 import type { DataFile, ElementsFile, Platform, PlatformContext, PlatformEnv } from './types';
 
-/** 服务端构建创建的渲染器，自定义适配器的 `createHandler` 原样传给 `createFetchHandler`，不要使用它的成员 */
+/** Server-side build creates the renderer, passing the custom adapter's `createHandler` unchanged to `createFetchHandler`, without using its members. */
 export type { Renderer };
 
-/** 页面数据和页面中纯服务端元素的请求 */
+/** Page data and requests for server-side elements within the page */
 export const isDataRequest = (pathname: string) =>
   pathname.endsWith(`/${DATA_FILE}`) || pathname.endsWith(`/${ELEMENTS_FILE}`);
 
 /**
- * 带查询参数的页面和数据请求不使用预渲染的文件，`load` 的结果可能和预渲染时不同，
- * 例如读取了 `url.searchParams`；其他文件（例如 `app.js?v=1`）不受影响
+ * Pages and data requests with query parameters do not use prerendered files, so the `load` result may differ from the prerendered output.
+ * For example, reading `url.searchParams`. Other files (e.g., `app.js?v=1`) are unaffected.
  */
 export const isQueryRequest = ({ pathname, search }: URL) =>
   !!search && (isDataRequest(pathname) || !path.extname(pathname));
 
-/** 表单提交到页面的 `actions`，地址是 `<page path>?/<name>`，有的平台（例如 Vercel）会把 `/` 编码成 `%2F` */
+/** The form is submitted to the `actions` on the page at `<page path>?/<name>`, where some platforms (e.g. Vercel) encode `/` as `%2F`. */
 export const isActionRequest = (method: string, search: string) => method === 'POST' && /^\?(\/|%2F)/i.test(search);
 
-/** Node.js 运行时（`gemkit start`、Vercel、Netlify）的平台上下文，环境变量是 `process.env` */
+/** Platform context for Node.js runtime (`gemkit start`, Vercel, Netlify), where environment variables are accessible via `process.env` */
 export const createNodePlatform = (ctx: PlatformContext): Platform => ({
   env: process.env as unknown as PlatformEnv,
   ctx,
 });
 
-/** `platform` 是部署平台的环境和上下文，`load`、actions、API 路由等通过 `RequestEvent` 读取 */
+/** `platform` represents the environment and context of the deployment platform; `load`, actions, API routes, and others are accessed through `RequestEvent`. */
 export type Handler = ((request: Request, platform?: Platform) => Promise<Response>) & {
-  /** 路径匹配 API 路由，开发服务器用来判断是否处理请求 */
+  /** Path matching API route, used by the development server to determine whether to handle a request */
   isEndpoint: (pathname: string) => boolean;
 };
 
-/** ISR 的存储，key 是页面或者数据文件的路径，例如 `/blog/index.html`、`/blog/__data.json` */
+/** Storage of ISRs, where the key is the path of a page or data file, such as `/blog/index.html` or `/blog/__data.json` */
 export interface IsrStore {
-  /** 内容和写入时间（毫秒），没有时为 `undefined` */
+  /** Content and write timestamp in milliseconds, or `undefined` if absent. */
   get(file: string): Promise<{ content: string; time: number } | undefined>;
   set(files: Map<string, string>): Promise<unknown>;
   delete(files: string[]): Promise<unknown>;
 }
 
 export interface HandlerOptions {
-  /** 读取预渲染的文件，没有时为 `undefined`；平台优先提供静态文件时不需要 */
+  /** Read prerendered file; return `undefined` if not found; optional when the platform serves static files first. */
   readStatic?: (file: string) => Promise<string | undefined>;
-  /** 设置了 `revalidate` 的页面渲染后保存在这里 */
+  /** Page rendering after setting `revalidate` is saved here. */
   isrStore?: IsrStore;
   /**
-   * 设置了 `revalidate` 的页面由平台的 CDN 缓存，返回 CDN 缓存的响应头，
-   * CDN 需要支持 `stale-while-revalidate`，代替 `isrStore`
+   * Pages with `revalidate` set are cached by the platform's CDN and return CDN caching response headers.
+   * CDN should support `stale-while-revalidate`, replacing `isrStore`
    */
   cdnCache?: (revalidate: number) => [name: string, value: string];
   /**
-   * 网站的 origin，例如 `https://example.com`，部署在反向代理后面时设置，
-   * 否则使用 `Host` 请求头和连接的协议，`load` 中的 `url`、cookie 的 `Secure` 和同源检查都使用它
+   * The origin of the website, for example `https://example.com`, set when deployed behind a reverse proxy.
+   * Otherwise, use the `Host` request header and the connected protocol. For `load`'s `url`, cookie's `Secure`, and same-origin checks, use it.
    */
   origin?: string;
 }
 
-/** 浏览器可以跨站直接提交（不需要预检）的请求体类型，API 路由拒绝这些跨站请求 */
+/** The browser allows cross-site direct submissions (without preflight) for certain request body types. The API route rejects such cross-site requests. */
 const FORM_TYPES = ['application/x-www-form-urlencoded', 'multipart/form-data', 'text/plain'];
 
 const isFormRequest = (request: Request) => {
@@ -76,8 +76,8 @@ const isFormRequest = (request: Request) => {
 };
 
 /**
- * 其他网站提交的表单或者纯服务端元素的请求（CSRF），优先使用浏览器的 `Sec-Fetch-Site`，
- * 反向代理后请求 URL 的协议可能和浏览器中的不同，所以只比较 `Origin` 的 host
+ * For form submissions or server-only element requests from other websites (CSRF), prefer using the browser's `Sec-Fetch-Site`.
+ * The protocol in the requested URL after reverse proxy may differ from that in the browser, so only compare the `Origin`'s host.
  */
 function isCrossSite(request: Request, url: URL) {
   const site = request.headers.get('sec-fetch-site');
@@ -86,13 +86,13 @@ function isCrossSite(request: Request, url: URL) {
   return !!origin && new URL(origin).host !== url.host;
 }
 
-/** 请求的 `Host` 请求头和连接的协议不可信，例如反向代理后面的协议总是 `http:`，使用配置的 origin */
+/** The requested `Host` header and the connected protocol are untrusted; for example, the protocol behind a reverse proxy is always `http:`; use the configured origin. */
 export function withOrigin(request: Request, origin: string) {
   const { pathname, search } = new URL(request.url);
   return new Request(`${origin}${pathname}${search}`, request);
 }
 
-/** 请求的页面路径和对应的文件，例如 `/blog/__data.json` 是 `/blog` 和 `/blog/__data.json` */
+/** The requested page path and its corresponding file, for example `/blog/__data.json` maps to `/blog` and `/blog/__data.json` */
 function getPageFile(pathname: string) {
   if (!isDataRequest(pathname)) {
     const page = trimTrailingSlash(pathname);
@@ -101,17 +101,17 @@ function getPageFile(pathname: string) {
   return { page: pathname.slice(0, pathname.lastIndexOf('/')) || '/', file: pathname };
 }
 
-/** `head` 在 `<meta>` 跳转之前执行，例如没有语言前缀时选择语言的脚本 */
+/** `head` is executed before the `<meta>` redirect, for example, selecting a language script when no language prefix is present. */
 function getRedirectHtml(location: string, head = '') {
   const url = escapeHtml(location);
   return `<!doctype html><meta charset="utf-8"><title>Redirecting</title>${head}<meta http-equiv="refresh" content="0; url=${url}"><link rel="canonical" href="${url}">\n`;
 }
 
 /**
- * 预渲染页面，返回状态码和需要写入的文件（路径和内容），不能预渲染时为 `undefined`，
- * 构建时和 ISR 使用，ISR 时有平台上下文；预渲染的文件没有响应头
+ * Prerenders the page and returns a status code and a file (path and content) to be written. Returns `undefined` if prerendering is not possible.
+ * Used during build time and ISR; ISR has platform context. Prerendered files lack response headers
  *
- * 静态托管不能响应跳转，页面使用 `<meta>` 跳转，客户端导航时从数据文件中读取跳转地址
+ * Static hosting cannot handle redirects. Pages use `<meta>` tags for redirection, and client navigation retrieves the redirect URL from data files.
  */
 export async function prerenderPage(renderer: Renderer, template: string, pathname: string, platform?: Platform) {
   const serverElements = new Map<string, string>();
@@ -128,10 +128,10 @@ export async function prerenderPage(renderer: Renderer, template: string, pathna
     return { status: response.status, files };
   }
   files.set(path.posix.join(pathname, 'index.html'), await response.text());
-  // 客户端导航时使用的纯服务端元素，导航时总会请求，没有元素时也输出
+  // Client navigation always requests this file, so emit it even when there are no server-only elements.
   const elements: ElementsFile = { elements: Object.fromEntries(serverElements), version: renderer.version };
   files.set(getDataPath(pathname, ELEMENTS_FILE), JSON.stringify(elements));
-  // 客户端导航时使用的数据
+  // Data used for client navigation
   if (renderer.hasServerData(pathname)) {
     const dataPath = getDataPath(pathname);
     files.set(dataPath, await (await renderer.loadData(dataPath, platform)).text());
@@ -140,9 +140,9 @@ export async function prerenderPage(renderer: Renderer, template: string, pathna
 }
 
 /**
- * 增量静态再生成（ISR）：设置了 `revalidate` 的页面第一次请求时预渲染并保存到 `store`，
- * 过期后先返回旧内容，在后台重新渲染，同一个页面同时只渲染一次；
- * 和预渲染的条件一样，不能预渲染或者渲染结果不是 200 时（例如跳转、出错）不缓存，由服务端渲染
+ * Incremental Static Regeneration (ISR): On the first request, a page is prerendered and stored in `store` if `revalidate` is set.
+ * After expiration, return the old content first, then re-render in the background. The same page is rendered only once.
+ * Same as prerendering conditions: do not cache if prerendering is not possible or if the render result is not 200 (e.g., redirect, error). Fall back to server-side rendering.
  */
 function createIsr(renderer: Renderer, template: string, store: IsrStore) {
   const pending = new Map<string, Promise<Map<string, string> | undefined>>();
@@ -162,15 +162,15 @@ function createIsr(renderer: Renderer, template: string, store: IsrStore) {
   renderer.setRevalidateHandler((page) =>
     store.delete([path.posix.join(page, 'index.html'), getDataPath(page), getDataPath(page, ELEMENTS_FILE)]),
   );
-  /** 页面或者数据文件的内容，页面不使用 ISR 或者不能缓存时为 `undefined` */
+  /** Page or data file contents, or `undefined` if ISR is disabled or the response cannot be cached. */
   return async (pathname: string, platform?: Platform) => {
     const { page, file } = getPageFile(pathname);
     const revalidate = await renderer.getRevalidate(page);
     if (revalidate === undefined) return;
     const cached = await store.get(file);
-    // 渲染出错时由服务端渲染错误页面，并交给 `handleError`
+    // Render error page on render failure and pass it to `handleError`
     if (!cached) return (await regenerate(page, platform).catch(() => undefined))?.get(file);
-    // 先返回旧内容再在后台重新渲染
+    // Return old content first, then re-render in the background.
     if (Date.now() - cached.time > revalidate * 1000) {
       const task = regenerate(page, platform).catch((err) => console.error(err));
       platform?.ctx.waitUntil(task);
@@ -180,8 +180,8 @@ function createIsr(renderer: Renderer, template: string, store: IsrStore) {
 }
 
 /**
- * 处理页面、页面数据、表单提交、纯服务端元素和 API 路由请求，提供 `readStatic` 时优先使用预渲染的文件，
- * 预渲染和 ISR 缓存的文件和平台提供的静态文件一样，不经过 `handle`
+ * Handle page, page data, form submissions, server-only elements, and API route requests. Prefer prerendered files when using `readStatic`.
+ * Like statically generated files provided by files and platforms, these are not processed by `handle`.
  */
 export function createFetchHandler(
   renderer: Renderer,
@@ -190,12 +190,12 @@ export function createFetchHandler(
 ): Handler {
   const trustedOrigin = origin && new URL(origin).origin;
   const readIsr = isrStore ? createIsr(renderer, template, isrStore) : undefined;
-  // 带查询参数的请求不使用预渲染和 ISR 的文件
+  // Requests with query parameters do not use prerendering or ISR.
   const readPrerendered = async (url: URL, platform?: Platform) => {
     if (isQueryRequest(url)) return;
     return (await readStatic?.(getPageFile(url.pathname).file)) || readIsr?.(url.pathname, platform);
   };
-  // 共享缓存不能缓存因人而异的响应（设置了 `Cache-Control: private`）
+  // Shared cache cannot cache responses that vary by user (set with `Cache-Control: private`).
   const setCdnCache = async ({ pathname }: URL, response: Response) => {
     if (!cdnCache || response.status !== 200 || response.headers.has('cache-control')) return response;
     const revalidate = await renderer.getRevalidate(getPageFile(pathname).page);
@@ -211,7 +211,7 @@ export function createFetchHandler(
       return renderer.renderElements(request, platform);
     }
     if (renderer.matchEndpoint(pathname)) {
-      // 跨站的 JSON 请求需要预检，由 CORS 限制，没有 `Origin` 的请求（例如 webhook）不受影响
+      // CORS-protected JSON requests require preflight; requests without an `Origin` (e.g. webhook) are exempt.
       if (isFormRequest(request) && isCrossSite(request, url)) return new Response(null, { status: 403 });
       return renderer.runEndpoint(request, platform);
     }
@@ -222,7 +222,7 @@ export function createFetchHandler(
     if (isDataRequest(pathname)) {
       const body = await readPrerendered(url, platform);
       if (body) return new Response(body, { headers: { 'content-type': 'application/json' } });
-      // 没有预渲染的页面客户端使用 `ELEMENT_PATH` 渲染，开启预渲染时导航总会请求，避免 404
+      // Client-side renders pages using `ELEMENT_PATH` without prerendering; when prerendering is enabled, navigation always triggers a request to avoid 404 errors.
       if (pathname.endsWith(ELEMENTS_FILE)) {
         return setCdnCache(url, Response.json({ elements: {}, version: renderer.version } satisfies ElementsFile));
       }

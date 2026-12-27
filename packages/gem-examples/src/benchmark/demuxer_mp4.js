@@ -1,7 +1,7 @@
 // 'https://w3c.github.io/webcodecs/samples/video-decode-display/demuxer_mp4.js';
 
 /* eslint-disable import/no-unresolved */
-// vite 在生产模式下将 url import 编译成 IIFE，所以使用这个已知的变量名
+// Vite compiles URL imports into IIFE in production mode, so using this known variable name.
 import atob from 'https://esm.sh/mp4box';
 
 try {

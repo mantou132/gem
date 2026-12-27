@@ -4,9 +4,9 @@ import test from 'node:test';
 
 import { ssr } from './ssr';
 
-test('devtools: 记录水合的容器和不一致的位置', async ({ assert, mock }) => {
+test('devtools: records hydrated containers and mismatch locations', async ({ assert, mock }) => {
   mock.method(console, 'warn', () => {});
-  // devtools 在页面脚本执行前注入
+  // devtools injects into page script before execution
   const hook = {} as GemDevToolsHook;
   globalThis.__GEM_DEVTOOLS__HOOK__ = hook;
   await import('../client');

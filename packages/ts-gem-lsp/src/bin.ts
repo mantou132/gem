@@ -25,8 +25,8 @@ import type { Transformer } from './middleware';
 import { createGemMiddleware } from './middleware';
 import { loadTsModules } from './ts';
 
-// 编辑器以项目根目录作为工作目录启动语言服务器
-// TypeScript 7.0 的 API 在 `typescript/unstable/*` 下，7.1 起才是 `typescript/async` 等稳定路径
+// The editor starts the language server with the project root directory as the working directory.
+// TypeScript 7.0's API is available under `typescript/unstable/*`, while from 7.1, it's available in stable paths like `typescript/async`.
 function resolveProjectTypeScript7() {
   try {
     const require = createRequire(path.join(process.cwd(), 'package.json'));
@@ -35,8 +35,8 @@ function resolveProjectTypeScript7() {
   } catch {}
 }
 
-// 项目不是 TypeScript 7 时由 vtsls + ts-gem-plugin 提供支持，
-// 编辑器无法跳过扩展注册的语言服务器，所以启动一个不提供任何能力的服务器
+// Project support is provided by vtsls + ts-gem-plugin when it is not TypeScript 7.
+// The editor cannot skip the language server registered by extensions, so launching a server with no capabilities is initiated.
 function startNoopServer(clientReader: MessageReader, clientWriter: MessageWriter) {
   clientReader.listen((msg) => {
     if (Message.isRequest(msg)) {
@@ -52,7 +52,7 @@ type FileChangeParams = { textDocument?: { uri: string }; changes?: { uri: strin
 
 type ColorParams = { textDocument: { uri: string }; color: Color; range: Range };
 
-// 编辑器中的修改，以及磁盘上的修改（例如 `git checkout`）
+// Edits in the editor, as well as modifications on disk (e.g. `git checkout`)
 function getChangedFiles({ method, params }: NotificationMessage) {
   switch (method) {
     case 'textDocument/didChange':
@@ -66,10 +66,10 @@ function getChangedFiles({ method, params }: NotificationMessage) {
 }
 
 async function startProxy(tsDir: string, clientReader: MessageReader, clientWriter: MessageWriter) {
-  // API 客户端和启动的 tsc 来自同一个 TypeScript
+  // API client and launched tsc come from the same TypeScript
   const modules = await loadTsModules(createTypeScriptModuleLoader(path.join(tsDir, 'package.json')));
   const { default: getExePath } = await import(pathToFileURL(path.join(tsDir, 'lib/getExePath.js')).href);
-  // TypeScript 7.1 起需要传入 Node 模块，之前的版本忽略参数
+  // TypeScript 7.1 requires a Node module to be provided. Previous versions ignored the parameter.
   const server = spawn(getExePath({ fs, module, path, url }), ['--lsp', '--stdio'], {
     stdio: ['pipe', 'pipe', 'inherit'],
   });
@@ -78,7 +78,7 @@ async function startProxy(tsDir: string, clientReader: MessageReader, clientWrit
   const serverReader = new StreamMessageReader(server.stdout);
   const serverWriter = new StreamMessageWriter(server.stdin);
 
-  // 代理自己发给 tsc 的请求，响应不转发给编辑器
+  // Proxy requests sent to tsc. Do not forward responses to the editor
   const ownRequests = new Map<string, (msg: ResponseMessage) => void>();
   let ownId = 0;
   const request = <R>(method: string, params: unknown) =>
@@ -89,7 +89,7 @@ async function startProxy(tsDir: string, clientReader: MessageReader, clientWrit
     });
 
   const { promise: api, resolve: resolveApi } = Promise.withResolvers<API<true>>();
-  // 编辑器通过 `initializationOptions.gem` 或者 `settings.gem` 提供配置
+  // The editor provides configuration via `initializationOptions.gem` or `settings.gem`.
   let config = defaultConfiguration;
   const updateConfig = (gem?: Partial<GemConfiguration>) => {
     if (gem) config = { ...defaultConfiguration, ...gem };
@@ -103,7 +103,7 @@ async function startProxy(tsDir: string, clientReader: MessageReader, clientWrit
   const pendingRequests = new Map<RequestMessage['id'], RequestMessage>();
   let initializeId: RequestMessage['id'] | undefined;
 
-  // TypeScript 不提供颜色，由代理直接响应
+  // TypeScript does not provide colors. The proxy responds directly.
   const colorRequests = {
     'textDocument/documentColor': ({ textDocument }: ColorParams) => documentColors(textDocument.uri),
     'textDocument/colorPresentation': ({ color, range }: ColorParams) => colorPresentations(color, range),
@@ -147,12 +147,12 @@ async function startProxy(tsDir: string, clientReader: MessageReader, clientWrit
       const response = msg as ResponseMessage;
       const transform = middleware[req.method as Method] as Transformer<unknown, ResponseMessage['result']>;
       if (response.error) {
-        // TypeScript 对模板中的位置可能返回错误（例如 `prepareRename`），Gem 能处理时替换错误
-        // VS Code 中间件不会处理错误响应
+        // TypeScript may return an error for positions in templates (e.g. `prepareRename`); replace the error when Gem can handle it.
+        // The VS Code middleware does not handle error responses.
         const result = await transform(null, { params: req.params }).catch(() => null);
         clientWriter.write(result === null ? response : { jsonrpc: response.jsonrpc, id: response.id, result });
       } else {
-        // 和 VS Code 中间件一致：变换失败时使用原始响应
+        // Consistent with VS Code middleware: use original response on transformation failure
         try {
           response.result = await transform(response.result, { params: req.params });
         } catch (err) {

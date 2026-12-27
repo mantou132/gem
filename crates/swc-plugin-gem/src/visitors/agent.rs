@@ -1,11 +1,11 @@
-//! 把 `@agentTool()` 的 JSDoc / 参数类型补进装饰器参数。
+//! Populate `@agentTool()` options from JSDoc and parameter types.
 //!
-//! 运行时装饰器在 `@mantou/gemkit`，这里只处理语法：
-//! - JSDoc 摘要 -> `description`
-//! - `@param` 描述 -> 参数 schema 的 `description`
-//! - 参数类型 -> `inputSchema` / `parameters`
+//! The decorator runs in `@mantou/gemkit`. This transform only reads syntax.
+//! - JSDoc summary → `description`
+//! - `@param` text → parameter schema description
+//! - Parameter types → `inputSchema` and `parameters`
 //!
-//! SWC 没有类型检查器，跨文件类型会退化成宽松 schema；需要精确描述时显式传 `inputSchema`。
+//! SWC cannot resolve imported types. Supply an explicit `inputSchema` for stricter validation.
 
 use indexmap::IndexMap;
 use swc_common::{
@@ -503,6 +503,7 @@ fn type_ref_name(type_ref: &TsTypeRef) -> String {
             TsEntityName::TsQualifiedName(qualified) => {
                 format!("{}.{}", entity_name(&qualified.left), qualified.right.sym)
             }
+            #[cfg(swc_ast_unknown)]
             _ => String::new(),
         }
     }

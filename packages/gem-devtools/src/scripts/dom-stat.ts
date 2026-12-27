@@ -42,7 +42,7 @@ export function getDomStat(data: PanelStore): PanelStore {
       if (mismatches) hydratedElements.push(tagAndId);
       if (mismatches?.length) mismatchElements.push(tagAndId);
       if (element instanceof ssr.GemServerElement) serverElements.push(tagAndId);
-      // 还没有加载代码的延时视图元素
+      // Lazy view element before code loading
       if (ssr.lazyElements.has(tag) && !window.customElements.get(tag)) lazyElements.push(tagAndId);
     }
   });

@@ -20,7 +20,7 @@ declare global {
   }
 }
 
-describe('utils 测试', () => {
+describe('Utilities', () => {
   it('matchPath', () => {
     expect(matchPath('/games', '/games')).to.deep.equal({});
     expect(matchPath('/games', '/Games')).to.equal(null);
@@ -29,7 +29,7 @@ describe('utils 测试', () => {
     expect(matchPath('*', '/a/b')).to.deep.equal({ 0: '/a/b' });
   });
 
-  it('createPath 一次替换参数和通配符，保留参数值和已有编码', () => {
+  it('createPath: replaces parameters and wildcards in one pass without re-encoding values', () => {
     const params = { id: ':id2', id2: '$&', 0: 'a/b', 1: 'c' };
     expect(createPath('/:id/*/:id2/*', params)).to.equal('/:id2/a/b/$&/c');
     expect(createPath('/:id.json', params)).to.equal('/:id2.json');
@@ -66,7 +66,7 @@ describe('utils 测试', () => {
     expect(new LinkedList().isSuperLinkOf(subLinked)).to.equal(false);
     expect(subLinked.isSuperLinkOf(new LinkedList())).to.equal(true);
 
-    // allowGap：超集中可跳过部分节点
+    // `allowGap` permits skipping nodes in the superset.
     const withGap = new LinkedList();
     const a = () => 'a';
     const b = () => 'b';
@@ -83,7 +83,7 @@ describe('utils 测试', () => {
     expect(withGap.isSuperLinkOf(gapSub)).to.equal(false);
     expect(withGap.isSuperLinkOf(gapSub, true)).to.equal(true);
     expect(gapSub.isSuperLinkOf(withGap, true)).to.equal(false);
-    // 顺序不一致则不是超集
+    // Not a superset if order differs
     const reordered = new LinkedList();
     reordered.add(a);
     reordered.add(d);
@@ -134,7 +134,7 @@ describe('utils 测试', () => {
     expect(bodyStyleSheet.cssRules.item(0).cssText.startsWith('@scope (body)')).to.true;
     expect(bodyStyleSheet).to.equal(bodyStyleSheet);
     expect(bodyStyleSheet).not.to.equal(cssSheet[SheetToken].getStyle(document.documentElement));
-    // 更新内容时保留 light DOM 的作用域
+    // Preserve light DOM scope during update.
     cssSheet[SheetToken].setContent('div { color: blue; }');
     cssSheet[SheetToken].updateStyle();
     expect(bodyStyleSheet.cssRules.item(0).cssText.startsWith('@scope (body)')).to.true;
@@ -163,7 +163,7 @@ describe('utils 测试', () => {
     expect(rules.item(1).style.background).to.equal('red');
     expect(rules.item(1).cssRules.item(0).selectorText).to.equal('&:hover *');
     expect(rules.item(1).cssRules.item(0).style.background).to.equal('blue');
-    // 有 `-` 的 key 保留原样，可以用来扩展其他样式表的类名
+    // Keys containing `-` are preserved as-is and can be used to extend class names from other style sheets.
     const extended = css({ [cssSheet.scroll]: styled`font-weight: bold;` });
     expect(extended[cssSheet.scroll]).to.equal(cssSheet.scroll);
     expect(extended[SheetToken].getStyle().cssRules.item(0).selectorText).to.equal(`.${cssSheet.scroll}`);

@@ -58,7 +58,7 @@ export const lightTheme = {
   // +2 menu
   // +3 input-capture/keyboard-access
   // max: 2**31 - 1 = 2147483647
-  // Firefox 似乎有 Bug？+3 的元素不能覆盖 +2 的元素
+  // Is there a bug in Firefox? Elements with +3 cannot override elements with +2.
   // https://bugzilla.mozilla.org/show_bug.cgi?id=1875557
   popupZIndex: '2147483644',
   timingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)',
@@ -90,7 +90,7 @@ export const systemTheme = {
   ...lightTheme,
   ...Object.fromEntries(
     Object.entries(darkTheme)
-      // 相同的值保持原样，便于派生色 `oklch(from ...)` 使用
+      // Same values are preserved, enabling derived color `oklch(from ...)` usage.
       .filter(([key, value]) => key.endsWith('Color') && value !== lightTheme[key as keyof typeof lightTheme])
       .map(([key, value]) => [key, `light-dark(${lightTheme[key as keyof typeof lightTheme]}, ${value})`]),
   ),

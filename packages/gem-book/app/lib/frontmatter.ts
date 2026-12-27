@@ -1,6 +1,6 @@
 export interface FrontMatter {
   title?: string;
-  /** 页面的 `<meta name="description">`，默认使用首页的 `hero.desc` 或者第一段文本 */
+  /** The page's `<meta name="description">` defaults to the `hero.desc` from the homepage or the first paragraph text. */
   description?: string;
   isNav?: boolean;
   navTitle?: string;

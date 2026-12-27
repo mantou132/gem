@@ -2,7 +2,7 @@ import { getRequestValue } from './server';
 
 const { assign, fromEntries, entries, keys, defineProperty, hasOwn } = Object;
 
-// 用原生 Chrome 找不到调用栈
+// Cannot find call stack with native Chrome
 function queueMicrotask(cb: () => void) {
   Promise.resolve().then(cb);
 }
@@ -10,7 +10,7 @@ function queueMicrotask(cb: () => void) {
 const microtaskSet = new Set<() => void>();
 const createMicrotaskSet = () => new Set<() => void>();
 export function addMicrotask(func: () => void) {
-  // SSR 时不同请求的同一个函数都需要执行
+  // The same function must be executed for different requests during SSR.
   const taskSet = getRequestValue(microtaskSet, createMicrotaskSet);
   if (taskSet.has(func)) return;
   queueMicrotask(() => {
@@ -34,7 +34,7 @@ type OverrideFn = {
   [Symbol.metadata]: never;
 };
 
-// 删除后继承的 `name` `length` 只读，直接赋值会报错，需要先定义成自有属性
+// The inherited `name` and `length` are read-only. Direct assignment will throw an error. They must first be defined as own properties.
 export function assignState(state: any, payload: any) {
   for (const key of ['name', 'length']) {
     if (payload && hasOwn(payload, key)) {
@@ -44,16 +44,16 @@ export function assignState(state: any, payload: any) {
   assign(state, payload);
 }
 
-// 注意 typeof state === 'function' 但是没有 Function 的方法和属性
+// Note that typeof state === 'function' but has no Function methods or properties
 export function createUpdater<T, Fn = (payload?: Partial<T>) => any>(initState: T, fn: Fn) {
   const state: any = fn;
-  // https://github.com/vitejs/vite/issues/18540 现在覆盖 call 也一样会报错
+  // Overriding `call` also triggers https://github.com/vitejs/vite/issues/18540.
   // setPrototypeOf(state, null);
   delete state.name;
   delete state.length;
   assignState(state, initState);
-  // ts 不允许直接 Omit 掉 Fn 上的属性
-  // 只能利用 ts plugin 移除多余的自动完成项
+  // TS does not allow direct Omit of properties from a Fn type.
+  // Can only use the ts plugin to remove excess auto-completion items
   return state as Fn & Omit<OverrideFn, keyof T> & T;
 }
 
@@ -64,7 +64,7 @@ type Matcher = (path: string) => Params | null | undefined;
 
 const UNNAMED_PARAM_PREFIX = '_';
 
-// 不支持 `URLPattern` 时转换成正则
+// Convert to regex when `URLPattern` is not supported
 // '/test/:a' /^\/test\/(?<a>[^/]+)$/
 // '/test/:a/b' /^\/test\/(?<a>[^/]+)\/b$/
 // '/test/*' /^\/test\/(?<_0>.*)$/
@@ -87,31 +87,31 @@ function createRegExpMatcher(pattern: string): Matcher {
   };
 }
 
-// pattern 开头不含参数和特殊字符的部分
+// Part of the pattern starting with 'pattern' that does not contain parameters or special characters
 const LITERAL_PREFIX = /^[\w\-./~]*/;
 
-// `URLPattern` 的创建和 `exec` 都比较慢，不含参数时直接比较，否则先检查固定的开头
+// The creation and `exec` of `URLPattern` are slow. Compare directly without parameters, otherwise first check the fixed prefix.
 function createMatcher(pattern: string): Matcher {
   const literal = LITERAL_PREFIX.exec(pattern)![0];
   if (literal === pattern) return (path) => (path === pattern ? {} : null);
-  // 根 layout 的 pattern
+  // The pattern of the root layout
   if (pattern === '*') return (path) => ({ 0: path });
   if (!globalThis.URLPattern) return createRegExpMatcher(pattern);
   const urlPattern = new URLPattern({ pathname: pattern });
-  // 参数前的 `/` 可能是可选的，例如 `/a/:b?` 匹配 `/a`
+  // The `/` before the parameter may be optional, for example, `/a/:b?` matches `/a`
   const prefix = literal.replace(/\/$/, '');
   return (path) =>
     path.startsWith(prefix) ? (urlPattern.exec({ pathname: path })?.pathname.groups as Params | undefined) : null;
 }
 
-// pattern 来自路由定义，数量有限
+// Route definitions limit the number of distinct patterns.
 const matchers = new Map<string, Matcher>();
 
 /**
- * - 大小写敏感
- * - 匹配成功时返回 params
- * - 以 `/` 结尾时能不带 `/` 结尾的路径
- * - `*` 匹配到的 params 名称为数字
+ * - Case sensitive
+ * - Return params when match succeeds
+ * - When ending with `/`, allow paths without a trailing `/`.
+ * - The params name matched by `*` is named as a number.
  *
  * @example
  * ```js
@@ -126,8 +126,8 @@ export function matchPath(pattern: string, path: string) {
   return match(path) || match(`${path}/`) || null;
 }
 
-// 从路由创建路径，不包含 basePath。匹配到的参数可直接用于重定向，不再编码。
-// 和 matchPath 一样按顺序给通配符编号，例如 /a/*/:b/* 对应 /a/:0/:b/:1。
+// Generate a path from the route, excluding basePath. Parameters matched can be directly used for redirection without encoding.
+// Number wildcards in the same order as matchPath. For example, /a/*/:b/* maps to /a/:0/:b/:1.
 export function createPath(pattern: string, params?: Params) {
   if (!pattern.includes(':') && !pattern.includes('*')) return pattern;
   let i = 0;
@@ -137,7 +137,7 @@ export function createPath(pattern: string, params?: Params) {
   });
 }
 
-// 不编码 hash 用于比较
+// Do not encode hash for comparison
 export function absoluteLocation(currentPath = '', relativePath = '') {
   const { pathname, search, hash } = new URL(relativePath, location.origin + currentPath);
   return pathname + search + decodeURIComponent(hash);
@@ -223,8 +223,8 @@ export class LinkedList<T = any> extends EventTarget {
   }
 
   /**
-   * 添加到尾部，已存在时会删除老的项目
-   * 如果是添加第一个，start 事件会在添加前触发，避免处理事件重复的逻辑
+   * Add to the end. When existing, remove the old item.
+   * If it's the first addition, the start event is triggered before addition. To avoid duplicate event handling logic.
    */
   add(value: T) {
     if (!this.#lastItem) {
@@ -243,7 +243,7 @@ export class LinkedList<T = any> extends EventTarget {
     this.#map.set(value, item);
   }
 
-  /** 删除这个元素后没有其他元素时立即出发 end 事件 */
+  /** Trigger the end event immediately when this element is removed and no other elements remain. */
   delete(value: T) {
     const deleteItem = this.#delete(value);
     if (!this.#firstItem) {
@@ -257,7 +257,7 @@ export class LinkedList<T = any> extends EventTarget {
     this.#firstItem = this.#lastItem = undefined;
   }
 
-  /** 获取头部元素，会从链表删除 */
+  /** Get the head element, which will also remove it from the list. */
   get(): T | undefined {
     const firstItem = this.#firstItem;
     if (!firstItem) return;
@@ -333,15 +333,15 @@ export class QueryString extends URLSearchParams {
 }
 
 /**
- * 写纯文本，仅用于 IDE HTML 高亮
+ * Write plain text, for IDE HTML highlighting only
  *
- * 不同于 lit-html 的 `html` 模版函数，写 attribute 时必须手动写引号并自行进行 html 编码
+ * Unlike lit-html's `html` template function, writing attributes requires manually adding quotes and performing HTML encoding yourself.
  */
 export function raw(arr: TemplateStringsArray, ...args: any[]) {
   return arr.reduce((prev, current, index) => prev + (args[index - 1] ?? '') + current);
 }
 
-// 在 html 中引用 class 时使用，仅提供高亮功能
+// For highlighting when referencing a class in HTML. Provides only highlighting functionality.
 export const styled = raw;
 
 export function randomStr(len = 5): string {
@@ -401,7 +401,7 @@ type StyleProp = keyof CSSStyleDeclaration | `--${string}` | 'positionAnchor' | 
 
 export type StyleObject = Partial<Record<StyleProp, string | number | false | undefined | null>>;
 
-// 不支持 webkit 属性
+// WebKit properties not supported
 export function styleMap(object: StyleObject) {
   return objectMapToString(object, ';', (key, value) =>
     value || value === 0 ? `${camelToKebabCase(key)}:${value}` : '',

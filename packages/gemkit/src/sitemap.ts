@@ -9,7 +9,7 @@ export interface SitemapEntry {
   priority?: number;
 }
 
-/** 生成标准 `sitemap.xml` 字符串，重复 URL 会自动去重 */
+/** Generate a standard `sitemap.xml` string with automatic deduplication of URLs. */
 export function formatSitemap(entries: Iterable<string | SitemapEntry>): string {
   const seen = new Set<string>();
   const rows: string[] = [];
@@ -29,7 +29,7 @@ export function formatSitemap(entries: Iterable<string | SitemapEntry>): string 
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join('\n')}\n</urlset>\n`;
 }
 
-/** 在自定义 `sitemap.xml.server.ts` 中返回 `sitemap.xml` 响应 */
+/** Return a `sitemap.xml` response in the custom `sitemap.xml.server.ts` file. */
 export function sitemap(entries: Iterable<string | SitemapEntry>, init?: ResponseInit) {
   const headers = new Headers(init?.headers);
   if (!headers.has('content-type')) headers.set('content-type', 'application/xml; charset=utf-8');

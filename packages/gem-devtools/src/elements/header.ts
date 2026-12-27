@@ -54,7 +54,7 @@ const style = css`
 @connectStore(configureStore)
 @shadow()
 export class DevtoolsHeaderElement extends GemElement {
-  // 页面没有 Gem 时为 `undefined`，不显示按钮
+  // Returns `undefined` when Gem is not available on the page and does not display the button.
   #state = createState({ scanning: undefined as boolean | undefined });
 
   #onChange = (evt: Event) => {

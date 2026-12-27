@@ -38,7 +38,7 @@ export class GemUnsafeElement extends GemElement {
   #content = () => {
     this.shadowRoot!.innerHTML = this.html;
 
-    // 不要更新内容
+    // Do not update content
     return undefined;
   };
 }

@@ -1,4 +1,4 @@
-// 跳转和错误，`load`、`actions`、`handle` 和 API 路由中使用
+// Navigation and error handling, used in `load`, `actions`, `handle`, and API routes.
 
 import { getUrlBarPath } from '@mantou/gem';
 
@@ -12,8 +12,8 @@ export class Redirect {
 }
 
 /**
- * `/` 开头的应用路径按目标路由添加前缀，和 `history.push` 一样，其他地址（例如完整的 URL）不变；
- * API 路由没有语言，`$gemkit/api` 在客户端加上当前页面的前缀
+ * Paths starting with `/` are prefixed with the target route, similar to `history.push`. All other URLs (e.g., full URLs) remain unchanged.
+ * API routes have no language. Prepend the current page's prefix to `$gemkit/api` on the client side.
  */
 export function localizeLocation(location: string) {
   if (!location.startsWith('/') || location.startsWith('//')) return location;
@@ -23,16 +23,16 @@ export function localizeLocation(location: string) {
 }
 
 /**
- * 在 `handle`、`load`、`actions` 或 API 路由中跳转到 `location`，`/` 开头的应用路径不包含语言前缀，
- * 和 `path` 一样，跳转到当前语言的页面，跳转到其他语言时使用完整的 URL
+ * Redirect to `location` in `handle`, `load`, `actions`, or API routes. Application path starting with `/` does not include the language prefix.
+ * Like `path`, redirect to the current language's page, using the full URL for other languages.
  *
- * 表单提交时总是使用 303 跳转，`$gemkit/api` 调用时客户端导航
+ * Redirects to 303 on form submission. Clients navigate via `$gemkit/api` call.
  */
 export function redirect(status: 301 | 302 | 303 | 307 | 308, location: string): never {
   throw new Redirect(status, localizeLocation(location));
 }
 
-/** `fail` 的返回值，表示 action 没有成功，例如表单校验失败 */
+/** The return value of `fail` indicates the action did not succeed, such as a form validation failure. */
 export class ActionFailure<T = undefined> {
   constructor(
     public status: number,
@@ -41,10 +41,10 @@ export class ActionFailure<T = undefined> {
 }
 
 /**
- * 在 `actions` 中返回，表示 action 没有成功（例如表单校验失败），`status` 是 4xx 状态码，`data` 必须是 JSON
+ * Return in `actions` indicating the action failed (e.g., form validation error), with `status` as a 4xx HTTP status code and `data` must be JSON.
  *
- * 原生表单提交时不跳转，使用 `status` 渲染当前页面，`actionStore` 中有这次提交的结果，所以没有 JS 时页面也能显示错误；
- * `submitAction` 提交时不重新加载数据，结果是 `{ type: 'failure', status, data }`
+ * Native form submission does not redirect. It uses `status` to render the current page, and `actionStore` holds the submission result, so errors are displayed even without JavaScript.
+ * On submission, do not reload data. The result is `{ type: 'failure', status, data }`
  *
  * @example
  * ```ts
@@ -63,8 +63,8 @@ export function fail<T>(status: number, data?: T) {
 }
 
 /**
- * `$gemkit/api` 的请求在服务端跳转（例如没有登录）时，客户端导航到 `location`，页面渲染后调用以这个错误 reject，
- * 所以 `await` 之后的代码不再执行，`finally` 仍然执行，例如结束 loading 状态；用 `instanceof` 和其他错误区分
+ * Requests to `$gemkit/api` redirect on the server side (e.g., due to no login), and the client navigates to `location`. After page rendering, a reject occurs when this error is triggered.
+ * So code after `await` is not executed; `finally` still runs, for example to end the loading state. Use `instanceof` and other error types to distinguish errors.
  *
  * @example
  * ```ts
@@ -85,7 +85,7 @@ export class RedirectError extends Error {
   }
 }
 
-/** 错误页面（`_error`）的 `data`，以及 API 路由的错误响应，`issues` 是 schema 校验的问题 */
+/** The data in the `_error` error page, and API route error responses, where `issues` indicate schema validation errors. */
 export interface ErrorData {
   status: number;
   message: string;
@@ -104,19 +104,19 @@ export class HttpError extends Error implements ErrorData {
   }
 }
 
-/** 出错的路由，错误页面渲染在它的位置，`tag` 是它的标签名 */
+/** Failed route, error page rendered at its location, `tag` is its tag name */
 export type RouteError = ErrorData & { tag: string };
 
 /**
- * 在 `handle`、`load`、`actions` 或 API 路由中抛出错误，页面中渲染错误页面（`_error`），地址不变，API 路由响应 JSON 错误
+ * Throwing errors in `handle`, `load`, `actions`, or API routes renders the error page (`_error`) with the same URL, and API routes return JSON errors.
  *
- * `load` 中出错时，错误页面渲染在该页面或 layout 的位置，上层的 layout 保留
+ * When an error occurs in `load`, the error page is rendered at the current page or layout level, while the upper-level layout is preserved.
  */
 export function error(status: number, message = ''): never {
   throw new HttpError(status, message);
 }
 
-/** 路由参数对应的内容不存在，例如文章不存在，等同于 `error(404, 'Not Found')` */
+/** The route parameters do not correspond to existing content, such as a non-existent article, equivalent to `error(404, 'Not Found')` */
 export function notFound(): never {
   error(404, 'Not Found');
 }

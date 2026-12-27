@@ -221,7 +221,7 @@ const langAliases: Record<string, string> = {
   yml: 'yaml',
 };
 
-// WebKit 会把小数行高截断为整数 px，取整后高亮位置才能和实际行对齐
+// WebKit truncates decimal line heights to integer px. Highlight positions must be rounded to match the actual line height.
 const lineHeight = 'round(1.5em, 1px)';
 const padding = 1;
 

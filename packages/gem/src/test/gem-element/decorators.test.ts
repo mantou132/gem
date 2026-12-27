@@ -79,7 +79,7 @@ const styles = css`
 @customElement('decorator-gem-demo')
 @shadow()
 class DecoratorGemElement extends GemElement {
-  // 测试同名
+  // Test identical names
   @part static sayHi: string;
   @slot static rankAttr: string;
 
@@ -99,8 +99,8 @@ class DecoratorGemElement extends GemElement {
   }
 }
 
-describe('装饰器', () => {
-  it('使用装饰器定义的未插入文档元素', async () => {
+describe('Decorators', () => {
+  it('supports decorated elements before insertion into the document', async () => {
     const el = new DecoratorGemElement();
     expect(el.propData).to.eql({ value: '' });
     expect(el.getAttribute('rank-attr')).to.equal(null);
@@ -113,7 +113,7 @@ describe('装饰器', () => {
     expect(el2.rankAttr).to.equal('attr');
     expect(el2.propData).to.eql({ value: '' });
   });
-  it('装饰器定义的自定义元素', async () => {
+  it('defines custom elements with decorators', async () => {
     let a = 1;
     const el: DecoratorGemElement = await fixture(html`
       <decorator-gem-demo
@@ -153,7 +153,7 @@ describe('装饰器', () => {
     expect(a).to.equal(2);
   });
 
-  it('createDecoratorTheme 响应式更新及多实例隔离', async () => {
+  it('createDecoratorTheme: updates styles reactively and isolates instances', async () => {
     const el1: DecoratorThemeDemo = await fixture(html`<decorator-theme-demo></decorator-theme-demo>`);
     const el2: DecoratorThemeDemo = await fixture(html`<decorator-theme-demo active></decorator-theme-demo>`);
 

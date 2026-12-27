@@ -2,7 +2,7 @@ import { hydrated } from './hydration';
 import { lazyElements, loading } from './lazy';
 import { GemServerElement } from './server-element';
 
-/** Gem devtools 读取的 SSR 信息 */
+/** SSR information read by Gem devtools */
 export interface SSRDevToolsHook {
   hydrated: typeof hydrated;
   GemServerElement: typeof GemServerElement;
@@ -16,7 +16,7 @@ declare global {
   }
 }
 
-// 只在安装了 devtools 时设置，这时 gem 可能还没有写入导出的 API
+// Set only when devtools is installed. At this point, the gem might not have been written to the exported API.
 const hook = globalThis.__GEM_DEVTOOLS__HOOK__ as GemDevToolsHook | undefined;
 
 if (hook) hook.ssr = { hydrated, GemServerElement, lazyElements, loading };

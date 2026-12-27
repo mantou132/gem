@@ -28,17 +28,16 @@ const store = createStore<HistoryState>({
 
 export interface UpdateHistoryParams {
   title?: string;
-  path?: string; // 不包括 basePath，只有根目录储存末尾斜杠
-  query?: string | QueryString; // 包含 `?`
-  hash?: string; // 包含 `#`，不进行编码，方便比较
-  // 以下为看不见的状态
-  open?: () => void; // 按下前进键时执行
-  close?: () => void; // 按下返回键时执行
-  shouldClose?: () => boolean; // 按下返回键时判断是否执行 close 函数，返回为 false 时不执行，并恢复 history
-  data?: any; // 同 history.state
+  path?: string; // Excludes basePath. Only the root retains a trailing slash.
+  query?: string | QueryString; // Includes the leading `?`.
+  hash?: string; // Includes the leading `#` and remains unencoded for comparison.
+  // State that does not appear in the URL.
+  open?: () => void; // Runs on forward navigation.
+  close?: () => void; // Runs on back navigation.
+  shouldClose?: () => boolean; // Return false to cancel closing and restore the history entry.
+  data?: any; // Equivalent to history.state.
 }
 
-// 实际应用值
 type HistoryParams = Omit<UpdateHistoryParams, 'query'> & {
   title: string;
   path: string;
@@ -47,12 +46,12 @@ type HistoryParams = Omit<UpdateHistoryParams, 'query'> & {
 };
 
 const globalParamsMap = new Map<string, HistoryParams>();
-// SSR 时每个请求使用独立的记录，请求结束后释放
-// 从全局复制初始记录（设置 basePath 等操作需要它），记录会被原地修改，所以也要复制
+// SSR starts each request with a copy of the global history entries.
+// Copy each entry as well as the map because operations such as setting basePath mutate entries in place.
 const copyParamsMap = () => new Map([...globalParamsMap].map(([k, v]) => [k, { ...v }]));
 const getParamsMap = () => getRequestValue(globalParamsMap, copyParamsMap);
 
-// 内部状态字段，不能由外部设置
+// Reserve these keys for internal history state.
 const internalStateKeys = ['$key', '$hasCloseHandle', '$hasOpenHandle', '$hasShouldCloseHandle'] as const;
 
 function validData(data: any) {
@@ -62,7 +61,7 @@ function validData(data: any) {
   }
 }
 
-// 框架在应用路径和地址栏路径之间转换，部署目录始终在最外层。SSR 按请求隔离。
+// Map application paths to browser paths within the deployment base path. Each SSR request has its own transform.
 export interface PathTransform {
   encode(path: string): string;
   decode(pathname: string): string;
@@ -85,7 +84,7 @@ export function getInternalPath(pathname: string) {
   return paths.transform?.decode(path) ?? path;
 }
 
-// 切换到新的历史记录状态
+// Switch to the new history state
 function changeState(state: HistoryState) {
   gemHistory.dispatchEvent(new CustomEvent('beforechange'));
   cleanObject(store);
@@ -96,18 +95,18 @@ function normalizeParams(params: UpdateHistoryParams): HistoryParams {
   const current =
     gemHistory.getParams() ||
     ({ path: getInternalPath(location.pathname), query: new QueryString(), title: document.title } as HistoryParams);
-  // 没提供 path 使用当前 path
+  // No path provided. Using current path
   const path = params.path ? absoluteLocation(current.path, params.path) : getInternalPath(location.pathname);
-  // 没提供 query 又没有提供 path 时使用当前 search
+  // Use current search when neither query nor path is provided.
   const newQueryObject = new QueryString(params.query ?? (params.path ? '' : location.search));
   const queryChanged = String(newQueryObject) !== String(current.query);
   const query = queryChanged ? newQueryObject : current.query;
   const urlChanged = path !== current.path || queryChanged;
-  // 没提供 title 又没有改变 URL 时使用当前 title
-  // 不使用 document.title，它可能已被格式化（例如添加了网站名后缀）
+  // Use the current title when neither a title is provided nor the URL is changed.
+  // Avoid document.title because it may already include formatting such as a site name suffix.
   const title = params.title || (urlChanged ? '' : current.title);
   const statusChanged = params.close || params.data || params.open || params.shouldClose;
-  // 没提供 hash 又没有改变 URL 仅仅是状态更新时使用当前 hash
+  // Use current hash when no hash is provided and URL is not modified, except for state updates.
   const hash = decodeURIComponent(params.hash ?? (!urlChanged && statusChanged ? location.hash : ''));
   return { ...params, title, path, query, hash };
 }
@@ -132,7 +131,7 @@ function updateHistory(p: UpdateHistoryParams, native: typeof nativeHistory.push
   if (prevHash !== hash) dispatchEvent(new CustomEvent('hashchange'));
 }
 
-// 跨框架时，调用者对 basePath 无感知
+// Caller is unaware of basePath when switching frameworks.
 function updateHistoryByNative(
   data: any,
   title: string,
@@ -159,9 +158,9 @@ class GemHistory extends EventTarget {
     return gemBasePathStore.basePath;
   }
   set basePath(basePath: string) {
-    // 应用初始化的时候设置
+    // Set during application initialization
     gemBasePathStore({ basePath });
-    // paramsMap 更新后 ui 才会更新
+    // ui will only update after paramsMap is updated
     Object.assign(this.getParams(), { path: getInternalPath(location.pathname) });
   }
   getParams() {
@@ -193,7 +192,7 @@ class GemHistory extends EventTarget {
   }
 }
 
-// `<gem-**>` 只读写父应用 `basePath`
+// `<gem-**>` reads and writes parent app `basePath` only
 const gemHistory = new GemHistory();
 
 const gemTitleStore = createStore({ defaultTitle: document.title, url: '', title: '' });
@@ -215,7 +214,7 @@ if (!globalThis._GEMHISTORY) {
     updateHistoryByNative(state, title, path, nativeReplaceState);
   };
 
-  // 点击 `<a>`
+  // Click `<a>`
   addEventListener('hashchange', ({ isTrusted }) => {
     if (isTrusted) {
       gemHistory.replace({ hash: location.hash });
@@ -223,19 +222,19 @@ if (!globalThis._GEMHISTORY) {
   });
 
   if (!nativeHistory.state) {
-    // 初始化 historyState
+    // Initialize historyState
     const { protocol, pathname, search, hash } = location;
-    // 支持在 `data:` `blob:` 中 `import`
+    // Support `import` in `data:` and `blob:` URLs.
     if (protocol.startsWith('http') || protocol.startsWith('tauri'))
       gemHistory.replace({ path: pathname, query: search, hash });
   } else if (nativeHistory.state.$hasCloseHandle) {
     store(nativeHistory.state);
     const params = normalizeParams({ title: document.title });
     getParamsMap().set(store.$key, params);
-    // 有 handle 返回键的页面刷新需要清除返回 handler
+    // Pages with a handle for the back button require clearing the back button handler upon refresh.
     gemHistory.back();
   } else {
-    // 有 gem 历史的正常普通刷新, 储存 params
+    // Normal ordinary refresh with gem history, store params
     const params = normalizeParams({ title: document.title, hash: location.hash });
     store({
       $key: getKey(),
@@ -259,13 +258,13 @@ if (!globalThis._GEMHISTORY) {
   });
 
   /**
-   * 表示 popstate handler 中正在进行导航
+   * Indicates a navigation is in progress within the popstate handler
    */
   let navigating = false;
   addEventListener('popstate', (event) => {
     const newState = event.state as HistoryState | null;
     if (!newState?.$key) {
-      // 比如作为其他框架 app 的宿主 app
+      // For example, as a host app for another framework's app.
       return;
     }
     if (navigating) {
@@ -273,30 +272,30 @@ if (!globalThis._GEMHISTORY) {
       return;
     }
 
-    // 处理 forward or back
-    // replace 不会触发
+    // Handle forward or back
+    // replace will not trigger
 
-    // 刷新后再导航需要从当前 state 中构建 params
-    // 理论上该条历史记录中不会出现事件处理器
-    // 子 app 导航也需要从 state 中构建 params
+    // Refresh then navigate requires constructing params from the current state.
+    // Theoretically, an event handler should not appear in this historical record.
+    // The sub-app navigation also needs to construct params from state.
     if (!getParamsMap().has(newState.$key)) {
       const { pathname, search, hash } = location;
       getParamsMap().set(newState.$key, {
         path: getInternalPath(pathname),
         query: new QueryString(search),
         hash: decodeURIComponent(hash),
-        title: gemTitleStore.title || newState.$title, // document.title 是导航前的
+        title: gemTitleStore.title || newState.$title, // document.title still refers to the previous page.
         data: newState,
       });
     }
 
-    // url 变化前 historyItem
+    // historyItem before URL change
     const prevState = store;
     const isForward = parseFloat(newState.$key) > parseFloat(prevState.$key);
     if (isForward && newState.$hasOpenHandle) {
-      // 返回键关闭的 modal 能前进键重新打开
-      // 刷新后不能工作：刷新后 historyItem 中只有 url
-      // 能在子 app 中工作
+      // On modal dismissal via return key, it can be re-opened via forward key.
+      // Fails after refresh: after refresh, historyItem contains only the url
+      // Works within child apps.
       getParamsMap().get(newState.$key)?.open?.();
     } else if (prevState.$hasCloseHandle) {
       const prevParams = getParamsMap().get(prevState.$key);
@@ -305,17 +304,17 @@ if (!globalThis._GEMHISTORY) {
       const notAllowClose = shouldCloseHandle && !shouldCloseHandle();
       if (notAllowClose) {
         navigating = true;
-        gemHistory.forward(); // 将重新触发 popstate
-        return; // 历史记录栈位置没有变化，不需要后面的 updateStore
+        gemHistory.forward(); // Will re-trigger popstate
+        return; // The history record stack position remains unchanged. No need for subsequent updateStore
       } else {
-        // handle 返回键
+        // Handle the back key event
         if (closeHandle) {
           closeHandle();
         } else if (newState.$hasCloseHandle) {
-          // 有 modal 的页面刷新会执行 back 触发 popstate
-          // 如果是二级 modal 页面刷新
-          // 则还需要进行一次 back
-          // !!! 不完美：三级 modal 页面刷新不支持返回到初始页面
+          // Pages with a modal will trigger a back action, executing popstate upon refresh.
+          // If it's a secondary modal page refresh
+          // Then another back is required.
+          // !!! Incomplete: Tier-3 modal does not support returning to the initial page upon page refresh
           navigating = true;
           gemHistory.back();
         }
@@ -330,7 +329,7 @@ const { history, titleStore, basePathStore } = globalThis._GEMHISTORY;
 
 export { basePathStore, history, titleStore };
 
-// params 中的成员不会验证
+// Members in params are not validated.
 export interface RouteOptions extends Omit<UpdateHistoryParams, 'path'> {
   params?: Record<string, string>;
 }

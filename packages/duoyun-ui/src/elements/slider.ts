@@ -2,7 +2,7 @@ import { adoptedStyle, customElement } from '@mantou/gem/lib/decorators';
 import { css } from '@mantou/gem/lib/element';
 import { TapSliderElement } from '@mantou/tap-ui/elements/slider';
 
-// 桌面端控件尺寸与 dy-input 等一致，标签浮在滑杆上方、不占高度，使滑杆与同一行的其他控件对齐
+// Desktop control dimensions align with dy-input and similar components. The label floats above the slider without occupying height, ensuring the slider aligns with other controls in the same row.
 const style = css`
   :host(:where(:not([hidden]))) {
     inline-size: 15em;
@@ -12,7 +12,7 @@ const style = css`
     block-size: calc(2.2em + 2px);
     padding-block-start: 0;
   }
-  /* 可编辑时的输入框 */
+  /* Editable input field */
   .input {
     block-size: calc(2.2em + 2px);
   }

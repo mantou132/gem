@@ -179,7 +179,7 @@ export class TapBrowserElement<T = unknown> extends GemElement {
 
   @mounted()
   #init = () => {
-    // iframe 同主线程，延时防止动画卡顿
+    // iframe shares the same main thread. Delayed to prevent animation stuttering
     const timer = setTimeout(() => this.#state({ ready: true }), 350);
     return () => {
       clearTimeout(timer);

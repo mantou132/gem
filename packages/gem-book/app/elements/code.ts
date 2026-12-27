@@ -69,7 +69,7 @@ const style = css`
     font: inherit !important;
     tab-size: 2;
   }
-  /* 编辑时高亮光标所在的行，随代码滚动 */
+  /* Highlight the line containing the cursor and follow the code as it scrolls. */
   ::slotted(pre[contenteditable]:focus) {
     background: linear-gradient(${HIGHLIGHT_COLOR}, ${HIGHLIGHT_COLOR}) 0
       calc(1em + (var(--current-line) - 1) * ${LINE_HEIGHT}em) / 100% ${LINE_HEIGHT}em no-repeat local !important;
@@ -99,7 +99,7 @@ const style = css`
   .copy:focus-visible {
     opacity: 1;
   }
-  /* 语言名称，鼠标悬停时让位给复制按钮 */
+  /* Language name. On mouse hover, yields priority to the copy button */
   .lang {
     position: absolute;
     top: 0.5em;
@@ -118,7 +118,7 @@ const style = css`
   }
   @media print {
     .copy,
-    /* 编辑时高亮光标所在的行，随代码滚动 */
+    /* Highlight the line containing the cursor and follow the code as it scrolls. */
   ::slotted(pre[contenteditable]:focus) {
     background: linear-gradient(${HIGHLIGHT_COLOR}, ${HIGHLIGHT_COLOR}) 0
       calc(1em + (var(--current-line) - 1) * ${LINE_HEIGHT}em) / 100% ${LINE_HEIGHT}em no-repeat local !important;
@@ -140,7 +140,7 @@ const parseLines = (s: string) =>
     });
 
 /**
- * 代码块，代码由服务端高亮，作为子元素 `<pre><code>`
+ * Code block, highlighted by the server, as a child element `<pre><code>`
  */
 @customElement('gem-book-code')
 @adoptedStyle(style)
@@ -148,20 +148,20 @@ const parseLines = (s: string) =>
 export class GemBookCodeElement extends GemElement {
   @attribute lang: string;
   @attribute filename: string;
-  /** 代码组中的状态：`active` 默认显示，`hidden` 不显示 */
+  /** Status in the code group: `active` shown by default, `hidden` not shown */
   @attribute status: string;
-  /** 高亮的行，例如 `1,3-5` */
+  /** Highlight lines, for example `1,3-5` */
   @attribute highlight: string;
-  /** 每一行的行号，空表示省略的行，例如 `2,3,,7,8` */
+  /** Line numbers for each row, empty entries indicate omitted rows, e.g. `2,3,,7,8` */
   @attribute linenumbers: string;
-  /** 不显示文件名，例如在代码组中 */
+  /** Do not display filenames, for example in code groups */
   @boolattribute headless: boolean;
-  /** 可以编辑代码，例如在 `<gbp-sandpack>` 中，编辑时触发 `input` 事件 */
+  /** Code can be edited, for example, by triggering an `input` event when editing within `<gbp-sandpack>`. */
   @boolattribute editable: boolean;
 
   #state = createState({ copied: false, currentLine: 1 });
 
-  /** 当前的代码，不包括省略的行 */
+  /** The current code, excluding omitted lines */
   get code() {
     return (this.textContent || '')
       .split('\n')
@@ -175,7 +175,7 @@ export class GemBookCodeElement extends GemElement {
     setTimeout(() => this.#state({ copied: false }), 1000);
   };
 
-  /** 光标所在的行，从 1 开始 */
+  /** The row containing the cursor, starting from 1 */
   #updateCurrentLine = () => {
     const pre = this.querySelector('pre');
     const selection = getSelection();
@@ -186,7 +186,7 @@ export class GemBookCodeElement extends GemElement {
     this.#state({ currentLine: range.toString().split('\n').length });
   };
 
-  // 在 `<pre>` 上编辑，点击行尾的空白处也能定位到该行
+  // Edit on `<pre>`, click the blank space at the end of a line to navigate to that line.
   @effect((i) => [i.editable])
   #setEditable = () => {
     const pre = this.querySelector('pre');

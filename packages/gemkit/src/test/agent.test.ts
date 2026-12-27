@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -14,7 +14,7 @@ function createTool(name: string, description = name): AgentTool {
   };
 }
 
-test('agentTool: 优先注册到 WebMCP，用 AbortSignal 注销', ({ assert }) => {
+test('agentTool: registers with WebMCP and unregisters on abort', ({ assert }) => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const events: string[] = [];
   const context = {
@@ -41,7 +41,7 @@ test('agentTool: 优先注册到 WebMCP，用 AbortSignal 注销', ({ assert }) 
   }
 });
 
-test('agentTool: 没有 WebMCP 时不注册', ({ assert }) => {
+test('agentTool: skips registration when WebMCP is unavailable', ({ assert }) => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   Object.defineProperty(globalThis, 'document', {
     value: {},
@@ -60,7 +60,7 @@ test('agentTool: 没有 WebMCP 时不注册', ({ assert }) => {
   }
 });
 
-test('agentTool: 装饰器按 parameters 映射位置参数', ({ assert }) => {
+test('agentTool: maps positional arguments using the parameter list', ({ assert }) => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const registered = new Map<string, AgentTool>();
   Object.defineProperty(globalThis, 'document', {

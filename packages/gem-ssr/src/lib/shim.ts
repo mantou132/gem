@@ -1,17 +1,17 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 
-// 服务端不创建 DOM 树，只提供 Gem 加载和元素实例化需要的最少 API
+// The server does not create a DOM tree, providing only the minimal API required for Gem loading and element instantiation.
 
 class SSRNode extends EventTarget {
   parentNode: SSRNode | null = null;
   textContent = '';
 
-  // 元素不会真正挂载，`disconnectedCallback` 才会清理
+  // Elements are not actually mounted. Only `disconnectedCallback` will perform cleanup.
   get isConnected() {
     return false;
   }
 
-  // 没有节点树
+  // No node tree
   get children() {
     return [];
   }
@@ -37,7 +37,7 @@ class SSRShadowRoot extends SSRNode {
   serializable: boolean;
   clonable: boolean;
   slotAssignment: SlotAssignmentMode;
-  /** 模版返回 `undefined` 时作为 ShadowDOM 的内容输出，不会解析和转义 */
+  /** Output as Shadow DOM content when the template returns `undefined`, without parsing or escaping. */
   innerHTML = '';
 
   constructor(host: SSRElement, init: ShadowRootInit) {
@@ -54,7 +54,7 @@ class SSRShadowRoot extends SSRNode {
     return this;
   }
 
-  // 没有节点树
+  // No node tree
   querySelector() {
     return null;
   }
@@ -67,7 +67,7 @@ class SSRShadowRoot extends SSRNode {
 class SSRElement extends SSRNode {
   localName: string;
   shadowRoot: SSRShadowRoot | null = null;
-  /** light DOM 元素的模版返回 `undefined` 时作为内容输出，不会解析和转义 */
+  /** When the template of a light DOM element returns `undefined`, it is output as content without parsing or escaping. */
   innerHTML = '';
   #attributes = new Map<string, string>();
 
@@ -80,7 +80,7 @@ class SSRElement extends SSRNode {
     return this.localName.toUpperCase();
   }
 
-  // Gem 元素用 `this.attributes.foo` 判断 attribute 是否存在
+  // Use `this.attributes.foo` to check if the attribute exists.
   get attributes() {
     return Object.fromEntries([...this.#attributes].map(([name, value]) => [name, { name, value }]));
   }
@@ -133,7 +133,7 @@ class SSRHTMLElement extends SSRElement {
 
 class SSRTemplateElement extends SSRElement {}
 
-// 服务端不观察变化
+// The server does not observe changes
 class SSRObserver {
   observe() {}
   unobserve() {}
@@ -182,7 +182,7 @@ class SSRDocument extends SSRNode {
 
 const requestScope = new AsyncLocalStorage<WeakMap<object, any>>();
 
-// 每个请求独立的数据，不在请求中时使用 `global`（例如模块顶层）
+// Each request has isolated data. Use `global` (e.g., at module top level) when not within a request.
 function getScoped<T extends object>(global: T, init: () => T): T {
   const scope = requestScope.getStore();
   if (!scope) return global;
@@ -191,9 +191,9 @@ function getScoped<T extends object>(global: T, init: () => T): T {
 }
 
 /**
- * 在独立的请求作用域中执行，store、history、location 等全局状态在请求间互不影响
+ * Executed in independent request scopes. Global state such as store, history, and location remains isolated between requests.
  *
- * 已经在请求中时使用当前的请求作用域
+ * Using the current request scope when a request is already in progress
  */
 export function runInRequest<T>(fn: () => T) {
   return requestScope.getStore() ? fn() : requestScope.run(new WeakMap(), fn);
@@ -201,10 +201,10 @@ export function runInRequest<T>(fn: () => T) {
 
 const globalNavigation = { url: new URL('http://localhost/'), state: null as unknown };
 
-// 当前请求的 URL 和 history 状态
+// Current request URL and history state
 const getNavigation = () => getScoped(globalNavigation, () => ({ ...globalNavigation }));
 
-/** 设置请求的 URL */
+/** Set the URL for the request */
 export function setLocation(href: string) {
   const navigation = getNavigation();
   navigation.url = new URL(href, navigation.url);
@@ -243,7 +243,7 @@ const location = {
   },
 };
 
-// 只有一条历史记录，Gem 会接管 `pushState` 和 `replaceState`，所以不能互相调用
+// Only one historical record exists; Gem takes over `pushState` and `replaceState`, so mutual calls are not allowed.
 function setState(state: unknown, href?: string) {
   getNavigation().state = state;
   if (href) setLocation(href);
@@ -266,8 +266,8 @@ const history = {
 };
 
 /**
- * Node.js 25 自带的 `localStorage` 没有指定 `--localstorage-file` 时会报错，指定时所有请求共用，
- * 替换成每个请求独立的内存存储
+ * Node.js 25's built-in `localStorage` throws an error when `--localstorage-file` is not specified, and when specified, all requests share the same instance.
+ * Replace with memory storage dedicated to each request
  */
 class SSRStorage {
   #global = new Map<string, string>();
@@ -319,7 +319,7 @@ Object.assign(globalThis, {
   MutationObserver: SSRObserver,
   ResizeObserver: SSRObserver,
   IntersectionObserver: SSRObserver,
-  // 服务端不知道浏览器支持哪些特性
+  // The server cannot detect browser capabilities.
   CSS: { supports: () => false, escape: (s: string) => s.replace(/[^\w-]/g, (c) => `\\${c}`) },
   Element: SSRElement,
   HTMLElement: SSRHTMLElement,
@@ -344,6 +344,6 @@ Object.assign(globalThis, {
   requestAnimationFrame: (callback: FrameRequestCallback) => setTimeout(() => callback(performance.now())),
   cancelAnimationFrame: clearTimeout,
   matchMedia: (media: string) => ({ media, matches: false, addEventListener() {}, removeEventListener() {} }),
-  // 让 Gem 进入 SSR 模式，返回当前请求的作用域，Gem 用来隔离每个请求的全局状态
+  // Put Gem into SSR mode and return the current request scope so Gem can isolate global state per request.
   __GEM_SSR__: () => requestScope.getStore(),
 });

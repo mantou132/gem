@@ -20,7 +20,7 @@ export class HydrationLightElement extends GemElement {
 
 export const lightElement = () => html`<hydration-light label="hi"></hydration-light>`;
 
-// 元素是父元素中的最后一个元素，水合元素时不能遍历到后面的节点，例如父模版的结束标记
+// The element is the last element within its parent, and during hydration, subsequent nodes cannot be traversed, for example, past the end marker of a parent template.
 export const lightLast = (a: string, b: string) =>
   html`<div>${html`<main><hydration-light label="hi"></hydration-light></main>`}<footer>${a}<hr />${b}</footer></div>`;
 
@@ -34,7 +34,7 @@ const style = css`
 @adoptedStyle(style)
 export class HydrationStyledElement extends GemElement {}
 
-// 没有模板的元素中输出的样式不能影响父模板的节点索引
+// The styles output for elements without templates cannot affect the node index of the parent template.
 export const styledChild = (a: string, b: string) =>
   html`<div><hydration-styled><i>${a}</i></hydration-styled><b>${b}</b></div>`;
 
@@ -55,7 +55,7 @@ export class HydrationHTMLElement extends GemElement {
   };
 }
 
-// 原样输出的内容不能影响父模版的节点索引
+// The output content must not affect the node indices of the parent template.
 export const htmlContent = (v: string) =>
   html`<hydration-html .content=${'<b>raw</b><i>html</i>'}></hydration-html><p>${v}</p>`;
 

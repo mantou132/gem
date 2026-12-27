@@ -5,7 +5,7 @@ export default defineConfig(() => ({
     template: './src/template.html',
   },
   source: {
-    // 触发更新
+    // Triggers an update
     preEntry: './src/manifest.json',
     entry: {
       test: './src/test.ts',
@@ -30,7 +30,7 @@ export default defineConfig(() => ({
     dataUriLimit: 0,
     sourceMap: true,
   },
-  // rsbuild 2.0: `performance.chunkSplit` 改名为顶层 `splitChunks`
+  // rsbuild 2.0: rename `performance.chunkSplit` to top-level `splitChunks`
   splitChunks: {},
   resolve: {
     alias: {

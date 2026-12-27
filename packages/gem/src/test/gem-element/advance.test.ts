@@ -1,10 +1,10 @@
 /**
- * 测试 HTMLElement 没有的特性或者不常用的特性
- * - 异步渲染
- * - Light DOM 自定义元素
- * - 生命周期以及 Effect/Memo
- * - 派生元素（类扩展）
- * - 无渲染内容 Gem 元素
+ * Gem features beyond standard HTMLElement behavior
+ * - Asynchronous rendering
+ * - Light DOM custom elements
+ * - Lifecycle hooks, effects, and memoization
+ * - Element subclasses
+ * - Elements without rendered content
  */
 
 import {
@@ -41,8 +41,8 @@ class AsyncGemDemo extends GemElement {
   }
 }
 
-describe('异步 gem element 测试', () => {
-  it('异步 gem element 更新', async () => {
+describe('Asynchronous Gem elements', () => {
+  it('updates asynchronous Gem elements', async () => {
     const el: AsyncGemDemo = await fixture(html`<async-gem-demo></async-gem-demo>`);
     expect(el.renderCount).to.equal(1);
     store({ a: ++store.a });
@@ -67,8 +67,8 @@ class LightGemDemo extends GemElement {
     return html`<div>hi</div>`;
   }
 }
-describe('没有 Shadow DOM 的 gem 元素', () => {
-  it('渲染没有 Shadow DOM 的 gem 元素', async () => {
+describe('Light DOM elements', () => {
+  it('renders Gem elements in the light DOM', async () => {
     const el0: LightGemDemo = await fixture(html`<div></div>`);
     const el1: LightGemDemo = await fixture(html`<light-gem-demo></light-gem-demo>`);
     const el2: LightGemDemo = await fixture(html`<light-gem-demo></light-gem-demo>`);
@@ -80,7 +80,7 @@ describe('没有 Shadow DOM 的 gem 元素', () => {
     await Promise.resolve();
     expect(getComputedStyle(el2.firstElementChild!).fontSize).to.equal('18.1px');
     el2.remove();
-    // 样式在队列末尾执行
+    // Styles are executed at the end of the queue.
     await Promise.resolve();
     expect(getComputedStyle(el0).fontSize).not.to.equal('18.1px');
   });
@@ -120,8 +120,8 @@ class ClosedGemDemo extends GemElement {
   }
 }
 
-describe('元素样式的作用域', () => {
-  it('Light DOM 的样式不影响有模版的子元素', async () => {
+describe('Style scoping', () => {
+  it('keeps light DOM styles out of child elements with their own templates', async () => {
     const el: ScopeGemDemo = await fixture(html`<scope-gem-demo></scope-gem-demo>`);
     const decoration = (selector: string) => getComputedStyle(el.querySelector(selector)!).textDecorationLine;
     expect(decoration(':scope > p')).to.equal('underline');
@@ -154,12 +154,12 @@ class EffectRefDemo extends GemElement {
   }
 }
 
-describe('effect 依赖 ref', () => {
-  it('元素重新创建时执行', async () => {
+describe('Effects with ref dependencies', () => {
+  it('reruns the effect when the referenced element is recreated', async () => {
     const el: EffectRefDemo = await fixture(html`<effect-ref-demo></effect-ref-demo>`);
     const [first] = el.values;
     expect(first).to.be.instanceOf(HTMLTextAreaElement);
-    // 元素移除时 ref 不会清空，保留最后的元素
+    // ref is not cleared upon element removal and retains the last element
     el.toggle();
     await nextFrame();
     expect(el.ref.value).to.equal(first);
@@ -181,7 +181,7 @@ class LifecycleGemElement extends GemElement {
 
   constructor(appTitle: string, appTitle2: string) {
     super();
-    // 字段优先执行于构造函数
+    // Field initialization takes precedence over the constructor.
     this.appTitle = appTitle ?? this.appTitle;
     this.appTitle2 = appTitle2 ?? this.appTitle2;
     this.effect(
@@ -209,7 +209,7 @@ class LifecycleGemElement extends GemElement {
     return html`<div ${this.divRef}></div>`;
   }
 }
-describe('gem element 生命周期', () => {
+describe('Gem element lifecycle', () => {
   it('mounted/unmounted', async () => {
     const el: LifecycleGemElement = await fixture(html`<lifecycle-gem-demo></lifecycle-gem-demo>`);
     // test #isMounted
@@ -220,7 +220,7 @@ describe('gem element 生命周期', () => {
     el.remove();
     expect(el.renderCount).to.equal(0);
   });
-  it('初始化元素', async () => {
+  it('initializes elements', async () => {
     const container = document.createElement('div');
     document.body.append(container);
     container.innerHTML = '<lifecycle-gem-demo app-title="title"></lifecycle-gem-demo>';
@@ -249,7 +249,10 @@ describe('gem element 生命周期', () => {
     container.append(el2);
     await Promise.resolve();
     expect(el2.mountedCount).to.equal(2);
-    expect(el2.unmountedCount).to.equal(1, '重新挂载时不再执行已经执行过的清理函数');
+    expect(el2.unmountedCount).to.equal(
+      1,
+      'Do not execute cleanup functions that have already been executed when remounting',
+    );
     expect(el2.renderCount).to.equal(1);
     el2.update();
     el2.update();
@@ -260,7 +263,7 @@ describe('gem element 生命周期', () => {
     expect(el3.appTitle).to.equal('test1');
     expect(el3.appTitle2).to.equal('test2');
     expect(el3.renderCount).to.equal(0);
-    // 挂载前更新不会造成挂载后多余的渲染
+    // Updating before mounting will not cause unnecessary re-renders after mounting.
     el3.update();
     el3.appTitle = 'test3';
     container.append(el3);
@@ -305,8 +308,8 @@ class EffectGemDemo extends GemElement {
     });
   };
 }
-describe('gem element 副作用', () => {
-  it('依赖当前值', async () => {
+describe('Gem element effects', () => {
+  it('tracks the current value', async () => {
     const el: EffectGemDemo = await fixture(html`<effect-gem-demo></effect-gem-demo>`);
     expect(el.compareCount).to.equal(1);
     expect(el.effectCallCount).to.equal(3);
@@ -363,7 +366,7 @@ class MemoGemDemo extends GemElement {
   }
 }
 describe('gem element Memo', () => {
-  it('依赖当前值', async () => {
+  it('tracks the current value', async () => {
     const el: MemoGemDemo = await fixture(html`<memo-gem-demo></memo-gem-demo>`);
     expect(el.memoNum).to.equal(7);
     el.attr = 'b';
@@ -403,27 +406,27 @@ class InheritGem extends I {
 @customElement('inherit-gem1')
 class InheritGem1 extends I {}
 
-describe('gem element 继承', () => {
-  it('静态字段继承', async () => {
+describe('Gem element inheritance', () => {
+  it('inherits static fields', async () => {
     new I();
-    new InheritGem(); // 触发装饰器自定义初始化函数
+    new InheritGem(); // Trigger custom initialization function of decorator
     const metadata: Metadata = Reflect.get(InheritGem, Symbol.metadata);
     expect(metadata.observedAttributes).to.eql(['app-title', 'app-title2']);
 
-    new InheritGem1(); // 触发装饰器自定义初始化函数
+    new InheritGem1(); // Trigger custom initialization function of decorator
     const metadata1: Metadata = Reflect.get(InheritGem1, Symbol.metadata);
     expect(metadata1.observedAttributes).to.eql(['app-title']);
   });
-  it('attr/prop/emitter 继承', async () => {
+  it('inherits attributes, properties, and emitters', async () => {
     const name = window.name;
     const el: InheritGem = await fixture(html`<inherit-gem></inherit-gem>`);
     /**
-     * NOTE: 默认值不能覆盖，可以在 `constructor` 中重新定义默认值
+     * NOTE: Default values cannot be overridden; they can be redefined in the `constructor`.
      *
-     * 原因：
+     * Reason:
      *
-     * 1. 执行装饰器时必须保留之前设置的 prop 值，所以 prop 的字段默认值不能覆盖，统一 attr 和 prop 的行为
-     * 2. 很难区分是基类中设置的 attr 还是模版中指定的 attr
+     * When executing decorators, the previously set prop values must be preserved. Thus, prop field default values cannot override them, and the behavior of attr and prop should be made consistent.
+     * Hard to distinguish whether attr is set in the base class or specified in the template.
      */
     expect(el.appTitle).to.equal('string');
     expect(el.appTitle2).to.equal('2');
@@ -439,7 +442,7 @@ describe('gem element 继承', () => {
     await Promise.resolve();
     expect(window.name).to.equal(`${name}21`);
   });
-  it('setAttribute 设置基类观察的 attribute', async () => {
+  it('observes attributes set with setAttribute on a derived element', async () => {
     const el: InheritGem1 = await fixture(html`<inherit-gem1></inherit-gem1>`);
     el.setAttribute('app-title', 'c');
     expect(el.appTitle).to.equal('c');

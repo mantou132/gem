@@ -2,7 +2,7 @@ import { adoptedStyle, css, customElement, GemElement, html, mounted, state, tem
 
 import { server } from '../../decorators';
 
-// CSS 状态由服务端设置，客户端恢复状态后跳过首轮副作用，只能从 SSR 输出中恢复
+// CSS state is set by the server. After client state recovery, the first effect is skipped and restoration occurs only from SSR output.
 @customElement('app-css-state')
 @adoptedStyle(css`
   :scope:state(open) {

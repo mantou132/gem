@@ -4,7 +4,7 @@ import { TapInputElement, TapInputGroupElement } from '@mantou/tap-ui/elements/i
 
 export type { DataList } from '@mantou/tap-ui/elements/input';
 
-// 桌面端控件尺寸，与 dy-button、dy-select 等一致
+// Desktop control size consistent with dy-button, dy-select, and similar components.
 const style = css`
   :host(:where(:not([hidden]))) {
     inline-size: 15em;

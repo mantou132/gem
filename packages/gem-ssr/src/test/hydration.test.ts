@@ -18,14 +18,14 @@ async function mkContainer(name: keyof typeof fx, ...args: unknown[]) {
   return div;
 }
 
-test('hydrateContainer: 设置 container._$litPart$', async ({ assert }) => {
+test('hydrateContainer: sets container._$litPart$', async ({ assert }) => {
   const container = await mkContainer('span', 'hello');
-  assert.equal((container as any)._$litPart$, undefined, '水合前无 _$litPart$');
+  assert.equal((container as any)._$litPart$, undefined);
   hydrateContainer(fx.span('hello'), container);
-  assert.notEqual((container as any)._$litPart$, undefined, '水合后有 _$litPart$');
+  assert.notEqual((container as any)._$litPart$, undefined);
 });
 
-test('hydrateContainer: startNode 指向 DOM 里已有的根标记（带模板摘要）', async ({ assert }) => {
+test('hydrateContainer: points startNode at the existing root marker with the template digest', async ({ assert }) => {
   const container = await mkContainer('span', 'hello');
   hydrateContainer(fx.span('hello'), container);
   const part = (container as any)._$litPart$;
@@ -34,7 +34,7 @@ test('hydrateContainer: startNode 指向 DOM 里已有的根标记（带模板�
   assert.equal(part._$startNode.parentNode, container);
 });
 
-test('hydrateContainer: _$committedValue 是 TemplateInstance', async ({ assert }) => {
+test('hydrateContainer: stores a TemplateInstance in _$committedValue', async ({ assert }) => {
   const container = await mkContainer('span', 'hello');
   hydrateContainer(fx.span('hello'), container);
   const instance = (container as any)._$litPart$._$committedValue;
@@ -42,7 +42,7 @@ test('hydrateContainer: _$committedValue 是 TemplateInstance', async ({ assert 
   assert.equal(Array.isArray(instance._$parts), true);
 });
 
-test('hydrateContainer: _$committedValue._$template 与 result 匹配', async ({ assert }) => {
+test('hydrateContainer: matches _$committedValue._$template to the render result', async ({ assert }) => {
   const result = fx.span('hello');
   const container = await mkContainer('span', 'hello');
   hydrateContainer(result, container);
@@ -50,88 +50,92 @@ test('hydrateContainer: _$committedValue._$template 与 result 匹配', async ({
   assert.equal(part._$committedValue._$template, part._$getTemplate(result));
 });
 
-test('水合后 litRender 不重建静态 DOM 节点', async ({ assert }) => {
+test('litRender: reuses static DOM nodes after hydration', async ({ assert }) => {
   const container = await mkContainer('spanTarget', 'hello');
   const spanBefore = container.querySelector('span.target');
-  assert.notEqual(spanBefore, null, 'SSR HTML 应包含 span.target');
+  assert.notEqual(spanBefore, null);
   hydrateContainer(fx.spanTarget('hello'), container);
   litRender(fx.spanTarget('hello'), container);
-  assert.equal(container.querySelector('span.target'), spanBefore, 'render 后 span 节点应是同一个对象');
+  assert.equal(container.querySelector('span.target'), spanBefore);
 });
 
-test('水合后 litRender 不重建嵌套静态节点', async ({ assert }) => {
+test('litRender: reuses nested static nodes after hydration', async ({ assert }) => {
   const container = await mkContainer('nestedStatic', 'text');
   const divBefore = container.querySelector('div');
   const pBefore = container.querySelector('p.p');
   hydrateContainer(fx.nestedStatic('text'), container);
   litRender(fx.nestedStatic('text'), container);
-  assert.equal(container.querySelector('div'), divBefore, 'div 节点未被替换');
-  assert.equal(container.querySelector('p.p'), pBefore, 'p 节点未被替换');
+  assert.equal(container.querySelector('div'), divBefore);
+  assert.equal(container.querySelector('p.p'), pBefore);
 });
 
-test('水合后 litRender 能更新动态文本', async ({ assert }) => {
+test('litRender: updates dynamic text after hydration', async ({ assert }) => {
   const container = await mkContainer('span', 'before');
   hydrateContainer(fx.span('before'), container);
   litRender(fx.span('after'), container);
   assert.equal(container.querySelector('span')?.textContent, 'after');
 });
 
-test('水合后 litRender 能更新多个并列 ChildPart', async ({ assert }) => {
+test('litRender: updates adjacent ChildPart instances after hydration', async ({ assert }) => {
   const container = await mkContainer('twoParts', 'A', 'B');
   const divBefore = container.querySelector('div');
   const hrBefore = container.querySelector('hr');
   const textBefore = divBefore?.childNodes[1];
   hydrateContainer(fx.twoParts('X', 'Y'), container);
   const expected = /^<!--\?lit\$\d+\$-->X<!--\/lit--><hr><!--\?lit\$\d+\$-->Y$/;
-  assert.match(container.querySelector('div')!.innerHTML, expected, '水合即首次渲染，不一致的值会被修正');
-  assert.equal(container.querySelector('div')?.childNodes[1], textBefore, '文本节点被复用');
+  assert.match(
+    container.querySelector('div')!.innerHTML,
+    expected,
+    'Hydration means initial rendering; inconsistent values will be corrected',
+  );
+  assert.equal(container.querySelector('div')?.childNodes[1], textBefore);
   litRender(fx.twoParts('X', 'Y'), container);
-  assert.match(container.querySelector('div')!.innerHTML, expected, '更新渲染，不改变结构');
-  assert.equal(container.querySelector('div'), divBefore, 'div 未被替换');
-  assert.equal(container.querySelector('hr'), hrBefore, 'hr 未被替换');
+  assert.match(container.querySelector('div')!.innerHTML, expected, 'Update rendering, without altering structure');
+  assert.equal(container.querySelector('div'), divBefore);
+  assert.equal(container.querySelector('hr'), hrBefore);
 });
 
-test('水合嵌套 TemplateResult', async ({ assert }) => {
+test('hydrates nested TemplateResult instances', async ({ assert }) => {
   const container = await mkContainer('nested', 'hello');
   const divBefore = container.querySelector('div');
   const emBefore = container.querySelector('em');
   hydrateContainer(fx.nested('world'), container);
   litRender(fx.nested('world'), container);
-  assert.equal(container.querySelector('div'), divBefore, 'div 节点未被替换');
-  assert.equal(container.querySelector('em'), emBefore, 'em 节点未被替换');
+  assert.equal(container.querySelector('div'), divBefore);
+  assert.equal(container.querySelector('em'), emBefore);
   assert.equal(emBefore?.textContent, 'world');
 });
 
-test('水合 light DOM 自定义元素的渲染容器', async ({ assert }) => {
+test('hydrates the render container of a light DOM custom element', async ({ assert }) => {
   const container = await mkContainer('lightElement');
   const el = container.querySelector('hydration-light')!;
   const spanBefore = el.querySelector('span.label');
   assert.notEqual(spanBefore, null);
   document.body.append(container);
-  assert.equal(el.querySelector('span.label'), spanBefore, '挂载后复用节点');
+  assert.equal(el.querySelector('span.label'), spanBefore, 'Reuse node after mounting');
   container.remove();
 });
 
-test('hydrateContainer: 幂等——多次调用不崩溃', async ({ assert }) => {
+test('hydrateContainer: tolerates repeated calls', async ({ assert }) => {
   const container = await mkContainer('span', 'hello');
   hydrateContainer(fx.span('hello'), container);
   assert.doesNotThrow(() => hydrateContainer(fx.span('hello'), container));
 });
 
-test('水合 v-if 链：保留显示的分支，可以切换分支', async ({ assert }) => {
+test('hydrates the active v-if branch and allows switching branches', async ({ assert }) => {
   const container = await mkContainer('condition', false);
   const [a, b] = container.querySelectorAll('p');
   hydrateContainer(fx.condition(false), container);
-  assert.equal(container.querySelector('div')?.textContent, 'B', '隐藏的分支被移除');
-  assert.equal(container.querySelector('p'), b, '显示的分支被复用');
+  assert.equal(container.querySelector('div')?.textContent, 'B', 'The hidden branch has been removed');
+  assert.equal(container.querySelector('p'), b, 'The displayed branch is being reused');
   assert.equal(b.hasAttribute('v-else'), false);
   litRender(fx.condition(true), container);
-  assert.equal(container.querySelector('p'), a, '切换后使用 SSR 的分支');
-  assert.equal(a.getAttribute('style'), 'color: red;', '恢复原始样式');
+  assert.equal(container.querySelector('p'), a, 'Switch to the SSR branch');
+  assert.equal(a.getAttribute('style'), 'color: red;', 'Restore the original styles');
   assert.equal(a.hasAttribute('ssr-hidden'), false);
 });
 
-test('水合列表：复用列表项，可以增删', async ({ assert }) => {
+test('reuses hydrated list items across insertions and removals', async ({ assert }) => {
   const container = await mkContainer('list', ['a', 'b']);
   const [a, b] = container.querySelectorAll('li');
   hydrateContainer(fx.list(['a', 'b']), container);
@@ -150,14 +154,14 @@ test('水合列表：复用列表项，可以增删', async ({ assert }) => {
   );
 });
 
-test('水合嵌套模板：part 不会覆盖后面的静态文本', async ({ assert }) => {
+test('preserves static text after a nested template during hydration', async ({ assert }) => {
   const container = await mkContainer('nestedTail', 'x');
   hydrateContainer(fx.nestedTail('x'), container);
   litRender(fx.nestedTail('y'), container);
   assert.equal(container.querySelector('b')?.textContent, 'y tail');
 });
 
-test('水合绑定事件', async ({ assert }) => {
+test('hydrates event bindings', async ({ assert }) => {
   let count = 0;
   const container = await mkContainer('button');
   hydrateContainer(
@@ -168,9 +172,9 @@ test('水合绑定事件', async ({ assert }) => {
   assert.equal(count, 1);
 });
 
-test('水合时忽略 light DOM 元素中的样式', async ({ assert }) => {
+test('skips light DOM styles during hydration', async ({ assert }) => {
   const container = await mkContainer('styledChild', 'a', 'b');
-  assert.notEqual(container.querySelector('hydration-styled > style'), null, '输出样式');
+  assert.notEqual(container.querySelector('hydration-styled > style'), null);
   const [i, b] = [container.querySelector('i'), container.querySelector('b')];
   hydrateContainer(fx.styledChild('a', 'b'), container);
   litRender(fx.styledChild('x', 'y'), container);
@@ -179,18 +183,18 @@ test('水合时忽略 light DOM 元素中的样式', async ({ assert }) => {
   assert.deepEqual([i?.textContent, b?.textContent], ['x', 'y']);
 });
 
-test('水合模板为 undefined、原样输出内容的元素', async ({ assert }) => {
+test('hydrates raw content when the template returns undefined', async ({ assert }) => {
   const container = await mkContainer('htmlContent', 'a');
   const [raw, p] = [container.querySelector('b'), container.querySelector('p')];
-  assert.equal(raw?.textContent, 'raw', '输出原样内容');
+  assert.equal(raw?.textContent, 'raw');
   hydrateContainer(fx.htmlContent('a'), container);
   litRender(fx.htmlContent('b'), container);
   assert.equal(container.querySelector('p'), p);
   assert.equal(p?.textContent, 'b');
-  assert.equal(container.querySelector('b'), raw, '水合时保留原样内容');
+  assert.equal(container.querySelector('b'), raw, 'Retain original content during hydration');
 });
 
-test('raw-text 元素中有绑定时由客户端渲染', async ({ assert, mock }) => {
+test('renders bindings in raw text elements on the client', async ({ assert, mock }) => {
   const warn = mock.method(console, 'warn', () => {});
   const container = await mkContainer('rawText', 'red', 'white', 'a');
   assert.equal(container.querySelector('style')?.textContent, 'p{color:red;background:white}');
@@ -201,7 +205,7 @@ test('raw-text 元素中有绑定时由客户端渲染', async ({ assert, mock }
   assert.equal(warn.mock.callCount(), 1);
 });
 
-test('水合模板为 null 的元素', async ({ assert }) => {
+test('hydrates elements whose templates return null', async ({ assert }) => {
   const container = await mkContainer('nullTemplate', 'a');
   const p = container.querySelector('p');
   document.body.append(container);
@@ -212,11 +216,11 @@ test('水合模板为 null 的元素', async ({ assert }) => {
   container.remove();
 });
 
-test('水合父元素中最后一个 light DOM 元素，不会遍历到容器后面的节点', async ({ assert }) => {
+test('stops at the container boundary when hydrating the last light DOM child', async ({ assert }) => {
   const container = await mkContainer('lightLast', 'a', 'b');
   const span = container.querySelector('span.label');
   document.body.append(container);
-  assert.equal(container.querySelector('span.label'), span, '元素水合时复用节点');
+  assert.equal(container.querySelector('span.label'), span, 'Reuse nodes when element is hydrated');
   hydrateContainer(fx.lightLast('a', 'b'), container);
   litRender(fx.lightLast('x', 'y'), container);
   assert.equal(container.querySelector('footer')?.textContent, 'xy');

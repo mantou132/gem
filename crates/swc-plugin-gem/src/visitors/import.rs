@@ -32,7 +32,7 @@ pub enum MemberOrMemberAs {
 }
 
 impl MemberOrMemberAs {
-    /// 导入后的名称
+    /// Name after import
     fn name(&self) -> &str {
         match self {
             MemberOrMemberAs::Member(name) => name,
@@ -146,7 +146,7 @@ impl TransformVisitor {
             "// DELETING WILL REGENERATE".into(),
             "".into(),
         ];
-        // 只导入副作用，让语言服务能找到自动导入的元素定义
+        // Import only side effects to allow the language service to detect automatically imported element definitions.
         for module in get_element_modules(
             &self.config.tag_config,
             &Path::new("/cwd").join("node_modules"),
@@ -164,7 +164,7 @@ impl TransformVisitor {
         }
         import_list.push("}".into());
 
-        // 并发转换会同时写入，先写临时文件再重命名，保证内容完整；dts 只辅助类型检查，失败不影响转换
+        // Concurrent conversion writes simultaneously: temporary files are written first, then renamed to ensure content integrity; DTS only aids in type checking and failure does not affect conversion.
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos());
@@ -275,7 +275,7 @@ impl VisitMut for TransformVisitor {
     }
 
     // https://swc.rs/docs/plugin/ecmascript/cheatsheet#inserting-new-nodes
-    // 只处理模块
+    // Process only modules
     fn visit_mut_module_items(&mut self, node: &mut Vec<ModuleItem>) {
         node.visit_mut_children_with(self);
 
@@ -314,7 +314,7 @@ impl VisitMut for TransformVisitor {
                 }
                 out.push(ImportDecl {
                     specifiers,
-                    // 也许可以支持替换：'@mantou/gem/{:pascal:}' + ColorPicker ->
+                    // Perhaps support replacement: '@mantou/gem/{:pascal:}' + ColorPicker ->
                     // '@mantou/gem/ColorPicker'
                     src: Box::new(Str::from(pkg)),
                     span: DUMMY_SP,
@@ -452,7 +452,7 @@ fn get_config_content(config: AutoImport) -> AutoImportContent {
             let mut defined_members = HashSet::new();
             let mut exclude_member_files = Vec::new();
             let mut exclude_element_files = Vec::new();
-            // 用户配置在前，同名的元素和成员优先使用用户配置，元素按顺序匹配，所以也排在前面
+            // User configuration takes precedence. Elements and members with the same name use user configuration, and elements are matched in order, thus appearing earlier.
             for lv in chain {
                 for (package, tags) in lv.elements.unwrap_or_default() {
                     let map = elements.entry(package).or_default();
@@ -492,7 +492,7 @@ fn get_config_content(config: AutoImport) -> AutoImportContent {
     }
 }
 
-/// wasm 中不能通过符号链接读取目录（pnpm 安装的包），所以手动解析相对符号链接
+/// WASM cannot read directories via symbolic links (from pnpm-installed packages), so manually resolving relative symbolic links is required.
 fn resolve_symlinks(base: &Path, relative: &str) -> PathBuf {
     let mut path = base.to_path_buf();
     for component in Path::new(relative).components() {
@@ -513,7 +513,7 @@ fn resolve_symlinks(base: &Path, relative: &str) -> PathBuf {
     path
 }
 
-/// 元素路径所在目录中的所有模块，例如 `duoyun-ui/elements/$1` -> `duoyun-ui/elements/*`
+/// All modules in the directory containing the element path, for example `duoyun-ui/elements/$1` -> `duoyun-ui/elements/*`
 fn get_element_modules(tag_config: &[RegexStringPair], node_modules: &Path) -> IndexSet<String> {
     let dirs: IndexSet<&str> = tag_config
         .iter()
@@ -521,7 +521,7 @@ fn get_element_modules(tag_config: &[RegexStringPair], node_modules: &Path) -> I
         .collect();
     let mut modules = IndexSet::new();
     for dir in dirs {
-        // 未安装的包
+        // Packages not installed
         let Ok(entries) = fs::read_dir(resolve_symlinks(node_modules, dir)) else {
             continue;
         };

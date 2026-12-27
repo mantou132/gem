@@ -4,7 +4,7 @@ import { LIT_PART_END, LIT_PART_START_RE, SSR_HIDDEN, SSR_PROPS, SSR_STYLE, V_EL
 import { childPartInfo, resolveDirective } from '../directive';
 import { getTemplateDigest } from '../hash';
 
-// 根标记和列表项的首尾标记，开始标记后面可能有模板的摘要（`#digest`）
+// Root marker and list item opening and closing markers, possibly followed by a template digest (`#digest`) after the start marker.
 export function isSSRRoot(node: Node | undefined | null): node is Comment {
   if (node?.nodeType !== Node.COMMENT_NODE) return false;
   const { data } = node as Comment;
@@ -23,38 +23,38 @@ export function isSSREndEdge(node: Node | undefined | null): node is Comment {
   return node?.nodeType === Node.COMMENT_NODE && (node as Comment).data === '?';
 }
 
-// 跳过元素前面插入的样式
+// Skip styles inserted before the element
 function getSSRRoot(container: Node | null) {
   let node = container?.firstChild;
   while (node?.nodeName === 'STYLE') node = node.nextSibling;
   return isSSRRoot(node) ? node : undefined;
 }
 
-// 元素所在模版的渲染容器：ShadowRoot 或者有 SSR 内容的 light DOM 元素
+// Rendering container of the element's template: ShadowRoot or light DOM element with SSR content
 function getTemplateContainer(ele: Element) {
   let node = ele.parentNode;
   while (node && !(node instanceof ShadowRoot) && !getSSRRoot(node)) node = node.parentNode;
   return node;
 }
 
-// 等待父模版水合的元素，key 是父模版的渲染容器
+// Elements waiting for parent template hydration, key is the parent template's render container
 const pendingElements = new WeakMap<Node, Map<Element, () => void>>();
 
 /**
- * 父模版设置了 property 的元素在父模版水合后才挂载，否则首次渲染时没有 property，
- * 例如子元素先定义时会立即升级；纯服务端元素中的元素直接设置服务端输出的 property
+ * The parent template sets elements with property to be mounted only after parent template hydration. Otherwise, the property is not available during the initial render.
+ * For child elements, upgrades occur immediately upon definition. For server-only elements, properties are directly set to server output.
  */
 export function deferConnect(ele: Element, connect: () => void) {
   const props = ele.getAttribute(SSR_PROPS);
   if (props === null) return false;
-  // 纯服务端元素中的元素，父模版不会水合，使用服务端输出的 property
+  // Elements in server-only context. Parent template is not hydrated, use server-rendered property
   if (props) {
     ele.removeAttribute(SSR_PROPS);
     Object.assign(ele, JSON.parse(props));
     return false;
   }
   const container = getTemplateContainer(ele);
-  // 父模版已经水合，升级前设置的 property 会被保留
+  // The parent template has been hydrated. Properties set before the upgrade will be retained.
   if (!container || '_$litPart$' in container) {
     ele.removeAttribute(SSR_PROPS);
     return false;
@@ -67,7 +67,7 @@ export function deferConnect(ele: Element, connect: () => void) {
 let walkerContainer: Node = document;
 const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_ELEMENT, {
   acceptNode: (n) =>
-    // 不是 ShadowDOM 的自定义元素中的子元素都屏蔽掉
+    // Hide children inside custom elements that do not use Shadow DOM.
     (n.parentNode !== walkerContainer && getSSRRoot(n.parentNode)) || (n as Element).hasAttribute?.(SSR_STYLE)
       ? NodeFilter.FILTER_REJECT
       : NodeFilter.FILTER_ACCEPT,
@@ -75,7 +75,7 @@ const walker = document.createTreeWalker(document, NodeFilter.SHOW_COMMENT | Nod
 
 interface IndexedNode {
   node: Node;
-  // 如果是 child part 或者列表项，则可能有下面这些
+  // If it is a child part or a list item, it may have the following:
   endNode?: ChildNode | null;
   childIndexMap?: Map<number, IndexedNode>;
   items?: IndexedNode[];
@@ -95,14 +95,14 @@ function buildNodeIndexMap(container: Node) {
   const stack: StackFrame[] = [{ index: 0, indexedNode: rootIndexNode, startNode: container.firstChild! }];
   let node: Node | null;
   while ((node = walker.nextNode())) {
-    // 超出容器，容器可能没有后面的兄弟节点，例如父元素中的最后一个元素
+    // Overflowing beyond the container. The container may not have subsequent sibling nodes, e.g., the last child element within a parent element.
     if (!container.contains(node)) break;
-    // 忽略边缘注释
+    // Ignore edge comments
     if (isSSREndEdge(node)) continue;
 
     let frame = stack.at(-1)!;
 
-    // 超出范围时应该闭合，并弹出栈
+    // Should be closed and popped from stack when out of range
     while (
       stack.length >= 2 &&
       frame.indexedNode.endNode === undefined &&
@@ -113,7 +113,7 @@ function buildNodeIndexMap(container: Node) {
       frame = stack.at(-1)!;
     }
 
-    // 根标记或者列表项的首尾标记
+    // Root marker or list item opening and closing markers
     if (isSSRRoot(node)) {
       if (stack.length < 2 || node.parentNode !== frame.startNode.parentNode) continue;
       if (frame.isItem) {
@@ -151,7 +151,7 @@ const ELEMENT_PART = 6;
 
 const rawTextBindingCache = new WeakMap<object, boolean>();
 
-// 有绑定时 lit 会在 raw-text 元素末尾添加 marker 注释
+// When bound, lit appends a marker comment at the end of raw-text elements.
 function hasRawTextBinding(template: any) {
   let result = rawTextBindingCache.get(template);
   if (result === undefined) {
@@ -164,17 +164,17 @@ function hasRawTextBinding(template: any) {
 }
 
 export interface HydrationMismatch {
-  /** 由客户端重新渲染的内容所在的节点 */
+  /** The node containing content re-rendered by the client */
   node: Node;
   reason: 'template' | 'raw-text';
-  /** 客户端的模板 */
+  /** Client's template */
   template: string;
 }
 
-/** 水合了服务端内容的渲染容器（ShadowRoot 或者 light DOM 元素），值是其中和服务端不一致的位置 */
+/** The container for server-side rendered content (ShadowRoot or light DOM element), with the value being the positions that differ from server-side rendering. */
 export const hydrated = new WeakMap<Node, HydrationMismatch[]>();
 
-// 正在水合的容器中和服务端不一致的位置
+// Positions within hydrating containers that mismatch the server output
 let mismatches: HydrationMismatch[] = [];
 
 function clearMismatch(part: ChildPart, value: TemplateResult, reason: HydrationMismatch['reason']) {
@@ -182,20 +182,20 @@ function clearMismatch(part: ChildPart, value: TemplateResult, reason: Hydration
   (part as any)._$clear();
 }
 
-// 根据 SSR 内容预先设置 `_$committedValue`，后面渲染时就会复用现有节点
+// Pre-set `_$committedValue` based on SSR content so existing nodes are reused during rendering.
 function hydrateChildPart(part: ChildPart, value: unknown, indexedNode: IndexedNode) {
-  // 和服务端渲染时一样使用指令 `render` 的结果
+  // Same as in server-side rendering, use the directive `render` result.
   value = resolveDirective(value, childPartInfo);
   if (value instanceof TemplateResult) {
-    // 服务端和客户端渲染的模板不一致（例如依赖了浏览器环境，或者服务端输出了 `@fallback` 的内容），
-    // 移除服务端的内容，由客户端渲染
+    // Inconsistent template between server and client rendering (e.g., relying on browser environment or serving `@fallback` content).
+    // Remove server-side content. Render on the client side.
     if (!(part.startNode as Comment).data.endsWith(`#${getTemplateDigest(value)}`)) {
       console.warn('gem-ssr: hydration template mismatch', part.parentNode);
       clearMismatch(part, value, 'template');
       return;
     }
     const template = (part as any)._$getTemplate(value);
-    // raw-text 元素中的绑定在 SSR 内容中没有 marker，节点索引对不上，也由客户端渲染
+    // Bindings in raw-text elements have no marker in SSR content, causing index mismatches, and are rendered on the client side.
     if (hasRawTextBinding(template)) {
       console.warn('gem-ssr: bindings inside raw-text elements cannot be hydrated', part.parentNode);
       clearMismatch(part, value, 'raw-text');
@@ -209,7 +209,7 @@ function hydrateChildPart(part: ChildPart, value: unknown, indexedNode: IndexedN
       return itemPart;
     });
   } else {
-    // 记录 SSR 输出的文本，值不一致时会被更新
+    // Records SSR output text. Updated when values differ.
     const text = part.startNode!.nextSibling;
     if (text instanceof Text) part._$committedValue = text.data;
   }
@@ -220,7 +220,7 @@ function buildInstance(template: any, parent: ChildPart, values: unknown[], node
   const { options } = parent;
   const ifMap = new Map<Element, number>();
   const elseIfMap = new Map<Element, number>();
-  // 和 `TemplateInstance._update` 一样，多值 attribute 会占用多个 value
+  // Like `TemplateInstance._update`, multi-valued attributes will occupy multiple values.
   let valueIndex = 0;
   instance._$parts = template.parts.map((templatePart: any, partIndex: number) => {
     const indexedNode = nodeIndexMap.get(templatePart.index)!;
@@ -242,7 +242,7 @@ function buildInstance(template: any, parent: ChildPart, values: unknown[], node
     }
   });
 
-  // 和 `TemplateInstance._clone` 一样构建条件链
+  // Build the conditional chain similarly to `TemplateInstance._clone`
   ifMap.forEach((idx, element) => {
     const chain = new ConditionChain(element, idx);
     instance._$conditions.push(chain);
@@ -262,21 +262,21 @@ function buildInstance(template: any, parent: ChildPart, values: unknown[], node
   return instance;
 }
 
-/** 返回 `true` 表示水合了服务端渲染的内容 */
+/** Returns `true` to indicate the server-rendered content has been hydrated. */
 export function hydrateContainer(result: TemplateResult, container: HTMLElement | DocumentFragment) {
   if ('_$litPart$' in container) return false;
 
   const rootStartNode = getSSRRoot(container);
   if (!rootStartNode) return false;
 
-  // SSR 输出的样式由客户端重新添加
+  // SSR's styled output is re-applied by the client.
   while (container.firstChild !== rootStartNode) container.firstChild!.remove();
   const rootPart = new ChildPart(rootStartNode, null, undefined, {});
   (container as any)._$litPart$ = rootPart;
   mismatches = [];
   hydrateChildPart(rootPart, result, { node: container, childIndexMap: buildNodeIndexMap(container) });
   hydrated.set(container, mismatches);
-  // 绑定事件、设置 property、移除隐藏的分支
+  // Bind events, set property, remove hidden branches
   rootPart._$setValue(result);
   pendingElements.get(container)?.forEach((connect, ele) => {
     ele.removeAttribute(SSR_PROPS);

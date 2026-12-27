@@ -53,7 +53,7 @@ const styles = css`
     table-layout: fixed;
     border-collapse: collapse;
     color: ${theme.textColor};
-    /* 为啥用户代理在 localhost 下是 normal，但在 StackBlitz 下没有设置？ */
+    /* Why is the user agent normal on localhost but not set in StackBlitz? */
     font-size: inherit;
   }
   thead {
@@ -78,7 +78,7 @@ const styles = css`
     position: absolute;
     display: block;
     content: '';
-    /* ellipsis 单元格覆盖不到边框 */
+    /* Ellipsis cell does not fully cover the border */
     inset: 0;
     opacity: 0.15;
     cursor: copy;
@@ -230,7 +230,7 @@ export class DuoyunTableElement<T = any, K = any> extends DuoyunScrollBoxElement
         if (!visibleWidth) return '';
 
         sum = `${sum} + ${width}`;
-        // `visibility: collapse;` 不完美
+        // `visibility: collapse;` is imperfect.
         return html`
           <style>
             @container (width <= ${visibleWidth === 'auto' ? `calc(${sum})` : visibleWidth}) {

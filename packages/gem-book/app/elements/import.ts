@@ -10,7 +10,7 @@ const style = css`
   }
 `;
 
-/** 网址模块的依赖从 esm.sh 加载，例如 `canvas-confetti, lodash@4` */
+/** The URL module dependencies are loaded from esm.sh, for example `canvas-confetti, lodash@4` */
 const getImportMap = (dependencies: string) =>
   Object.fromEntries(
     ['@mantou/gem', ...dependencies.split(',')]
@@ -23,8 +23,8 @@ const getImportMap = (dependencies: string) =>
   );
 
 /**
- * 在客户端加载模块，本地文件和网站一起打包，网址的 `.ts` 使用 esm.sh 编译，
- * 加载后在后面插入 `name` 元素
+ * Load modules on the client. Bundle local files with the site and compile remote `.ts` files using esm.sh.
+ * Insert the `name` element after the module loads.
  */
 @customElement('gbp-import')
 @adoptedStyle(style)

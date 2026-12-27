@@ -220,9 +220,9 @@ export function isIncludesString(origin: TemplateResult | string, search: string
 
 export type UseCacheStoreOptions<T> = {
   cacheExcludeKeys?: (keyof T)[];
-  // 指定缓存 key 前缀
+  // Specify cache key prefix
   prefix?: string | (() => string | undefined);
-  // 重新初始化 store，例如切换用户
+  // Reinitialize store, for example, when switching users
   depStore?: Store<NonPrimitive>;
 };
 
@@ -274,7 +274,7 @@ export function createCacheStore<T extends Record<string, any>>(
   return { store, saveStore };
 }
 
-// 是链接需要使用 img 渲染
+// The link requires rendering using img.
 export function isRemoteIcon(icon: string | Element | DocumentFragment): icon is string {
   return typeof icon === 'string' && !!icon.trim().match(/^(http|[./])/);
 }
@@ -310,6 +310,6 @@ export class DyPromise<T, E extends Record<string, unknown>> extends Promise<T> 
   }
 }
 
-// 不应该以发生错误的方式来处理拒绝的 Promise
-// 缺点：同时有个相同原因的 Promise 需要用错误处理时会被忽略
+// Should not handle rejected Promise by error propagation
+// Drawback: Errors from a Promise with the same cause will be ignored when handling errors.
 export const ignoredPromiseReasonSet = new WeakSet();

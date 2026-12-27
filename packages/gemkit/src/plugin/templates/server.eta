@@ -37,7 +37,7 @@ export default createRenderer({
 <% if (it.site) { -%>
   site: <%= JSON.stringify(it.site) %>,
 <% } -%>
-  // 开发时忽略：同一目录中执行构建会写入生产构建的版本，和开发时的客户端不一致，导致每次导航都重新加载
+  // Ignore during development: building within the same directory writes a production build version that differs from the client-side version in development, causing a reload on each navigation.
   ...(process.env.NODE_ENV === 'production' && clientBuild),
   ...<%= JSON.stringify(it.titleOptions) %>,
 });

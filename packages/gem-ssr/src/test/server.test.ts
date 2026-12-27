@@ -20,7 +20,7 @@ export class ThemedLabel extends GemElement {
   #theme = () => ({ color: 'green' });
 }
 
-test('流式输出：同一批 Light DOM 实例主题更新后一起输出', async ({ assert }) => {
+test('streams updated light DOM instance themes together in one batch', async ({ assert }) => {
   const chunks = render(html`<app-themed-label></app-themed-label><app-themed-label></app-themed-label>`);
   const first = await chunks.next();
   assert.deepEqual(first.value.match(/--color-label:[^;]*;/g), ['--color-label:green;', '--color-label:green;']);
@@ -63,7 +63,7 @@ export class DemoServerOuterElement extends GemElement {
   `;
 }
 
-test('@server: 等待执行完成，包括新渲染的元素，并输出状态', async ({ assert }) => {
+test('@server: waits for newly rendered elements before serializing state', async ({ assert }) => {
   calls = 0;
   const result = await renderToString(html`<app-server-outer></app-server-outer>`);
   assert.equal(calls, 2);
@@ -79,7 +79,7 @@ test('@server: 等待执行完成，包括新渲染的元素，并输出状态',
   );
 });
 
-test('@server: 没有服务端方法的元素不输出状态', async ({ assert }) => {
+test('@server: omits state for elements without server methods', async ({ assert }) => {
   const result = await renderToString(html`<app-server-inner></app-server-inner><p></p>`);
   assert.doesNotMatch(result.replace('<app-server-inner ssr-state', ''), /ssr-state/);
 });
@@ -97,7 +97,7 @@ export class DemoServerSlowElement extends GemElement {
   #render = () => html`<i>${this.#state.text}</i>`;
 }
 
-test('流式输出：异步内容完成前先输出前面的内容', async ({ assert }) => {
+test('streams preceding content before asynchronous elements resolve', async ({ assert }) => {
   const iterator = render(html`<p>before</p><app-server-slow></app-server-slow><p>after</p>`);
   const first = await iterator.next();
   assert.match(first.value!, /<p>before<\/p>$/);
@@ -116,10 +116,10 @@ export class DemoServerDelayElement extends GemElement {
   #load = () => new Promise((resolve) => setTimeout(resolve, 50));
 }
 
-test('流式输出：并行等待多个异步元素', async ({ assert }) => {
+test('waits for asynchronous elements in parallel', async ({ assert }) => {
   const start = performance.now();
   await renderToString(html`<app-server-delay></app-server-delay><app-server-delay></app-server-delay>`);
-  assert.equal(performance.now() - start < 90, true, '并行执行');
+  assert.equal(performance.now() - start < 90, true, 'Render independent elements in parallel');
 });
 
 @customElement('app-server-error')
@@ -142,7 +142,7 @@ export class DemoServerErrorFallbackElement extends GemElement {
   #fallback = (err: Error) => html`<b>${err.message}</b>`;
 }
 
-test('`@server` 方法出错时继续渲染，不输出状态，由客户端重新执行', async ({ assert, mock }) => {
+test('skips state serialization and lets the client retry failed `@server` methods', async ({ assert, mock }) => {
   const error = mock.method(console, 'error', () => {});
   const result = await renderToString(
     html`<app-server-delay></app-server-delay><app-server-error></app-server-error><p>after</p>`,
@@ -151,18 +151,18 @@ test('`@server` 方法出错时继续渲染，不输出状态，由客户端重�
     result,
     /<app-server-error ssr-css-states="gem-element gem-style-boundary"><!--[^>]*--><i><!--[^>]*-->loading<\/i><\/app-server-error><p>after<\/p>/,
   );
-  assert.equal(error.mock.callCount(), 1, '服务端输出错误');
+  assert.equal(error.mock.callCount(), 1);
 });
 
-test('`@server` 方法出错时输出 `@fallback` 的内容', async ({ assert, mock }) => {
+test('renders `@fallback` content when an `@server` method fails', async ({ assert, mock }) => {
   const error = mock.method(console, 'error', () => {});
   const result = await renderToString(html`<app-server-error-fallback></app-server-error-fallback><p>after</p>`);
   assert.match(result, /<b><!--[^>]*-->load failed<\/b><\/app-server-error-fallback><p>after<\/p>/);
   assert.doesNotMatch(result, /ssr-state/);
-  assert.equal(error.mock.callCount(), 0, '`@fallback` 处理了错误');
+  assert.equal(error.mock.callCount(), 0, 'The fallback handles the error');
 });
 
-test('提前结束读取时，之后的异步错误不会成为未处理的 rejection', async ({ assert }) => {
+test('handles late promise rejections after the reader stops', async ({ assert }) => {
   const errors: unknown[] = [];
   const onRejection = (err: unknown) => errors.push(err);
   process.on('unhandledRejection', onRejection);
@@ -174,16 +174,16 @@ test('提前结束读取时，之后的异步错误不会成为未处理的 reje
   assert.deepEqual(errors, []);
 });
 
-test('提前结束读取时中止渲染，不再渲染新的元素', async ({ assert }) => {
+test('stops rendering new elements when the reader closes early', async ({ assert }) => {
   calls = 0;
   const chunks = render(html`<p>head</p><app-server-outer></app-server-outer>`);
   await chunks.next();
   await chunks.return(undefined);
   await new Promise((resolve) => setTimeout(resolve, 30));
-  assert.equal(calls, 1, '已经开始的外层任务完成，内层元素没有创建');
+  assert.equal(calls, 1, 'Outer task completed; inner elements not created');
 });
 
-test('`signal` 中止时渲染失败', async ({ assert }) => {
+test('rejects the render when `signal` is aborted', async ({ assert }) => {
   const controller = new AbortController();
   const result = renderToString(html`<app-server-outer></app-server-outer>`, { signal: controller.signal });
   controller.abort();
@@ -198,7 +198,7 @@ export class DemoRenderErrorElement extends GemElement {
   };
 }
 
-test('元素渲染出错时渲染失败', async ({ assert }) => {
+test('propagates element rendering errors', async ({ assert }) => {
   await assert.rejects(renderToString(html`<app-render-error></app-render-error>`), /render failed/);
 });
 
@@ -213,65 +213,65 @@ export class DemoRenderFallbackElement extends GemElement {
   #fallback = (err: Error) => html`<b>${err.message}</b>`;
 }
 
-test('元素渲染出错时输出 `@fallback` 的内容', async ({ assert }) => {
+test('renders `@fallback` content on element rendering errors', async ({ assert }) => {
   const result = await renderToString(html`<app-render-fallback></app-render-fallback>`);
   assert.match(result, /<b><!--\?lit\$\d+\$-->render failed<\/b>/);
 });
 
 customElements.define('app-route', GemLightRouteElement);
 
-test('路由加载出错时渲染失败', async ({ assert }) => {
+test('propagates route loading errors', async ({ assert }) => {
   const routes = [{ pattern: '*', getContent: () => Promise.reject(new Error('route failed')) }];
   await assert.rejects(renderToString(html`<app-route .routes=${routes}></app-route>`), /route failed/);
 });
 
 customElements.define('app-use', GemUseElement);
 
-test('`<gem-use>` 输出字符串内容', async ({ assert }) => {
+test('renders string content from `<gem-use>`', async ({ assert }) => {
   const result = await renderToString(html`<app-use .element=${'<svg><path d="M0"></path></svg>'}></app-use>`);
   assert.match(result, /<svg><path d="M0"><\/path><\/svg>/);
 });
 
-test('纯服务端元素：保留样式，不输出状态，收集 HTML', async ({ assert }) => {
+test('server-only elements: collect HTML and preserve styles without serializing state', async ({ assert }) => {
   const serverElements = new Map<string, string>();
   const result = await renderToString(serverElement(), { serverElements });
   assert.match(result, /<app-server-element text="a" ssr-server="" ssr-css-states="gem-element gem-style-boundary">/);
-  assert.match(result, /<style>[^<]*color: ?red/, '样式不会在水合时移除');
+  assert.match(result, /<style>[^<]*color: ?red/, 'Styles are not removed upon hydration');
   assert.doesNotMatch(result, /ssr-state|ssr-style/);
-  assert.match(result, /<p>.*a.*1.*loaded.*<\/p>/, '执行服务端方法');
+  assert.match(result, /<p>.*a.*1.*loaded.*<\/p>/);
   const key = getServerElementKey('app-server-element', { text: 'a' }, { data: { n: 1 } });
   assert.deepEqual([...serverElements.keys()], [key]);
   assert.equal(result.includes(serverElements.get(key)!), true);
 });
 
-test('延时视图：输出状态和水合时移除的样式，收集 HTML', async ({ assert }) => {
+test('lazy views: collect HTML and emit state and temporary styles for hydration', async ({ assert }) => {
   const serverElements = new Map<string, string>();
   const result = await renderToString(lazyElement(), { serverElements });
   assert.match(
     result,
     /<app-lazy-element text="a" ssr-state="[^"]*loaded[^"]*" ssr-server="" ssr-css-states="gem-element gem-style-boundary">/,
   );
-  assert.match(result, /<style ssr-style>[^<]*color: ?blue/, '客户端导航时也有样式');
+  assert.match(result, /<style ssr-style>[^<]*color: ?blue/, 'There are styles during client navigation');
   const key = getServerElementKey('app-lazy-element', { text: 'a' }, {});
   assert.deepEqual([...serverElements.keys()], [key]);
   assert.equal(result.includes(serverElements.get(key)!), true);
 });
 
-test('纯客户端元素：输出成普通元素，不渲染', async ({ assert }) => {
+test('emits client-only elements without rendering their contents', async ({ assert }) => {
   const result = await renderToString(clientElement());
   assert.match(result, /<app-client-element text="a"><\/app-client-element>/);
   assert.doesNotMatch(result, /<p>|ssr-props|ssr-server/);
   await assert.rejects(renderServerElement('app-client-element', {}, {}), /not a server element/);
 });
 
-test('renderServerElement：渲染纯服务端元素', async ({ assert }) => {
+test('renderServerElement: renders server-only elements', async ({ assert }) => {
   const result = await renderServerElement('app-server-element', { text: 'b' }, { data: { n: 2 } });
   assert.match(result, /<p>.*b.*2.*loaded.*<\/p>/);
   await assert.rejects(renderServerElement('app-server-inner', {}, {}), /not a server element/);
-  assert.match(await renderServerElement('app-lazy-element', { text: 'b' }, {}), /<p>.*b.*loaded.*<\/p>/, '延时视图');
+  assert.match(await renderServerElement('app-lazy-element', { text: 'b' }, {}), /<p>.*b.*loaded.*<\/p>/);
   await assert.rejects(
     renderServerElement('app-server-element', { 'x><script>alert(1)</script': '' }, {}),
     /invalid attribute name/,
   );
-  assert.doesNotMatch(result, /gem-ssr-stores/, '片段不输出 store');
+  assert.doesNotMatch(result, /gem-ssr-stores/, 'Do not output store for fragments');
 });

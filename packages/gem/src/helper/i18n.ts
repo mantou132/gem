@@ -9,7 +9,7 @@ import { logger } from './logger';
 
 // Hello, $1
 // See $1<detail>
-// 嵌套模版中用到 $ < > 时使用 &dollar; &lt;  &gt;  替代
+// Use &dollar; &lt; &gt; instead of $ < > in nested templates.
 const splitReg = /\$\d(?:<[^>]*>)?/;
 const matchReg = /\$(\d)(<([^>]*)>)?/g;
 const matchStrIndex = 3;
@@ -27,16 +27,16 @@ export function splice(rawValue: string, ...rest: (((s: string) => TemplateResul
   return html(templateArr, ...values);
 }
 
-// 构造子模块时沿用主模块的翻译更新通知。
+// Use the main module's translation update notifications during submodule construction.
 let parentStore: Store<object> | undefined;
 
-// 更新所有元素，可能会更新许多不必要的元素；通过微任务合并同一轮中多个模块的更新
+// A language change updates every element. Batch notifications from multiple modules into a single microtask.
 const updateElements = () => {
   const temp: Element[] = [document.documentElement];
   while (temp.length) {
     const element = temp.pop()!;
     (element as any)[UpdateToken]?.();
-    // 和 gem 更新机制一样使用深度优先
+    // Use depth-first traversal as with the gem update mechanism.
     temp.push(...[...element.children, ...(element.shadowRoot?.children || [])].reverse());
   }
 };
@@ -54,9 +54,9 @@ type I18nJSON<T> = {
 };
 
 /**
- * 语言包加载函数，例如 `() => import('./zh.json')`，打包时每个语言是单独的文件，只加载用到的语言
+ * Locale loading function, e.g. `() => import('./zh.json')`, where each language is bundled into a separate file and only the required languages are loaded.
  *
- * 类型只从 `default` 推断，否则模块对象本身也会被推断成语言包
+ * Types are inferred only from `default`. Otherwise, the module object itself would be inferred as a language pack.
  */
 type PackLoader<T> = () => Promise<{ default: Partial<T> } | NoInfer<Partial<T>>>;
 
@@ -67,23 +67,23 @@ interface Resources<T> {
 interface I18nOptions<T> {
   resources: Resources<T>;
   fallbackLanguage: string;
-  // 可以在构造函数中指定，但会被 URL 中的语言参数覆盖
+  // Can be specified in the constructor, but will be overridden by the language parameter in the URL.
   currentLanguage?: string;
   /**
-   * 缓存用户选择的语言，`true` 表示在修改语言时自动缓存，`manual` 时调用 `setCache` 缓存
+   * Caches the user's selected language; `true` indicates automatic caching when language is changed, `manual` requires a call to `setCache` to cache.
    *
-   * 同时缓存加载函数加载的语言包，下次加载完成前先使用缓存，加载完成后更新
+   * Use cached language packs while the loader runs, then refresh the cache.
    */
   cache?: boolean | 'manual';
-  // 缓存和 SSR 输出的 key，lib 需要设置，避免和应用中的 i18n 冲突
+  // Cache and SSR output key. Library must set this to avoid conflict with app-level i18n.
   cachePrefix?: string;
-  // 为 `path` 时页面的路由不能和语言代码相同
+  // When `path` is used, the page route cannot be identical to the language code.
   urlParamsType?: 'path' | 'querystring' | 'ccTLD' | 'gTLD';
   urlParamsName?: string;
   onChange?: (currentLanguage: string) => void;
 }
 
-/** 子模块跟随主模块切换语言，只能读取 */
+/** Submodule follows the main module's language switch and can only read. */
 export type I18nSubModule<T> = Pick<I18n<T>, 'get' | 'ready' | 'currentLanguage' | 'resources'>;
 
 export class I18n<T = Record<string, Msg>> implements RouteTrigger {
@@ -95,10 +95,10 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
   urlParamsName?: I18nOptions<T>['urlParamsName'];
   onChange?: I18nOptions<T>['onChange'];
 
-  // SSR 时每个请求使用独立的语言，`pending` 是正在切换的语言
+  // During SSR, each request uses a distinct language; `pending` refers to the language currently being switched to.
   #state = isolate({ currentLanguage: '', pending: undefined as Promise<string> | undefined });
 
-  // 子模块跟随主模块切换语言，不修改文档的语言，也不缓存语言，只缓存语言包
+  // Submodule follows the main module's language switch without modifying document language, no language caching, only caches language packs.
   #isSub = !!parentStore;
   readonly store: Store<object> = parentStore ?? createStore({});
   #subModules = new Set<I18n<any>>();
@@ -107,16 +107,16 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     return this.#state.currentLanguage;
   }
 
-  /** 等待切换语言完成，包括加载语言包和所有子模块，例如渲染刚加载的模块前 */
+  /** Wait for all language packs and submodules before rendering newly loaded modules. */
   get ready(): Promise<unknown> {
-    // 并发 SSR 时，路由模块可能在其他请求中首次导入，当前请求切换语言时还没有这个子模块。
+    // During concurrent SSR, the route module might be imported for the first time in one request, but the submodule is not yet available when the current request switches language.
     const subs = [...this.#subModules].map((sub) =>
       isServer && !sub.#state.pending ? sub.setLanguage(this.currentLanguage) : sub.ready,
     );
     return Promise.all([this.#state.pending, this.#fallbackLoading, ...subs]);
   }
 
-  // 兼容 `<gem-route>`
+  // Compatible with `<gem-route>`
   replace = ({ path }: UpdateHistoryParams) => this.setLanguage(path!);
   getParams = () => ({ path: this.currentLanguage });
 
@@ -156,8 +156,8 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
   }
 
   /**
-   * SSR 时使用过的模块记录到 store 中，渲染结束时读取，输出当前语言的语言包，
-   * 客户端构造时恢复，不需要再加载
+   * Record modules used during SSR into the store, read them at render completion, and output the language pack for the current language.
+   * Restore on client construction. No need to reload.
    */
   #ssrData = Object.defineProperties(
     {},
@@ -177,17 +177,17 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     Object.assign<I18n<T>, Omit<I18nOptions<T>, 'currentLanguage'>>(this, rest);
 
     const ssrData = isServer ? undefined : (ssrHooks.createStore?.(this.#storeKey) as I18nJSON<T> | undefined);
-    // 已经包含后备语言中的消息
+    // Messages already included in the fallback language
     if (ssrData) this.resources[ssrData.currentLanguage] = ssrData.currentLanguagePack;
 
-    // 子模块使用主模块当前的语言，可能和服务端输出时不同，例如客户端切换过语言
+    // Submodule uses the language of the main module currently, which may differ from the server-side output, for example if the client has switched language.
     const lang = this.#isSub
       ? currentLanguage || ssrData?.currentLanguage
       : ssrData?.currentLanguage || this.#urlParamsLang || currentLanguage || this.#cacheLang;
 
     if (lang) {
       this.#lang = lang;
-      // 水合时语言包已经完整，首屏语言不代表用户偏好。
+      // Hydration provides a complete language pack. The initial locale may differ from the saved preference.
       if (lang !== ssrData?.currentLanguage) this.setLanguage(lang);
     } else {
       this.resetLanguage();
@@ -200,7 +200,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     return data && typeof data === 'object' ? (data as any) : undefined;
   }
 
-  /** 当前语言包，包含后备语言中的消息，服务端输出后客户端不需要再加载后备语言 */
+  /** Current language pack containing fallback messages. After server-side output, clients no longer need to load fallback language. */
   #getCompletePack() {
     const pack: Record<string, Msg> = { ...this.#getPack(this.fallbackLanguage) };
     for (const [key, msg] of Object.entries(this.#getPack(this.currentLanguage) || {})) {
@@ -217,7 +217,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     const currentPack = this.#getPack(this.currentLanguage);
     const fallbackPack = this.#getPack(this.fallbackLanguage);
     const msg = currentPack?.[key] || fallbackPack?.[key];
-    // 客户端只加载当前语言，缺少消息时才加载后备语言
+    // The client loads only the current language. The fallback language is loaded only when a message is missing.
     if (!msg && currentPack && !fallbackPack) this.#loadFallback();
     const rawValue: string = (typeof msg === 'object' ? msg.message : msg) || `[${key}]`;
     if (!rest.length) return rawValue;
@@ -247,7 +247,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     }
   }
 
-  /** 缓存语言包，只保留正在使用的语言，返回内容是否和缓存不同 */
+  /** Cache only the active language pack and return true if its contents changed. */
   #writePackCache(lang: string, pack: Partial<T>) {
     if (!this.cache || isServer) return false;
     const key = this.#packCacheKey(lang);
@@ -261,12 +261,12 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
       }
       localStorage.setItem(key, json);
     } catch {
-      // 例如超出存储限制
+      // For example, exceeding storage limits
     }
     return true;
   }
 
-  /** 已经加载时同步返回，避免构造函数中异步更新，有缓存时先使用缓存，加载完成后更新 */
+  /** Return synchronously when already loaded to avoid asynchronous updates in the constructor. Use the cache while loading, then update once loading completes. */
   #loadPack(lang: string): Partial<T> | Promise<Partial<T>> {
     const data = this.resources[lang];
     if (typeof data !== 'function') return data;
@@ -278,7 +278,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
       return pack;
     });
     if (!cached) return loading;
-    // 加载失败时继续使用缓存
+    // Continue using cache upon load failure
     loading.catch((err) => logger.warn(`${this.cachePrefix}: failed to load \`${lang}\``, err));
     this.resources[lang] = cached;
     return cached;
@@ -295,22 +295,22 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     this.#fallbackLoading ||= Promise.resolve(this.#loadPack(this.fallbackLanguage)).then(() => this.#notify());
   }
 
-  /** 路由框架可以在新语言的页面数据提交时再更新元素。 */
+  /** The routing framework can update elements upon submission of page data in a new language. */
   protected scheduleLanguageUpdate(update: () => void) {
     addMicrotask(update);
   }
 
-  /** 加载主模块和子模块的语言包，全部已经加载时同步返回 */
+  /** Load language packs for the main and submodules. Return synchronously once all are loaded. */
   #load(modules: I18n<any>[], lang: string) {
     const packs = modules.flatMap((i18n) => {
-      // 服务端渲染需要同步读取后备语言中的消息，输出的语言包也包含后备语言的消息
+      // Server-side rendering requires synchronous reading of messages from fallback languages, and the output message bundle includes messages from fallback languages.
       const langs = isServer && lang !== i18n.fallbackLanguage ? [lang, i18n.fallbackLanguage] : [lang];
       return langs.map((e) => i18n.#loadPack(e));
     });
     if (packs.some((e) => e instanceof Promise)) return Promise.all(packs);
   }
 
-  /** 先加载主模块和子模块的语言包，再同时切换，避免页面中混合不同语言 */
+  /** Load the main module and sub-module language packs first, then switch simultaneously to avoid language mixing in the page. */
   setLanguage(lang: string): Promise<string> {
     if (!this.resources[lang]) {
       logger.warn(`${this.cachePrefix}: not found \`${lang}\``);
@@ -319,7 +319,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     const modules = [this, ...this.#subModules];
     const commit = () => {
       const changed = lang !== this.currentLanguage;
-      // 加载期间开始了新的切换时，由新的切换提交，避免慢的语言包覆盖后选择的语言
+      // When a new switch is submitted during loading, let the new switch take effect to prevent slow language packs from overriding the language selected after the fact.
       for (const i18n of modules) {
         if (i18n.#state.pending === promise && lang !== i18n.currentLanguage) i18n.#lang = lang;
       }
@@ -339,14 +339,14 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     return this.setLanguage(this.detectLanguage());
   }
 
-  // 一般用在 `onChange` 中，子模块的语言来自主模块，不缓存
+  // Typically used in `onChange`. Child module's language is inherited from parent module and not cached.
   setCache() {
     if (this.#isSub) return;
     localStorage.setItem(this.#cacheKey, this.currentLanguage);
   }
 
   /**
-   * 子模块跟随主模块切换语言，可以按路由分割语言包
+   * Submodules follow the parent language and allow translation bundles to be split by route.
    *
    * @example
    *

@@ -39,7 +39,7 @@ const style = css`
 export class DuoyunPageLoadbarElement extends GemElement {
   static instance?: DuoyunPageLoadbarElement;
   static timer: ReturnType<typeof setTimeout> | number = 0;
-  /**在延时时间内结束将不会显示加载条 */
+  /**Skip the loading bar if the operation finishes before the delay expires. */
   static async start({ delay = 100 }: { delay?: number } = {}) {
     clearInterval(Loadbar.timer);
     Loadbar.timer = setTimeout(() => {
@@ -53,7 +53,7 @@ export class DuoyunPageLoadbarElement extends GemElement {
   }
 
   static async end() {
-    // 能同时取消 setTimeout ID
+    // Can cancel setTimeout ID simultaneously
     clearInterval(Loadbar.timer);
     const instance = Loadbar.instance;
     if (instance) {

@@ -1,4 +1,4 @@
-// 服务端请求的状态和渲染数据；客户端也调用其中一些函数，内部判断服务端，只在服务端使用的代码才能在客户端构建时移除
+// Server-side request state and rendering data. Client-side also calls some of these functions, with internal checks for server environment—code used only on the server must be removed during client build.
 
 import { history } from '@mantou/gem';
 import { isolate, isServer } from '@mantou/gem/lib/server';
@@ -25,8 +25,8 @@ type SchemaOutput<S extends StandardSchemaV1> = NonNullable<S['~standard']['type
 type SchemaInput<S extends StandardSchemaV1> = NonNullable<S['~standard']['types']>['input'];
 
 /**
- * 客户端传入的值的类型，`I` 是 schema 的输入类型，`O` 是输出类型：使用输入类型（有默认值的字段可选，
- * `transform` 之前的类型），输入是 `unknown` 的字段（例如 `z.coerce.number()`）使用输出类型，仍然有类型提示
+ * Type of value passed by client; `I` is the input schema type, `O` is the output type: uses input type (optional fields with defaults)
+ * Before `transform`, fields with input type `unknown` (e.g. `z.coerce.number()`) use the output type, retaining type hints.
  */
 export type EndpointInput<I, O> = unknown extends I
   ? O
@@ -36,17 +36,17 @@ export type EndpointInput<I, O> = unknown extends I
       : I
     : I;
 
-/** 处理函数的输入参数，输入可以是 `undefined` 时（例如整个对象有默认值）可以省略 */
+/** Handle function input parameters, which may be omitted when `undefined` (e.g., when the entire object has a default value). */
 type EndpointArgs<
   S extends StandardSchemaV1,
   In = EndpointInput<SchemaInput<S>, SchemaOutput<S>>,
 > = undefined extends In ? [input?: In] : [input: In];
 
 /**
- * 使用 schema 校验 API 路由的输入，失败时响应 `400`，错误的 `issues` 是校验的问题
+ * Use the schema validation API route input, returning `400` on failure, with validation errors in the `issues` field.
  *
- * 查询参数的值都是字符串，需要转换类型时使用 schema 的转换，例如 `z.coerce.number()`；
- * `$gemkit/api` 的参数类型是 schema 的输入类型（见 `EndpointInput`），例如有默认值的字段可以省略
+ * All query parameter values are strings. Use schema-based coercion when type conversion is needed, e.g. `z.coerce.number()`.
+ * The parameter type of `$gemkit/api` is the input type of schema (see `EndpointInput`), for example, fields with default values can be omitted.
  *
  * @example
  * ```ts
@@ -58,7 +58,7 @@ export function endpoint<S extends StandardSchemaV1, P extends Params, R>(
   handler: (ctx: ServerContext<P>, input: SchemaOutput<S>) => R,
 ) {
   return async (ctx: ServerContext<P>, ...[input]: EndpointArgs<S>) => {
-    // 有请求体时只解析 JSON，其他类型（例如表单）的输入是 `undefined`，提示真正的原因而不是 schema 的错误
+    // When request body is present, parse only JSON. For other types (e.g., form), return `undefined`. Instead of throwing schema-related errors, reveal the actual cause.
     const type = input === undefined && ctx.request.headers.get('content-type');
     if (type && !type.includes('application/json')) {
       throw new HttpError(415, `Unsupported Media Type: expected \`application/json\`, got \`${type}\``);
@@ -70,8 +70,8 @@ export function endpoint<S extends StandardSchemaV1, P extends Params, R>(
 }
 
 /**
- * 表单数据转换成对象：同名的字段（例如多选框）是数组，`name[]` 总是数组（字段名不包括 `[]`），
- * 只选中一个时也是数组；其他字段是字符串或者 `File`
+ * Convert form data to object: fields with the same name (e.g., checkboxes) become arrays; `name[]` always becomes an array (field name excluding `[]`).
+ * Is an array even when exactly one is selected. Other fields are strings or `File`.
  */
 export function formDataToObject(form: FormData) {
   const result: Record<string, FormDataEntryValue | FormDataEntryValue[]> = {};
@@ -84,10 +84,10 @@ export function formDataToObject(form: FormData) {
 }
 
 /**
- * 使用 schema 校验表单 action 的输入（`request.formData()` 转换成的对象，见 `formDataToObject`），
- * 失败时返回 `fail(400, { issues })`，没有 JS 时也能在页面中显示
+ * Validate form action input using schema (convert `request.formData()` to object as in `formDataToObject`).
+ * Returns `fail(400, { issues })` on failure and displays it on the page even without JavaScript.
  *
- * 表单的值都是字符串，需要转换类型时使用 schema 的转换，例如 `z.coerce.number()`
+ * All form values are strings. Use schema-based coercion when type conversion is needed, e.g. `z.coerce.number()`
  *
  * @example
  * ```ts
@@ -108,7 +108,7 @@ export function action<S extends StandardSchemaV1, P extends Params, R>(
 }
 
 /**
- * API 路由返回 JSON 并设置状态码或者响应头，和 `Response.json` 一样，但 `$gemkit/api` 的结果仍然有类型
+ * API route returns JSON and sets status code or response headers, similar to `Response.json`, but the result from `$gemkit/api` still retains typing.
  *
  * @example
  * ```ts
@@ -119,7 +119,7 @@ export function json<T>(data: T, init?: ResponseInit) {
   return Response.json(toJSONValue(data), init) as JSONResponse<T>;
 }
 
-// 页面和 layout 的标签名对应的服务端模块
+// Server modules keyed by page and layout tag name
 let serverModules: ServerModules = {};
 
 export function setServerModules(modules: ServerModules) {
@@ -144,46 +144,46 @@ export function setClientErrorHandler(handler: AppClientModule['handleError']) {
   clientErrorHandler = handler || logError;
 }
 
-/** 当前请求的状态，每个请求有独立的值 */
+/** Current request status, each request has its own value */
 export const requestState = isolate<{
-  /** 预渲染时没有 */
+  /** Unavailable during prerendering */
   request?: Request;
   cookies?: Cookies;
-  /** 构建时预渲染时没有 */
+  /** Unavailable during build-time prerendering */
   platform?: Platform;
-  /** 页面的 URL 和不包含语言前缀的路径，执行 `handle` 前设置 */
+  /** Set the page's URL and path without language prefix before executing `handle`. */
   url?: URL;
   path?: string;
   locals?: Locals;
-  /** `load` 中的跳转，渲染时不再输出内容 */
+  /** Stop emitting content when `load` redirects. */
   redirect?: Redirect;
-  /** 出错的路由，`handle` 中出错时在渲染前设置，响应使用它的状态码 */
+  /** Failed route: sets status code in `handle` on error, before rendering, used in response */
   error?: RouteError;
-  /** 读取了 `request` 或 `cookies`，响应因人而异，不能被共享缓存 */
+  /** The response varies by user based on `request` or `cookies` and cannot be shared cached. */
   personal?: boolean;
-  /** `cookies` 设置的 `Set-Cookie` */
+  /** `cookies` set of `Set-Cookie` */
   setCookies?: string[];
-  /** `setHeaders` 设置的响应头 */
+  /** `setHeaders` the response headers set */
   headers?: Headers;
-  /** 渲染外壳页面，所有路由都由客户端渲染，有 `ssr = false` 的路由时作为静态托管的后备页面 */
+  /** Render the shell page; all routes are client-rendered, and routes with `ssr = false` serve as fallback pages for static hosting. */
   shell?: boolean;
 }>({});
 
 /**
- * 服务端渲染时页面和 layout 的数据，渲染后输出到页面中，水合时直接使用，每个请求有独立的值
+ * During server-side rendering, data for the page and layout is rendered and output to the page. During hydration, it is directly used. Each request has independent values.
  *
- * 不使用 store，避免被当作需要同步的 store 输出
+ * Does not use a store so it is not emitted as a synchronized store.
  */
 export const ssrData = isolate<{
-  /** `error` 是出错的路由 */
+  /** `error` is the route for errors */
   current?: { path: string; data: RouteData; error?: RouteError };
-  /** 页面的数据和标题已经确定，可以开始输出文档 */
+  /** Page data and title are finalized. Proceed with document output. */
   ready?: boolean;
 }>({});
 
 /**
- * 服务端渲染时记录 layout 或页面的数据，返回转换成 JSON 值的数据，`isJSON` 表示已经转换过，
- * 客户端直接返回
+ * Record layout or page data during server-side rendering, return data converted to JSON values, `isJSON` indicates it has been converted.
+ * Client returns directly
  */
 export function setSSRData(path: string, tag: string, data: unknown, isJSON = false) {
   if (!isServer) return data;
@@ -193,12 +193,12 @@ export function setSSRData(path: string, tag: string, data: unknown, isJSON = fa
   return json;
 }
 
-/** 服务端渲染时页面的数据和标题已经确定，可以开始输出文档 */
+/** The page data and title are determined during server-side rendering and can now begin outputting the document. */
 export function setSSRReady() {
   if (isServer) ssrData.ready = true;
 }
 
-/** 服务端渲染时路由出错，响应使用它的状态码，水合时直接渲染错误页面 */
+/** Error in route during server-side rendering, respond with the corresponding status code. During hydration, directly render the error page. */
 export function setSSRError(path: string, err: RouteError) {
   if (!isServer) return;
   requestState.error ||= err;
@@ -207,8 +207,8 @@ export function setSSRError(path: string, err: RouteError) {
 }
 
 /**
- * 转换成错误页面的数据，意外的错误状态码为 500，生产环境隐藏错误信息，
- * 交给 `src/app.server.ts` 或者 `src/app.client.ts` 的 `handleError`，预渲染时抛出，避免把错误页面当作页面输出
+ * Convert to error page data. Unexpected error status code 500, hide error details in production environment.
+ * Pass to `src/app.server.ts` or `src/app.client.ts`'s `handleError`, thrown during prerendering to prevent emitting error pages as normal pages.
  */
 export function toErrorData(err: unknown): ErrorData {
   if (err instanceof HttpError) {
@@ -225,27 +225,27 @@ export function toErrorData(err: unknown): ErrorData {
   return { status: 500, message };
 }
 
-/** 转换成出错的路由，`Redirect` 不是错误，直接抛出 */
+/** Convert to failed route; `Redirect` is not an error, throw directly. */
 export function toRouteError(tag: string, err: unknown): RouteError {
   if (err instanceof Redirect) throw err;
   return { tag, ...toErrorData(err) };
 }
 
-/** 转换成 JSON 值，保证客户端拿到的数据和服务端一致 */
+/** Convert to JSON value to ensure the data received by the client matches that on the server. */
 export function toJSONValue(value: unknown) {
   const json = JSON.stringify(value);
   return json === undefined ? null : JSON.parse(json);
 }
 
 /**
- * 当前请求的 `RequestEvent`，`url` 和 `path` 在执行 `handle` 前设置，
- * `hint` 是预渲染时读取 `request` 和 `cookies` 的错误提示，`extra` 是额外的字段
+ * The current request's `RequestEvent`, `url`, and `path` are set before the `handle` function is executed.
+ * `hint` is an error message retrieved from `request` and `cookies` during prerendering; `extra` is an additional field.
  */
 function createRequestEvent<T extends object>(hint: string, extra: T): RequestEvent & T {
   const { url, path, locals } = requestState;
   if (!url) throw new Error('gemkit: `getRequestEvent` can only be called in a server request');
   const get = <K extends 'request' | 'cookies'>(key: K) => {
-    // 预渲染时也标记，`handle` 读取时不预渲染
+    // Also mark during prerendering so paths read by `handle` are not prerendered
     requestState.personal = true;
     const value = requestState[key];
     if (!value) throw new Error(`gemkit: \`${key}\` is not available when prerendering, ${hint}`);
@@ -272,20 +272,20 @@ function createRequestEvent<T extends object>(hint: string, extra: T): RequestEv
   };
 }
 
-/** 服务端模块的 `load`、`actions` 和 API 路由处理函数的参数 */
+/** Parameters for the `load`, `actions`, and API route handler functions in the server module */
 export function createServerContext(tag: string, params: Params): ServerContext {
   return createRequestEvent(`export \`prerender = false\` (${tag})`, { params });
 }
 
 /**
- * 当前请求，`src/app.server.ts` 的 `handle` 的参数，纯服务端元素可以使用它读取请求、cookie 和 `locals`，
- * 只能在服务端的请求中调用
+ * Current request, the parameters of `handle` in `src/app.server.ts`, allow server-only elements to read the request, cookies, and `locals`.
+ * Can only be called in server-side requests.
  */
 export function getRequestEvent() {
   return createRequestEvent('export `prerender = false`', {});
 }
 
-/** 执行服务端模块的 `load`，跳转时记录到 `requestState`，渲染以这个错误结束 */
+/** Execute the `load` of the server-side module, record the transition in `requestState`, and render with this error as the end. */
 export async function runServerLoad(tag: string, params: Params) {
   const mod = await getServerModule(tag);
   try {
@@ -298,14 +298,14 @@ export async function runServerLoad(tag: string, params: Params) {
 
 let revalidateHandler: ((pathname: string) => unknown) | undefined;
 
-/** `gemkit start` 设置，清除 ISR 的缓存 */
+/** `gemkit start` configuration, clear ISR cache */
 export function setRevalidateHandler(handler: typeof revalidateHandler) {
   revalidateHandler = handler;
 }
 
 /**
- * 在服务端清除页面（`revalidate`）的 ISR 缓存，下次请求时重新渲染，`pathname` 包含语言前缀，
- * 例如在 webhook 或者修改数据的 API 路由中调用；开发时和静态托管时没有缓存
+ * Clear the ISR cache on the server side for `revalidate`, triggering a re-render on the next request, where `pathname` includes the language prefix.
+ * For example, when called in a webhook or an API route that modifies data. No caching during development or static hosting.
  */
 export async function revalidatePath(pathname: string) {
   await revalidateHandler?.(pathname);

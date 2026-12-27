@@ -1,6 +1,6 @@
 # These command aliases are not final, may change
 [target.wasm32-wasip1]
-# `swc_ast_unknown` 让插件兼容新增 AST 字段的 host，见 https://swc.rs/docs/plugin/ecmascript/compatibility
+# Use `swc_ast_unknown` to support hosts with additional AST fields. See https://swc.rs/docs/plugin/ecmascript/compatibility
 rustflags = ["-C", "link-arg=--allow-undefined", "--cfg=swc_ast_unknown"]
 
 [alias]

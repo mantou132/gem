@@ -1,4 +1,4 @@
-/** `<gbp-example>` 中 `"icons.xxx"` 使用的图标，值是 SVG 字符串 */
+/** The icon values for `"icons.xxx"` in `<gbp-example>` are SVG strings. */
 import { raw } from '@mantou/gem';
 
 export const icons = {

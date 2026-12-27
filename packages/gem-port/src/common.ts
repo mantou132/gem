@@ -37,7 +37,7 @@ const getChain = (detail: ElementDetail) => {
 
 type Property = ElementDetail['properties'][number];
 
-// 只有响应式字段、CSS 状态和 setter 作为组件 Prop，其他字段（例如 `contentRect`）和 getter 通过实例读取
+// Only reactive fields, CSS states, and setters are exposed as component props. Other fields (e.g. `contentRect`) and getters are accessed through the instance.
 function isProp({ setter, event, reactive, cssState }: Property) {
   return !event && (reactive || !!cssState || !!setter);
 }
@@ -46,7 +46,7 @@ const mergeElementDetail = (detail: ElementDetail): ElementDetail => {
   const chain = getChain(detail);
   return {
     ...detail,
-    // 子类可能重新声明父类字段（例如修改默认值），保留子类的，但继承父类的装饰器信息
+    // Subclasses may redeclare parent class fields (e.g., modifying default values), preserving the decorators from the subclass.
     properties: [
       ...chain
         .flatMap((e) => e.properties)
@@ -71,7 +71,7 @@ const mergeElementDetail = (detail: ElementDetail): ElementDetail => {
 };
 
 const elementCache: Record<string, ElementDetail[] | undefined> = {};
-// 依赖中的声明文件没有装饰器，父类从依赖的源码中分析
+// The declaration file in the dependency does not have decorators. Parent classes are analyzed from the dependency's source code.
 const analyzer = new Analyzer({
   resolveModule: (specifier) => {
     if (specifier.startsWith('.')) return;
@@ -98,7 +98,7 @@ export function getJsDocDescName(name: string, deprecated?: boolean) {
 
 export function getRelativePath(elementFilePath: string, outDir: string) {
   const basename = path.basename(elementFilePath, path.extname(elementFilePath));
-  // FIXME: 这里暂时坚定的认为 src/elements 的输出目录是 elements
+  // FIXME: Temporarily assume that the output directory for src/elements is elements.
   const relativePath = path.relative(path.resolve(outDir), path.dirname(elementFilePath)).replace('src/', '');
   return `${relativePath}/${basename}`;
 }
@@ -111,9 +111,9 @@ export function getComponentInfo(detail: ElementDetail) {
   const methods = detail.methods.map(({ name }) => name);
   return {
     componentName: getComponentName(detail.name),
-    // 非 Attribute 无法 SSR，需要组件在客户端设置
+    // Non-Attribute cannot be rendered on SSR and requires component setup on the client side.
     properties: props.filter(({ attribute }) => !attribute).map(({ name }) => name),
-    // 组件事件 prop 名称到事件名称
+    // Component event prop name to event name
     events: Object.fromEntries(
       detail.properties.filter(({ event }) => event).map(({ event }) => [getEventProp(event!), event!]),
     ),
@@ -153,18 +153,18 @@ export function toJs(value: unknown) {
 }
 
 interface GenerateOptions {
-  /** 所有组件共享的运行时，输出到 `_runtime.js` */
+  /** Shared runtime for all components, output to `_runtime.js` */
   runtime: string;
-  /** 元素文件对应的 `.js` 内容 */
+  /** The corresponding `.js` content for the element file */
   getJs: (details: ElementDetail[]) => string;
-  /** 元素文件对应的 `.d.ts` 内容 */
+  /** Contents of the corresponding `.d.ts` file. */
   getDts: (details: ElementDetail[]) => string;
-  /** 其他文件，例如 `.svelte` 组件 */
+  /** Other files, such as `.svelte` components */
   getExtraFiles?: (details: ElementDetail[]) => Record<string, string>;
 }
 
 /**
- * 每个元素文件生成 `.js`（导入元素和组件）和 `.d.ts`（组件和元素类型声明）
+ * Each element file generates a `.js` (importing elements and components) and a `.d.ts` (type declarations for components and elements).
  */
 export async function generateComponents(
   elementsDir: string,

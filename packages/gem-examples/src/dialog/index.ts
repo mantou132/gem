@@ -96,7 +96,7 @@ class Dialog extends GemDialogBaseElement {
     if (this.opened) {
       Confirm.open({
         content: html`Confirm?`,
-        confirmHandle: this.forceClose, // 不能使用 `close` 方法
+        confirmHandle: this.forceClose, // The `close` method cannot be used
       });
       return false;
     } else {

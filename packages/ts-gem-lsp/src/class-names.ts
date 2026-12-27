@@ -14,7 +14,7 @@ import { ts } from './ts';
 
 const htmlLs = getLanguageService();
 
-/** 类名不带 `.`，id 带 `#` */
+/** Class name without `.` , ID with `#` */
 export interface ClassNameRef {
   name: string;
   range: Range;
@@ -31,14 +31,14 @@ function forEachHtmlNode(nodes: HtmlNode[], fn: (node: HtmlNode) => void) {
   }
 }
 
-/** html 模板中 `class` `id` 属性值中的类名，跳过插值 */
+/** Extract class names from HTML `class` and `id` attributes, skipping interpolations. */
 function getAttrClassNames(template: Template) {
   const result: (ClassNameRef & { start: number; end: number })[] = [];
   forEachHtmlNode(htmlLs.parseHTMLDocument(template.doc).roots, (node) => {
     for (const attr of ['class', 'id'] as const) {
       const info = node.attributesMap.get(attr);
       if (!info?.value) continue;
-      // 属性值从 `=` 之后开始
+      // Property values start from after `=`.
       const valueStart = info.end + 1;
       for (const { 0: word, index } of info.value.matchAll(/[\w-]+/g)) {
         if (/^_+$/.test(word)) continue;
@@ -62,7 +62,7 @@ function stringContentRange(file: SourceFile, node: Node) {
   return { start: toPosition(file.text, start), end: toPosition(file.text, node.end - quote) };
 }
 
-/** `classMap({ key })` 中的键 */
+/** The key in `classMap({ key })` */
 function getClassMapKeyNodes(root: Node) {
   const keys: Node[] = [];
   root.forEachChild(function visit(node): undefined {
@@ -81,7 +81,7 @@ function getClassMapKeyNodes(root: Node) {
   return keys;
 }
 
-/** 元素类中使用类名的地方：html 模板 `class` `id` 属性值和 `classMap` 的键 */
+/** Places where class name is used in the Element class: HTML template `class` and `id` attribute values, and keys in `classMap` */
 export function findClassNameUsages(element: ClassDeclaration): (ClassNameRef & { uri: string })[] {
   const file = element.getSourceFile();
   const uri = ts.api.fileNameToDocumentURI(file.fileName);
@@ -93,7 +93,7 @@ export function findClassNameUsages(element: ClassDeclaration): (ClassNameRef & 
   return [...attrs, ...keys].map(({ name, range }) => ({ name, range, uri }));
 }
 
-/** 光标处的类名：html 模板 `class` `id` 属性值或 `classMap` 的键 */
+/** Class name at the cursor: HTML template `class` or `id` attribute value, or key in `classMap` */
 export function findClassNameAt(file: SourceFile, offset: number) {
   const template = findTemplate(file, offset);
   if (template?.kind === 'html') {
@@ -110,7 +110,7 @@ export function findClassNameAt(file: SourceFile, offset: number) {
   return { name: token.text, range: stringContentRange(file, token), element };
 }
 
-/** 元素样式中该类名的选择器 */
+/** Selector for the class name in element styling */
 export async function findClassNameSelectors(
   project: Project,
   element: ClassDeclaration,
@@ -126,7 +126,7 @@ export async function findClassNameSelectors(
     }));
 }
 
-/** 使用该样式模板的元素 */
+/** Elements using this style template */
 export async function findElementsUsingStyle(project: Project, style: Template, index: ElementIndex) {
   const elements = await index.get(project);
   const nodes = await Promise.all(

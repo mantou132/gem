@@ -16,12 +16,12 @@ export type Theme<T> = Updater<T> &
 const themeStoreMap = new WeakMap();
 const themePropsMap = new WeakMap();
 
-/**获取主题原始值 */
+/**Get the original value of the theme */
 export function getThemeStore<T>(theme: Theme<T>) {
   return themeStoreMap.get(theme) as Store<T>;
 }
 
-/**获取 css 变量名 */
+/**Get CSS variable name */
 export function getThemeProps<T>(theme: Theme<T>) {
   return themePropsMap.get(theme) as Theme<T>;
 }
@@ -33,7 +33,7 @@ function createThemeFromProps<T extends Record<string, unknown>>(
 ) {
   const styleSheet = css({})[SheetToken];
   const store = createStore<T>(themeObj);
-  // 同步分配变量名，新增的键在更新后立即可读；样式内容随 store 异步更新
+  // Synchronize variable name assignment. Newly added keys are readable immediately after update. Style content is updated asynchronously from store.
   const defineProps = () => {
     Object.keys(store).forEach((key) => {
       if (!props[key]) {
@@ -49,7 +49,7 @@ function createThemeFromProps<T extends Record<string, unknown>>(
     }),
     {
       get(target: any, key: string | symbol) {
-        // SSR 的主题值和样式表都要按请求隔离。
+        // SSR's theme values and stylesheet must be isolated by request.
         if (isServer && key === SheetToken)
           return getRequestValue(styleSheet, () => updateContent(css({})[SheetToken]));
         if (typeof key === 'string' && !target[key]) {
@@ -78,30 +78,30 @@ function createThemeFromProps<T extends Record<string, unknown>>(
 }
 
 /**
- * 用于 `@adoptedStyle(theme)`，类似 `css`
+ * For `@adoptedStyle(theme)`, similar to `css`
  *
- * `key` 用作 css 变量名的后缀，SSR 时让服务端和客户端的变量名一致，
- * `swc-plugin-gem` 的 `ssr` 选项会为模块顶层的主题自动添加
+ * `key` is used as a suffix for CSS variable names, ensuring consistent variable names between server and client in SSR scenarios.
+ * The `ssr` option in `swc-plugin-gem` will automatically append the top-level theme to the module.
  */
 export function createScopedTheme<T extends Record<string, unknown>>(themeObj: T, key?: string) {
   return createThemeFromProps(themeObj, {}, key);
 }
 
-/** 全局主题，`key` 同 `createScopedTheme` */
+/** Global theme, `key` is the same as `createScopedTheme` */
 export function createTheme<T extends Record<string, unknown>>(themeObj: T, key?: string) {
   const result = createScopedTheme(themeObj, key);
   document.adoptedStyleSheets.push(result[SheetToken].getStyle());
   return result;
 }
 
-/** 用来覆盖全局主题 */
+/** Used to override the global theme */
 export function createOverrideTheme<T extends Record<string, unknown>>(theme: Theme<T>, themeObj: Partial<T>) {
   return createThemeFromProps(themeObj, getThemeProps(theme));
 }
 
 /**
- * 返回一个主题对象，但同时又是一个装饰器函数，用来装饰一个主题更新函数
- * 所有实例共享变量名，`key` 同 `createScopedTheme`
+ * Returns a theme object that is also a decorator function used to decorate a theme update function.
+ * All instances share variable names; `key` is the same as `createScopedTheme`.
  *
  * @example
  * ```ts
@@ -128,12 +128,12 @@ export function createDecoratorTheme<T extends Record<string, unknown>>(themeObj
           () => {
             const next = access.get(this).apply(this);
             // https://bugs.webkit.org/show_bug.cgi?id=326327
-            // SSR 需要更新样式表文本
+            // SSR requires an update to the stylesheet text
             if (isServer || CSS.supports(`font:-apple-system-body`)) return theme(next);
             const rule = this.shadowRoot
               ? style.cssRules[0]
               : (style.element.sheet?.cssRules[0] as CSSScopeRule | undefined)?.cssRules[0];
-            // Light DOM 首次渲染时 <style> 还未插入，sheet 为空。
+            // During initial Light DOM rendering, the <style> element has not been inserted yet, so the sheet is empty.
             if (!(rule instanceof CSSStyleRule)) return theme(next);
             for (const key in props) {
               rule.style.setProperty(props[key], next[key]);
@@ -144,6 +144,6 @@ export function createDecoratorTheme<T extends Record<string, unknown>>(themeObj
       });
     };
   };
-  // 不知道为什么 `as` 能解决外部 `SheetToken` 不能命名的问题
+  // I don't know why `as` can resolve the issue of external `SheetToken` not being nameable.
   return createUpdater(themeAsKeys, update) as Updater<Theme<T>, typeof update>;
 }

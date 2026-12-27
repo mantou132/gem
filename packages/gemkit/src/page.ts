@@ -3,51 +3,51 @@ import type { Meta } from './meta';
 export type Params = Record<string, string>;
 
 /**
- * `title`、`meta` 和 `load` 的参数，`params` 是路由参数；
- * `title` 和 `meta` 中 `data` 是 `load` 的结果，`load` 中是同名 `*.server.ts` 的 `load` 的结果（`$types` 中的 `ServerData`）
+ * The `title`, `meta`, and `load` parameters; `params` are route parameters.
+ * `title` and `meta` data come from the `load` function, which in turn returns the result of the `load` function in the corresponding `*.server.ts` file, typed as `ServerData` from `$types`.
  */
 export interface RouteContext<P extends Params = Params, D = unknown> {
-  /** 路由参数，layout 不包括子路由的部分 */
+  /** Route parameters, layout excluding the sub-route portion */
   params: P;
   data: D;
 }
 
 export interface LayoutOptions<P extends Params = Params, D = unknown, S = any> {
   /**
-   * 渲染前加载数据，结果通过 `data` 属性传给元素
+   * Load data before rendering, with the result passed to the element via the `data` attribute.
    *
-   * 服务端渲染和客户端导航时都会执行，所以只能使用同构的 API，例如 `import()` 和 `fetch`，
-   * 服务端渲染的结果会输出到页面中，水合时直接使用，所以返回值只能是 JSON 值，
-   * 只能在服务端执行的代码放在同名的 `*.server.ts` 中，其 `load` 的结果为参数的 `data`，
-   * 没有提供该选项时直接使用 `*.server.ts` 的结果
+   * Executed during both server-side rendering and client-side navigation, so only isomorphic APIs can be used, such as `import()` and `fetch`.
+   * The result of server-side rendering is output to the page and directly used during hydration, so the return value must be a JSON value.
+   * Code that can only run on the server should be placed in a corresponding `*.server.ts` file, whose `load` result is the `data` parameter.
+   * Use the result of `*.server.ts` directly when the option is not provided.
    */
   load?: (ctx: RouteContext<P, S>) => D | Promise<D>;
   /**
-   * 页面的 `<meta>`，例如 `{ description: '...', 'og:image': '...' }`，可以根据路由参数和数据生成，
-   * layout 和页面的合并在一起，内层的覆盖外层的同名 key
+   * The page's `<meta>` tags, such as `{ description: '...', 'og:image': '...' }`, can be generated based on route parameters and data.
+   * Layout and page merged together, inner overrides outer for same-key entries
    */
   meta?: Meta | ((ctx: RouteContext<P, D>) => Meta | Promise<Meta>);
 }
 
 export interface PageOptions<P extends Params = Params, D = unknown, S = any> extends LayoutOptions<P, D, S> {
-  /** 页面标题，可以根据路由参数和页面数据生成 */
+  /** Page title, generated based on route parameters and page data. */
   title?: string | ((ctx: RouteContext<P, D>) => string | Promise<string>);
-  /** 动态路由预渲染时使用的参数列表，每个语言分别调用，没有多语言时 `lang` 为空字符串 */
+  /** List of parameters used during dynamic route prerendering; each language is invoked separately, with an empty string for `lang` when no multilingual context exists. */
   paths?: (ctx: { lang: string }) => P[] | Promise<P[]>;
 }
 
 type RouteClass = new (...args: any) => HTMLElement;
 
-/** 页面和 layout 元素的 `params` 和 `data` 属性需要和类型参数一致，例如和 `load` 的返回值一致 */
+/** The `params` and `data` properties of page and layout elements must align with the type parameters, e.g., matching the return value of `load`. */
 type RouteElementClass<P, D> = new (...args: any) => HTMLElement & { params?: P; data?: D };
 
 const optionsMap = new WeakMap<RouteClass, PageOptions<any, any, any>>();
 
 /**
- * 标记页面元素，页面文件需要默认导出该元素，标签名由文件路径生成
+ * Mark page elements so that the page file defaults to export the element. The tag name is generated from the file path.
  *
- * 页面元素可以通过 `params` 和 `data` 属性读取路由参数和 `load` 的结果，
- * 类型参数依次是路由参数、`data` 和服务端数据（`load` 参数中的 `data`），例如 `@page<Params, Post, ServerData>`
+ * Page elements can access route parameters via the `params` and `data` properties, and the results from `load`.
+ * The type parameters are sequentially the route parameters, `data`, and server-side data (the `data` within the `load` parameter), for example `@page<Params, Post, ServerData>`
  *
  * @example
  * ```ts
@@ -62,10 +62,10 @@ export function page<P extends Params = Params, D = unknown, S = any>(options: s
 }
 
 /**
- * 标记 layout 元素，`_layout` 文件需要默认导出该元素，标签名由文件路径生成
+ * Mark layout elements. The `_layout` file must default-export the element, with the tag name derived from the file path.
  *
- * layout 元素可以通过 `params` 和 `data` 属性读取路由参数（不包括子路由的部分）和 `load` 的结果，
- * 在子路由间导航时，路由参数不变就不会重新加载
+ * Layout elements can access route parameters (excluding child route portions) via the `params` and `data` properties, as well as the result from `load`.
+ * When navigating between child routes, the route parameters remain unchanged and no reload occurs.
  *
  * @example
  * ```ts

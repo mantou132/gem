@@ -359,7 +359,7 @@ export class DyPatFormElement<T = Record<string, unknown>> extends GemElement {
                     this.#formInputEleMap.set(key, ele);
                   }
 
-                  // 假设控件没有属性冲突
+                  // Assume the control has no property conflicts
                   return Object.assign(this.#formInputEleMap.get(key)!, {
                     type: props.type,
                     time: props.type === 'date-time',
@@ -411,7 +411,7 @@ export class DyPatFormElement<T = Record<string, unknown>> extends GemElement {
         .type=${props.type}
         style=${
           styleMap(props.style || {})
-          // 以上是 `<dy-form-item>` 特有的
+          // The above is specific to `<dy-form-item>`.
         }
         .loading=${!!optionsRecord[name]?.loading}
         .options=${props.options || optionsRecord[name]?.options}
@@ -422,7 +422,7 @@ export class DyPatFormElement<T = Record<string, unknown>> extends GemElement {
         ?clearable=${props.clearable}
         ?searchable=${props.searchable || !!props.getOptions}
         ?required=${props.required}
-        ?multiple=${props.multiple /**影响值 */}
+        ?multiple=${props.multiple}
         placeholder=${props.placeholder}
         rows=${props.rows}
         step=${props.step}

@@ -43,7 +43,7 @@ function getHmrMethodKeys(obj: any) {
   return Object.getOwnPropertyNames(obj).filter((key) => key.startsWith('_hmr_'));
 }
 
-/** 连接的 store 必须是同一对象，否则元素订阅的是老 store */
+/** The connected store must be the same object. Otherwise, elements subscribe to the old store. */
 function checkMetadataNeedReload({ mode, penetrable, noBlocking, observedStores }: Metadata, newMetadata: Metadata) {
   const isSameStores = (a: Store<any>[] = [], b: Store<any>[] = []) =>
     a.length === b.length && a.every((store, i) => store === b[i]);
@@ -57,7 +57,7 @@ function checkMetadataNeedReload({ mode, penetrable, noBlocking, observedStores 
   }
 }
 
-/** 不支持删减实例其他字段、有装饰器的函数成员和构造函数，因为新实例总是使用老 Class 定义 */
+/** Does not support removing instance fields, decorated function members, or constructors, as new instances always use the original class definition. */
 function checkFieldsNeedReload({ instanceFields }: ReturnType<typeof getFields>) {
   return [instanceFields.other, instanceFields.ctor].some((diff) => diff?.add.length || diff?.remove.length);
 }
@@ -141,7 +141,7 @@ const descMap = {
 
 const attrTypes = new Set(['attribute', 'boolattribute', 'numattribute']);
 
-/** 新增 attribute 的初始值本应在构造时读取，但新实例仍由老类构造，改为首次读取时从 DOM 获取 */
+/** The initial value of the added attribute should have been retrieved during construction, but new instances are still being constructed by the old class. Thus, it is now retrieved from the DOM on first access. */
 function lazyInitAttribute(proto: any, prop: string) {
   const { get, set } = Object.getOwnPropertyDescriptor(proto, prop)!;
   const attr = camelToKebabCase(prop);
@@ -155,7 +155,7 @@ function lazyInitAttribute(proto: any, prop: string) {
   });
 }
 
-/** 新增的箭头函数字段不会被老类构造，首次访问时为实例（静态字段为类）创建代理 */
+/** New arrow function fields are not instantiated in old class constructors. A proxy is created for the instance (for static fields, for the class) on first access. */
 function defineLazyFn(target: any, name: string, shadow: string) {
   Reflect.defineProperty(target, name, {
     configurable: true,
@@ -167,7 +167,7 @@ function defineLazyFn(target: any, name: string, shadow: string) {
   });
 }
 
-/** 函数成员的代理只调用影子方法，可以直接复制到老类上 */
+/** The proxy for function members invokes only the shadow method and can be directly copied onto the old class. */
 function updateFnMembers(oldTarget: any, newTarget: any, diffs: ReturnType<typeof getFields>['staticFields']) {
   const { method, fn } = diffs;
   method?.add.concat(method.some).forEach(({ name }) => {
@@ -198,14 +198,14 @@ declare global {
 if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassRegistry) {
   window._hmrClassRegistry = new Map();
 
-  // 模块重新执行时复用模块顶层的 store
+  // Reuses the module's top-level store when the module is reexecuted.
   const keptValues = new Map<string, any>();
   window._hmrKeep = (key, fn) => {
     if (!keptValues.has(key)) keptValues.set(key, fn());
     return keptValues.get(key);
   };
 
-  // 模块重新执行后模板字符串是新对象，内容相同时使用老对象，以便复用已渲染的 DOM
+  // After module re-execution, the template string becomes a new object. If contents are identical, the old object is reused to facilitate DOM reuse.
   const canonicalStrings = new Map<string, TemplateStringsArray>();
   const stringsMap = new WeakMap<TemplateStringsArray, TemplateStringsArray>();
   const { _$getTemplate } = ChildPart.prototype;
@@ -243,7 +243,7 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
             return;
           }
 
-          // 修正 `instanceof`
+          // Fix `instanceof`
           setProperty(newClass, Symbol.hasInstance, function hasInstance(instance: any) {
             const isOldInstance = instance instanceof oldClass;
             if (isOldInstance) return true;
@@ -282,7 +282,7 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
           });
 
           const instanceFieldsEntries = Object.entries(fields.instanceFields);
-          // 删除的属性重新加回来要先清除占位值
+          // Before adding back deleted properties, clear the placeholder values first.
           instanceFieldsEntries.forEach(([type, { add }]) => {
             add.forEach((prop) => {
               if (type in descMap) {
@@ -313,11 +313,11 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
           });
           updateFnMembers(oldClass, newClass, fields.staticFields);
           updateFnMembers(oldClass.prototype, newClass.prototype, fields.instanceFields);
-          // 删除的属性在 proto 上添加占位符
+          // Add placeholders for removed properties on the proto.
           instanceFieldsEntries.forEach(([type, { remove }]) => {
             remove.forEach((prop) => {
               if (type in descMap) {
-                // attribute 映射 prop 没有移除
+                // Attribute mapping for prop has not been removed
                 setProperty(oldClass.prototype, prop.name, undefined);
               }
             });
@@ -332,7 +332,7 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
           setArrValue(oldMetadata, 'adoptedStyleSheets', newMetadata.adoptedStyleSheets);
           setArrValue(oldClass, '_defined_fields_', newClass._defined_fields_);
 
-          // 全部替换，让所有方法都引用新模块的变量
+          // Replace all instances, so that all methods reference variables from the new module.
           [
             [oldClass, newClass],
             [oldClass.prototype, newClass.prototype],
@@ -346,7 +346,7 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
 
       if (!existed) return;
 
-      // 新类未注册，构造时使用老类，例如 `new MyElement()`
+      // The new class is not registered; the old class is used during construction, e.g. `new MyElement()`
       const proxy: any = new Proxy(cls, {
         construct: (_, args, newTarget) => Reflect.construct(existed, args, newTarget === proxy ? existed : newTarget),
       });
@@ -361,17 +361,17 @@ if (typeof window !== 'undefined' && nativeDefineElement && !window._hmrClassReg
       return;
     }
 
-    // 等待类更新
+    // Waiting for class update
     queueMicrotask(() => {
       logger.info(`<${name}> update,`, { cls });
 
       updateElement(name, (element) => {
-        // 触发样式更新，支持 Light DOM；不移动元素，避免失去焦点和滚动位置
+        // Triggers style update, supports Light DOM. Does not move elements to avoid losing focus and scroll position
         if (element.isConnected) {
           (element as GemElement).disconnectedCallback();
           (element as GemElement).connectedCallback();
         }
-        // 重新渲染
+        // Re-render
         (element as any)[UpdateToken]?.();
       });
     });

@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -36,7 +36,7 @@ class HomePage extends GemElement {
 
 type PostData = { id: string; text: string };
 
-// `load` 读取路由参数和服务端数据，`title` 读取 `load` 的结果
+// `load` reads route parameters and server-side data, `title` reads the result of `load`
 @page<{ id: string }, PostData>({
   load: ({ params, data }) => ({ id: params.id, text: data.text }),
   title: ({ data }) => `Post ${data.id} ${data.text}`,
@@ -50,7 +50,7 @@ const home = { tag: 'gemkit-page-index', load: async () => ({ default: HomePage 
 const post = { tag: 'gemkit-page-post', load: async () => ({ default: PostPage }), server: true };
 
 const serverModules: Record<string, () => Promise<ServerModule>> = {
-  // 中文只翻译了部分文章
+  // Only partially translated the article into Chinese
   [post.tag]: async () => ({
     load: ({ params }) => ({ text: `text ${params.id}` }),
     paths: ({ lang }) => (lang === 'zh' ? [{ id: '1' }] : [{ id: '1' }, { id: '2' }]),
@@ -75,11 +75,11 @@ const renderer = createRenderer({
 
 const documentTemplate = '<!doctype html><html><head><title></title></head><body><!--gemkit-body--></body></html>';
 
-test('splitLanguage: 默认语言也使用路径前缀', ({ assert }) => {
+test('splitLanguage: recognizes the default language prefix', ({ assert }) => {
   const languages = ['en', 'zh'];
   assert.deepEqual(splitLanguage('/en/a', languages, 'en', true), { lang: 'en', path: '/a' });
   assert.deepEqual(splitLanguage('/en', languages, 'en', true), { lang: 'en', path: '/' });
-  // 没有前缀的路径属于默认语言
+  // Paths without a prefix belong to the default language.
   assert.deepEqual(splitLanguage('/a', languages, 'en', true), { lang: 'en', path: '/a' });
   assert.deepEqual(splitLanguage('/en/a', languages, 'en'), { lang: 'en', path: '/en/a' });
   assert.equal(localizePath('en', '/', 'en', true), '/en');
@@ -87,18 +87,18 @@ test('splitLanguage: 默认语言也使用路径前缀', ({ assert }) => {
   assert.equal(localizePath('en', '/a', 'en'), '/a');
 });
 
-test('matchLanguage: 按偏好顺序匹配完整的代码和主语言', ({ assert }) => {
+test('matchLanguage: matches full and primary language tags in preference order', ({ assert }) => {
   assert.deepEqual(parseAcceptLanguage('en;q=0.8, zh-CN,zh;q=0.9,*;q=0.5,fr;q=0'), ['zh-CN', 'zh', 'en']);
   assert.equal(matchLanguage([undefined, 'zh-CN', 'en'], ['en', 'zh']), 'zh');
   assert.equal(matchLanguage(['fr'], ['en', 'zh']), undefined);
 });
 
-test('renderDocument: 没有语言前缀时跳转到用户的语言', async ({ assert }) => {
+test('renderDocument: redirects unprefixed paths to the preferred language', async ({ assert }) => {
   for (const [url, location, headers] of [
     ['/', '/en', {}],
     ['/posts/1?a=1', '/en/posts/1?a=1', {}],
     ['/', '/zh', { 'accept-language': 'fr,zh-CN;q=0.9' }],
-    // 用户上次使用的语言优先
+    // Prefer the user's last used language
     ['/posts/1', '/en/posts/1', { 'accept-language': 'zh', cookie: 'gemkit-lang=en' }],
   ] as const) {
     const request = new Request(`http://localhost${url}`, { headers });
@@ -113,14 +113,14 @@ test('renderDocument: 没有语言前缀时跳转到用户的语言', async ({ a
   }
 });
 
-test('renderDocument: `load` 和 `title` 的上下文', async ({ assert }) => {
+test('renderDocument: passes route context to `load` and `title`', async ({ assert }) => {
   const response = await renderer.renderDocument(documentTemplate, new Request('http://localhost/zh/posts/1'));
   const content = await response.text();
   assert.match(content, /<title>Post 1 text 1<\/title>/);
   assert.match(content, /"gemkit-page-post":\{"id":"1","text":"text 1"\}/);
 });
 
-test('getPaths: 每个语言分别获取动态路由参数，没有前缀的路径用于输出跳转页面', async ({ assert }) => {
+test('getPaths: resolves parameters per locale and reserves unprefixed paths for redirects', async ({ assert }) => {
   assert.deepEqual(await renderer.getPaths(), [
     '/en',
     '/en/posts/1',
@@ -133,12 +133,14 @@ test('getPaths: 每个语言分别获取动态路由参数，没有前缀的路�
   ]);
 });
 
-test('notFoundPath: 预渲染 404 页面使用默认语言的路径，不会跳转', async ({ assert }) => {
+test('notFoundPath: prerenders the 404 page in the default language without redirecting', async ({ assert }) => {
   assert.equal(renderer.notFoundPath, '/en/__gemkit_404__');
   assert.equal((await renderer.renderDocument(documentTemplate, renderer.notFoundPath)).status, 404);
 });
 
-test('renderDocument: 预渲染没有前缀的路径时输出选择语言的脚本，只包含页面存在的语言', async ({ assert }) => {
+test('renderDocument: limits the language selection script to available translations on unprefixed pages', async ({
+  assert,
+}) => {
   await renderer.getPaths();
   for (const [pathname, targets] of [
     ['/', '{"en":"/en","zh":"/zh"}'],
@@ -154,7 +156,9 @@ test('renderDocument: 预渲染没有前缀的路径时输出选择语言的脚�
   }
 });
 
-test('语言前缀决定首屏正文、标题和描述，优先于 Cookie 和浏览器偏好', async ({ assert }) => {
+test('prioritizes the URL locale over cookies and browser preferences for initial content, title, and description', async ({
+  assert,
+}) => {
   for (const [lang, title, other] of [
     ['zh', '首页', 'en'],
     ['en', 'Home', 'zh'],
@@ -174,7 +178,9 @@ test('语言前缀决定首屏正文、标题和描述，优先于 Cookie 和浏
   }
 });
 
-test('关闭语言前缀的路由只生成一次，不参与语言跳转和 hreflang', async ({ assert }) => {
+test('generates unprefixed routes once and excludes them from locale redirects and hreflang links', async ({
+  assert,
+}) => {
   const mixed = createRenderer({
     app: html`<gemkit-outlet></gemkit-outlet>`,
     serverModules,

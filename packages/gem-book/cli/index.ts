@@ -26,7 +26,7 @@ const git = (...args: string[]) => {
   }
 };
 
-/** `package.json` 中的 `title`，否则使用目录名 */
+/** The `title` in `package.json`, otherwise use the directory name */
 function getDefaultTitle() {
   try {
     const { title } = JSON.parse(fs.readFileSync('package.json', 'utf8'));
@@ -35,7 +35,7 @@ function getDefaultTitle() {
   return path.basename(process.cwd()).replace(/^./, (c) => c.toUpperCase());
 }
 
-/** 仓库的 `origin` 地址，例如 `git@github.com:a/b.git` => `https://github.com/a/b` */
+/** The origin address of the repository, for example `git@github.com:a/b.git` => `https://github.com/a/b` */
 function getRemoteUrl() {
   const remote = git('remote', 'get-url', 'origin');
   if (!remote) return;
@@ -45,7 +45,7 @@ function getRemoteUrl() {
     .replace(/\.git$/, '');
 }
 
-/** 内置主题（`themes` 目录）或者主题文件（JSON 或者默认导出主题的模块） */
+/** Built-in themes (`themes` directory) or theme files (JSON or module exporting the default theme) */
 async function importTheme(name?: string) {
   if (!name) return;
   if (name.endsWith('.json')) return JSON.parse(fs.readFileSync(name, 'utf8'));
@@ -91,7 +91,7 @@ const program = new Command('gem-book')
   .option('--port <port>', 'dev server port')
   .option('--config <path>', 'config file', 'gem-book.cli.json');
 
-// `gem-book docs` 等于 `gem-book dev docs`
+// `gem-book docs` is equivalent to `gem-book dev docs`
 program
   .command('dev', { isDefault: true })
   .description('start the dev server')

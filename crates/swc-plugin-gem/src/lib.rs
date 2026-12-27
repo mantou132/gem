@@ -70,7 +70,7 @@ pub fn process_transform(mut program: Program, data: TransformPluginProgramMetad
 
     program.visit_mut_with(&mut (
         Optional {
-            // 只支持原生装饰器或 `runPluginFirst`，不然被转译了，改写不了
+            // Use native decorators or `runPluginFirst` so decorators are still available to rewrite.
             enabled: true,
             visitor: memo_transform(),
         },
@@ -106,7 +106,7 @@ pub fn process_transform(mut program: Program, data: TransformPluginProgramMetad
             visitor: preload_transform(ssr_target == Some(SsrTarget::Server)),
         },
         Optional {
-            // 先于 HMR，HMR 会把 `createStore` 包在函数中
+            // Run before HMR wraps `createStore` in a function.
             enabled: ssr_target.is_some(),
             visitor: ssr_transform(filename.clone(), ssr_target.unwrap_or(SsrTarget::Server)),
         },

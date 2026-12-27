@@ -1,10 +1,10 @@
 import { agentTool } from '@mantou/gemkit';
 class App {
     /**
-   * 打开设置
-   * @param tab 设置标签
+   * Open settings
+   * @param tab Settings tab
    */ @agentTool({
-        "description": "打开设置",
+        "description": "Open settings",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -14,7 +14,7 @@ class App {
                         "general",
                         "account"
                     ],
-                    "description": "设置标签"
+                    "description": "Settings tab"
                 }
             },
             "required": [
@@ -48,7 +48,7 @@ class App {
     }) {}
     @agentTool({
         name: 'custom',
-        description: '显式描述',
+        description: 'Explicit description',
         "inputSchema": {
             "type": "object",
             "properties": {

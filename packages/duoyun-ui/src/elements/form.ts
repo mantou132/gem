@@ -135,7 +135,7 @@ export class DuoyunFormElement<Data = Record<string, any>> extends GemElement {
     this.items.forEach((item) => {
       if (!item.name) return;
       // @ts-expect-error
-      // biome-ignore lint/plugin/assign: 未知类型
+      // biome-ignore lint/plugin/assign: Unknown type
       Object.assign(data, { [item.name]: item.data });
     });
     return data;
@@ -320,7 +320,7 @@ export class DuoyunFormItemElement extends GemElement {
     if (this.#type === 'slot') {
       this.#itemchange(evt.detail);
     }
-    // `dy-input-group` 触发
+    // `dy-input-group` triggered
     if (!this.name && this.value === undefined) {
       this.clearInvalidMessage();
     }
@@ -531,7 +531,7 @@ export class DuoyunFormItemElement extends GemElement {
     this.#state({ invalidMessage: undefined });
   }
 
-  // 不绑定 `value` 将只支持 `validator`
+  // Not binding `value` will support only `validator`
   async valid() {
     if (this.hidden) return true;
 

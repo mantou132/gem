@@ -3,5 +3,5 @@
 import { createHandler as createPlatformHandler } from <%= it.runtime %>;
 import renderer from './server';
 
-// HTML 模版在客户端构建后才有，由平台的入口传入
+// The HTML template exists only after the client build and is passed in by the platform entry.
 export const createHandler = (template: string) => createPlatformHandler(renderer, template);

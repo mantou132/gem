@@ -11,7 +11,7 @@ static SELECTOR_REG: Lazy<Regex> = Lazy::new(|| {
     .unwrap()
 });
 
-/// 伪元素不能放在 `:is()` 中，只包裹伪元素前面的部分
+/// Pseudo-elements cannot be placed inside `:is()`, only the part before the pseudo-element can be wrapped.
 fn split_pseudo_element(selector: &str) -> (&str, &str) {
     let bytes = selector.as_bytes();
     let mut depth = 0;
@@ -40,8 +40,8 @@ fn replace_selector(caps: &Captures) -> String {
     format!(":is(&{compound},:host({compound})){pseudo_element}")
 }
 
-/// 跨模版片段记录嵌套层级，只有表示宿主元素的 `&` 才需要转换，
-/// 即顶层或者 `:host`/`:scope` 中的 `&`，at-rule 继承上一层
+/// Track nesting level of template fragments. Only convert `&` representing the host element.
+/// The top-level or `:host`/`:scope` with `&` inherits from the parent at-rule.
 #[derive(Default)]
 struct CssScanner {
     stack: Vec<bool>,

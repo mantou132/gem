@@ -12,15 +12,15 @@ import type { AppClientModule } from './types';
 const { path, query, hash } = history.getParams();
 const trimmedPath = trimTrailingSlash(path);
 if (trimmedPath !== path) history.replace({ path: trimmedPath, query, hash });
-// 路由提交前 outlet 外的元素也能读取
+// Elements outside the outlet can also access data before route submission.
 routeStore({ path: trimmedPath, query });
 
 setServerElementLoader(loadServerElement);
 
-/** 路由渲染之前调用，`appClient` 是 `src/app.client.ts` 的导出 */
+/** Called before route rendering, `appClient` is exported from `src/app.client.ts`. */
 export function startClient(options: TitleOptions, { handleError }: AppClientModule = {}) {
   setClientErrorHandler(handleError);
-  // 导航到没有标题的历史记录时 gem 会清空标题，加载期间保持显示中的页面的标题，提交时再更新
+  // Gem clears the title for untitled history entries. Keep the visible page title until navigation commits.
   connect(history.store, () => {
     const title = getCommittedTitle();
     if (!titleStore.title && title) titleStore({ title });

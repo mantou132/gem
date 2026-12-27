@@ -14,7 +14,7 @@ const style = css`
 export class GemSsrQuoteElement extends GemElement {
   #state = createState({ quote: '' });
 
-  // 服务端执行，客户端恢复状态，不再执行
+  // Executed on the server side. Client restores state and no longer executes.
   @server()
   #load = async () => {
     await new Promise((resolve) => setTimeout(resolve, 100));

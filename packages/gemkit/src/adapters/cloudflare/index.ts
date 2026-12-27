@@ -5,18 +5,18 @@ import path from 'node:path';
 import { type GemkitAdapter, importPath, writeFile } from '../../plugin/adapter';
 
 /**
- * Cloudflare Workers：输出 Worker 入口 `dist/cloudflare/index.js`，由 Wrangler 打包，
- * `wrangler.jsonc` 中 `main` 是这个文件，`assets.directory` 是 `dist/web`；
- * ISR 使用绑定的 `GEMKIT_CACHE` KV
+ * Cloudflare Workers: outputs Worker entry `dist/cloudflare/index.js`, bundled by Wrangler
+ * In `wrangler.jsonc`, `main` refers to this file, and `assets.directory` is set to `dist/web`.
+ * ISR uses the bound `GEMKIT_CACHE` KV
  *
- * `src/worker.ts` 的导出合并到 Worker 入口：默认导出的处理函数（例如 `scheduled`、`queue`）合并到默认导出，
- * `fetch` 由 Gemkit 处理；其他导出（例如 Durable Object、Workflow 类）原样导出。
- * 它由 Wrangler 打包，不经过 Rsbuild，可以导入 `cloudflare:workers`
+ * Merge exports from `src/worker.ts` into Worker entrypoint: merge handling functions (e.g. `scheduled`, `queue`) specified in the default export.
+ * `fetch` is handled by Gemkit. All other exports (e.g., Durable Object, Workflow classes) are exported as-is.
+ * Wrangler bundles this file directly, so it can import `cloudflare:workers`.
  */
 export function cloudflare(): GemkitAdapter {
   return {
     name: 'cloudflare',
-    // 解析成路径，项目没有直接安装 gemkit 时也能导入，例如 gem-book
+    // Parse into path. Allows import even when gemkit is not directly installed, e.g. gem-book
     runtime: createRequire(import.meta.url).resolve('@mantou/gemkit/adapters/cloudflare'),
     write({ srcDir, distDir, handlerFile, template }) {
       const outDir = path.join(distDir, 'cloudflare');

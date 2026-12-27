@@ -32,7 +32,7 @@ it('runs only while not inside an inactive subtree', async () => {
   await aTimeout();
   expect(logs).to.eql(['clean 2']);
 
-  // 不活动时依赖改变不执行
+  // No actions are performed when inactivity is detected.
   ele.count = 3;
   await aTimeout();
   expect(logs).to.eql(['clean 2']);

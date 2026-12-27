@@ -27,7 +27,7 @@ write(path.join(webDir, 'about/index.html'), page);
 write(path.join(webDir, 'small.txt'), 'small');
 write(path.join(root, 'dist/server/template.html'), '<!--gemkit-body-->');
 
-// 服务端渲染：`/stream` 先输出一部分，`release()` 后再结束
+// Server-side rendering: `/stream` outputs a portion first, then ends after calling `release()`.
 write(
   path.join(root, 'dist/server/index.js'),
   `exports.default = {
@@ -53,7 +53,7 @@ write(
 write(path.join(root, 'dist/server/package.json'), '{ "type": "commonjs" }');
 
 let app: App;
-// 和构建一样，启动服务器之前压缩
+// As with building, compress before starting the server.
 test.before(async () => {
   await precompress(webDir);
   app = await createApp({ root });
@@ -70,21 +70,21 @@ const decode = async (res: Response) => {
   return data.toString();
 };
 
-test('静态文件：带 hash 的文件长期缓存，其他文件使用 ETag 验证', async ({ assert }) => {
+test('static files: caches hashed files long term and revalidates other files with ETags', async ({ assert }) => {
   const js = await get('/static/js/index.1234.js');
   assert.equal(js.headers.get('cache-control'), 'public, max-age=31536000, immutable');
   assert.equal(js.headers.get('content-type'), 'text/javascript; charset=utf-8');
   assert.equal(await js.text(), script);
   const about = await get('/about');
   assert.equal(about.headers.get('cache-control'), 'no-cache');
-  assert.equal(await about.text(), page, '目录使用 `index.html`');
+  assert.equal(await about.text(), page, 'Directory uses `index.html`');
   const etag = about.headers.get('etag')!;
   const cached = await get('/about', { 'if-none-match': etag });
   assert.equal(cached.status, 304);
   assert.equal(cached.body, null);
 });
 
-test('静态文件：分段请求', async ({ assert }) => {
+test('static files: supports range requests', async ({ assert }) => {
   const res = await get('/small.txt', { range: 'bytes=1-3' });
   assert.equal(res.status, 206);
   assert.equal(res.headers.get('content-range'), 'bytes 1-3/5');
@@ -93,7 +93,7 @@ test('静态文件：分段请求', async ({ assert }) => {
   assert.equal((await get('/small.txt', { range: 'bytes=9-' })).status, 416);
 });
 
-test('precompress: 使用构建时压缩的文件，太小的文件不压缩', async ({ assert }) => {
+test('precompress: serves precompressed files and skips small files during compression', async ({ assert }) => {
   assert.equal(fs.existsSync(path.join(webDir, 'about/index.html.br')), true);
   assert.equal(fs.existsSync(path.join(webDir, 'small.txt.br')), false);
   const br = await get('/static/js/index.1234.js', { 'accept-encoding': 'gzip, deflate, br' });
@@ -106,7 +106,9 @@ test('precompress: 使用构建时压缩的文件，太小的文件不压缩', a
   assert.equal((await get('/about')).headers.get('content-encoding'), null);
 });
 
-test('动态响应：压缩服务端渲染的页面，带查询参数的请求不使用预渲染的文件', async ({ assert }) => {
+test('compresses server-rendered pages and bypasses prerendered files for requests with query parameters', async ({
+  assert,
+}) => {
   const res = await get('/about?a=1', { 'accept-encoding': 'br' });
   assert.equal(res.headers.get('content-encoding'), 'br');
   assert.equal(await decode(res), page);
@@ -114,7 +116,7 @@ test('动态响应：压缩服务端渲染的页面，带查询参数的请求�
   assert.equal(plain.headers.get('content-encoding'), null);
 });
 
-test('compress: 关闭时不压缩动态响应，仍然使用构建时压缩的文件', async ({ assert }) => {
+test('compress: serves precompressed files even when dynamic compression is disabled', async ({ assert }) => {
   const uncompressed = await createApp({ root, compress: false });
   const request = (url: string) =>
     uncompressed.fetch(new Request(`http://localhost${url}`, { headers: { 'accept-encoding': 'br' } }));
@@ -124,10 +126,10 @@ test('compress: 关闭时不压缩动态响应，仍然使用构建时压缩的�
   assert.equal((await request('/about')).headers.get('content-encoding'), 'br');
 });
 
-test('动态响应：压缩时仍然流式输出', async ({ assert }) => {
+test('streams compressed responses', async ({ assert }) => {
   const res = await get('/stream', { 'accept-encoding': 'gzip' });
   const reader = res.body!.getReader();
-  // 后面的内容输出之前就能读到前面的内容
+  // Can read the previous content before the subsequent content is outputted.
   const first = (await reader.read()).value!;
   assert.equal(zlib.gunzipSync(first, { finishFlush: zlib.constants.Z_SYNC_FLUSH }).toString(), '<head>');
   (globalThis as unknown as { release: () => void }).release();
@@ -136,12 +138,12 @@ test('动态响应：压缩时仍然流式输出', async ({ assert }) => {
   assert.equal(zlib.gunzipSync(Buffer.concat(chunks)).toString(), '<head><body>');
 });
 
-test('静态文件：HTTP 服务器的响应头合法', async ({ assert }) => {
-  // 和 `gemkit start` 一样替换全局的 `Response`，内容是 buffer 时由它设置 `Content-Length`
+test('static files: sends valid HTTP response headers', async ({ assert }) => {
+  // Replaces the global `Response` exactly like `gemkit start`, setting `Content-Length` when the content is a buffer.
   const server = serve({ fetch: app.fetch, port: 0 });
   await once(server, 'listening');
   const { port } = server.address() as AddressInfo;
-  // Node.js 的客户端拒绝重复的 `Content-Length`
+  // Node.js client rejects duplicate `Content-Length`
   const get = (headers?: http.OutgoingHttpHeaders) =>
     new Promise<http.IncomingMessage>((resolve, reject) => {
       http.get({ port, path: '/about', headers, agent: false }, resolve).on('error', reject);
@@ -156,7 +158,7 @@ test('静态文件：HTTP 服务器的响应头合法', async ({ assert }) => {
   }
 });
 
-test('drain: 等待 `waitUntil` 的后台任务完成', async ({ assert }) => {
+test('drain: waits for background work scheduled with `waitUntil`', async ({ assert }) => {
   let done = false;
   nodePlatform.ctx.waitUntil(new Promise((resolve) => setTimeout(resolve, 10)).then(() => (done = true)));
   await app.drain();

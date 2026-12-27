@@ -5,7 +5,7 @@ import type { Store } from '../../lib/store';
 import { connect, createStore } from '../../lib/store';
 
 const open = Symbol('open mark');
-// 静态方法返回不可伪造的值，防止子类覆盖
+// Static method returns a non-forgable value to prevent subclass overriding
 const final = Symbol();
 
 type ModalElement = GemElement & { label: string };
@@ -24,12 +24,12 @@ export interface ModalClass<T> extends Omit<typeof GemElement, 'prototype'> {
 }
 
 /**
- * 需要使用范型，所以导出一个函数，用来*创建*类似 Confirm 元素的基类;
- * 需要使用 Confirm 的静态方式所以使用 Store 来管理组件状态;
- * 返回 *单实例* Confirm 类;
- * 关闭时将立即移除实例，所以不支持动画；
- * 使用 `mounted`/`unmounted` 定义 `open`/`close` 回调;
- * 模拟 top layer：https://github.com/whatwg/html/issues/4633.
+ * A factory lets callers specify the type parameters of a Confirm-style base class.
+ * A store manages component state for the static Confirm API.
+ * The returned class manages a single instance.
+ * Closing removes the instance immediately, so exit animations are unsupported.
+ * Use `mounted` and `unmounted` to implement the open and close callbacks.
+ * Simulate top layer: https://github.com/whatwg/html/issues/4633.
  */
 export function createModalClass<T extends Record<string, unknown>>(options: T): ModalClass<T> {
   @shadow()
@@ -39,7 +39,7 @@ export function createModalClass<T extends Record<string, unknown>>(options: T):
     static instance: GemElement | null = null;
     /**
      * @final
-     * modal 状态，包括内容，是否已经确认关闭等属性
+     * Modal content and close confirmation state.
      */
     static store = createStore({
       [open]: false,
@@ -53,8 +53,8 @@ export function createModalClass<T extends Record<string, unknown>>(options: T):
 
     /**
      * @final
-     * 自带 100ms 延迟，以允许在其他 Dialog 的 `shouldClose` 中调用此方法;
-     * 浏览器 history 为异步 API，需要设置较长延迟;
+     * Built-in 100ms delay to allow invocation from other Dialog's `shouldClose` method;
+     * Browser history is an asynchronous API requiring a longer delay;
      */
     static open(opts: T): typeof final {
       const instance = new this();
@@ -77,7 +77,7 @@ export function createModalClass<T extends Record<string, unknown>>(options: T):
 
     /**
      * @final
-     * UI 中执行关闭
+     * Execute close in UI
      */
     static close(): typeof final {
       history.back();
@@ -86,7 +86,7 @@ export function createModalClass<T extends Record<string, unknown>>(options: T):
 
     /**
      * @final
-     * history 中自动调用
+     * Automatically invoke in history
      */
     static closeHandle(): typeof final {
       this.inertStore.forEach((e) => (e.inert = false));
@@ -96,7 +96,7 @@ export function createModalClass<T extends Record<string, unknown>>(options: T):
     }
 
     /**
-     * 由于要操作浏览器历史记录，所以没有设计为 Promise；
+     * Since browser history manipulation is involved, it is not designed as a Promise.
      */
     static shouldClose() {
       return true;

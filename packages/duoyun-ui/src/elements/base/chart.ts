@@ -213,7 +213,7 @@ export class DuoyunChartBaseElement extends DuoyunResizeBaseElement {
 
   _renderXAxi = ({ centerLabel, grid }: { centerLabel?: boolean; grid?: boolean } = {}) => {
     const offset = centerLabel ? 0.5 * (this._xAxiStepUnit / this._xAxiUnit) : 0;
-    // zoom 选择范围太小时，xAxiUnit 为 0
+    // When zoom range is too small, xAxiUnit becomes 0.
     return this.xAxi !== null && this._xAxiUnit
       ? svg`
           <path

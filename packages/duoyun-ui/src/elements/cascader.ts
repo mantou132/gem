@@ -73,7 +73,7 @@ const style = css`
 export type Option = {
   label: string | number;
   value?: string | number;
-  // 全支持不知道如何切换
+  // Not sure how to switch for full support.
   /**Only top level */
   disabled?: boolean;
   children?: Option[];

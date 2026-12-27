@@ -1,4 +1,4 @@
-// 必须在 Gem 之前执行，用来模拟 DOM 环境
+// Install the DOM shim before Gem initializes.
 import '@mantou/gem-ssr';
 
 import test from 'node:test';
@@ -46,7 +46,7 @@ const errorPage = errorRoute(
 );
 setOutlets({ '': [pageRoute('/', home, () => html`<gemkit-page-index></gemkit-page-index>`), errorPage] }, errorPage);
 
-// 安全响应头、按路径直接响应、`resolve()` 之前出错、`resolve()` 之后修改响应
+// Security response headers, direct path-based responses, errors before `resolve()`, modifications to response after `resolve()`
 const handle: Handle = async (event, resolve) => {
   event.setHeaders({ 'x-frame-options': 'DENY' });
   if (event.path === '/health') return new Response('ok');
@@ -80,13 +80,15 @@ const documentTemplate = '<!doctype html><html><head><title></title></head><body
 const handler = createRequestHandler(renderer, documentTemplate);
 const request = (path: string, init?: RequestInit) => handler(new Request(`http://localhost${path}`, init));
 
-test('handle: `resolve()` 之后修改响应，`setHeaders` 设置的响应头', async ({ assert }) => {
+test('handle: allows response changes after `resolve()` and preserves headers from `setHeaders`', async ({
+  assert,
+}) => {
   const page = await request('/');
   assert.equal(page.status, 200);
   assert.match(await page.text(), /home/);
   assert.equal(page.headers.get('x-frame-options'), 'DENY');
   assert.equal(page.headers.get('x-status'), '200');
-  assert.equal(page.headers.get('cache-control'), 'public, max-age=60', '`load` 中设置');
+  assert.equal(page.headers.get('cache-control'), 'public, max-age=60', 'Set in `load`');
   const data = await request('/__data.json');
   assert.deepEqual(await data.json(), { data: { [home.tag]: 'home' } });
   assert.equal(data.headers.get('x-frame-options'), 'DENY');
@@ -95,24 +97,24 @@ test('handle: `resolve()` 之后修改响应，`setHeaders` 设置的响应头',
   assert.equal(missing.headers.get('x-status'), '404');
 });
 
-test('handle: 不调用 `resolve()` 直接响应', async ({ assert }) => {
+test('handle: returns a response without calling `resolve()`', async ({ assert }) => {
   const res = await request('/health');
   assert.equal(await res.text(), 'ok');
 });
 
-test('handle: `resolve()` 之前出错时由请求的类型决定响应', async ({ assert }) => {
+test('handle: formats errors before `resolve()` according to the request type', async ({ assert }) => {
   const page = await request('/?blocked');
   assert.equal(page.status, 403);
   assert.match(await page.text(), /error .*403/s);
-  assert.equal(page.headers.get('x-frame-options'), 'DENY', '出错之前设置的响应头');
+  assert.equal(page.headers.get('x-frame-options'), 'DENY', 'Response headers set before error occurred');
   assert.equal(page.headers.get('x-status'), null);
 });
 
-test('handle: 必须返回 `Response`', async ({ assert }) => {
+test('handle: requires a `Response` return value', async ({ assert }) => {
   await assert.rejects(request('/invalid'), /`handle` must return a `Response`/);
 });
 
-test('setHeaders: API 路由返回的 `Response` 的响应头优先，不能设置 cookie', async ({ assert }) => {
+test('setHeaders: respects API response headers and rejects cookies', async ({ assert }) => {
   const res = await request('/api/ping');
   assert.equal(await res.text(), 'pong');
   assert.equal(res.headers.get('x-api'), '1');
@@ -122,8 +124,8 @@ test('setHeaders: API 路由返回的 `Response` 的响应头优先，不能设�
   assert.equal(cookie.status, 500);
 });
 
-test('prerenderPage: 预渲染时也执行 `handle`，文件没有响应头', async ({ assert }) => {
+test('prerenderPage: runs `handle` and omits response headers from generated files', async ({ assert }) => {
   const result = await prerenderPage(renderer, documentTemplate, '/');
   assert.match(result!.files.get('/index.html')!, /home/);
-  assert.equal(await prerenderPage(renderer, documentTemplate, '/?blocked'), undefined, '`resolve()` 之前出错');
+  assert.equal(await prerenderPage(renderer, documentTemplate, '/?blocked'), undefined, 'Failure before `resolve()`');
 });

@@ -3,7 +3,7 @@ import type { SSRStatus } from '../store';
 declare function inspect(arg: any): void;
 declare let $0: any;
 
-// 不要使用作用域外的变量
+// Do not use variables from outside the scope.
 export const getSelectedSSR = (): SSRStatus | null => {
   const hook = window.__GEM_DEVTOOLS__HOOK__;
   if (!hook?.ssr || !($0 instanceof Element)) return null;

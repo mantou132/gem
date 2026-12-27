@@ -8,7 +8,7 @@ import { applyImportMap, PROJECT_DIR } from './common.server';
 
 let analyzer: Analyzer | undefined;
 
-// 父类可能从包中导入，例如 `@mantou/tap-ui/elements/button`，使用 `importMap` 找到源码
+// The parent class might be imported from a package, such as `@mantou/tap-ui/elements/button`, and use `importMap` to locate the source code.
 function resolveModule(specifier: string) {
   const src = applyImportMap(specifier);
   if (src === specifier) return;
@@ -16,7 +16,7 @@ function resolveModule(specifier: string) {
   return fs.existsSync(file) ? file : undefined;
 }
 
-// 同一个文件的多个 `<gbp-api>` 只分析一次，文件修改后重新分析
+// The `<gbp-api>` tags within the same file are processed only once. Re-analysis occurs upon file modification.
 const cache = new Map<string, { mtime: number; result: ReturnType<Analyzer['analyze']> }>();
 
 function analyze(file: string) {
@@ -40,7 +40,7 @@ const getAccessorPrefix = ({ getter, setter }: { getter?: boolean; setter?: bool
 
 const renderDescription = ({ description = '' }: { description?: string }) => description.replaceAll('\n', '<br>');
 
-/** 没有描述时不显示描述列 */
+/** Hide the description column when no descriptions are available. */
 function renderTable<T>(list: T[], headers: string[], fields: ((data: T) => string)[]) {
   const hasDescription = list.some((item) => (item as { description?: string }).description);
   const allHeaders = hasDescription ? [...headers, 'Description'] : headers;
@@ -53,16 +53,16 @@ function renderTable<T>(list: T[], headers: string[], fields: ((data: T) => stri
   ].join('\n');
 }
 
-/** 将元素的 API 转换成 Markdown，`headingLevel` 是标题的起始级别 */
+/** Convert element's API to Markdown; `headingLevel` is the starting heading level */
 function renderElement(detail: ElementDetail, headingLevel: number, root = detail): string {
   const { constructorName, constructorExtendsName, constructorParams, extend } = detail;
   const { staticProperties, staticMethods, properties, methods, events, cssStates, parts, slots } = detail;
 
-  // 有父类时，以类名作为标题，父类的内容在其下
+  // Use the class name as the heading and list inherited members below it.
   const renderHeader = (text: string) => {
     const level = '#'.repeat(headingLevel + (root.extend ? 1 : 0));
     const title = root.extend ? `\`${constructorName}\` ${text}` : text;
-    // 和旧版本的锚点保持一致
+    // Align with the anchor points of the previous version.
     const hash = [constructorName, text]
       .map((e) => camelToKebabCase(kebabToCamelCase(e).replaceAll(' ', '')).replace('-', ''))
       .filter(Boolean)
@@ -148,7 +148,7 @@ function renderElement(detail: ElementDetail, headingLevel: number, root = detai
   return text;
 }
 
-/** 导出的函数和类 */
+/** Functions and classes exported */
 const renderExports = (exports: ExportDetail[]) =>
   renderTable(
     exports.filter(({ kindName }) => kindName === 'FunctionDeclaration' || kindName === 'ClassDeclaration'),
@@ -157,8 +157,8 @@ const renderExports = (exports: ExportDetail[]) =>
   );
 
 /**
- * 分析文件中的 Gem 元素，生成 API 文档（Markdown），指定 `name` 时只生成该元素的文档，
- * 没有元素时生成导出的函数和类
+ * Analyze the Gem element in the file and generate API documentation (Markdown). Generate documentation for only the specified element when `name` is provided.
+ * Generate export functions and classes when no elements are present.
  */
 export function renderApi(file: string, { name = '', headingLevel = 3 }) {
   const { elements, exports } = analyze(file);

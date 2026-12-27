@@ -1,15 +1,15 @@
-// 客户端测试使用的浏览器环境，服务端渲染在 worker 中执行，见 `ssr.ts`
+// Browser environment used for client testing. Server-side rendering executes in a worker, see `ssr.ts`.
 import { JSDOM } from 'jsdom';
 
 const { window } = new JSDOM('', { url: 'http://localhost/' });
 
 window.document.adoptedStyleSheets = [];
-// jsdom 不支持，测试中不需要声明式 ShadowDOM
+// Unsupported in jsdom; tests do not need declarative Shadow DOM.
 window.HTMLTemplateElement.prototype.setHTMLUnsafe ??= function (this: HTMLTemplateElement, html: string) {
   this.innerHTML = html;
 };
 
-// Node 内部也使用全局 `Event`，不能替换，所以在派发时转换成 jsdom 的事件
+// Node internally also uses a global `Event`, which cannot be replaced. Thus, it is converted to a jsdom event during dispatch.
 const { EventTarget, Event, CustomEvent, HTMLElement } = window;
 const { dispatchEvent } = EventTarget.prototype;
 EventTarget.prototype.dispatchEvent = function (this: EventTarget, event: Event) {

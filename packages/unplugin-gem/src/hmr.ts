@@ -11,7 +11,7 @@ export const VIRTUAL_RUNTIME_ID = '\0unplugin-gem-hmr-runtime';
 export const VIRTUAL_RUNTIME_PUBLIC = 'virtual:unplugin-gem/hmr';
 export const HMR_RUNTIME_ID_PATTERN = /^(?:\0unplugin-gem-hmr-runtime|virtual:unplugin-gem\/hmr)(?:[?#].*)?$/;
 
-/** HMR runtime 依赖 DOM API，默认跳过非 DOM 入口 */
+/** HMR runtime depends on DOM API and defaults to skipping non-DOM entry points. */
 export const DEFAULT_EXCLUDE = [
   /service[-_]?worker/i,
   /(^|[\\/])background([\\/]|$)/i,
@@ -236,8 +236,8 @@ export const getHmrFilters = (options: UnpluginGemOptions = {}) => {
 };
 
 /**
- * 把 HMR runtime 前置到入口 import 列表，保证在元素类定义之前执行。
- * 只处理 webpack/rspack 风格的 entry。
+ * Prepend the HMR runtime to the entry import list to ensure execution before element class definitions.
+ * Process only webpack/rspack-style entry points.
  */
 export function prependGemHmrEntry(compiler: WebpackLikeCompiler, options: UnpluginGemOptions = {}) {
   const hmrOptions = resolveHmrOptions(options);

@@ -11,7 +11,7 @@ import { primaryTextColor, theme } from '../lib/theme';
 import type { Doc, Home } from '../lib/types';
 import { bookStore } from '../plugin';
 
-// 文档中使用的插件，纯服务端元素不会打包到客户端
+// Plugins used in the document. Server-only elements are not bundled into the client.
 import '../elements/code';
 import '../elements/code-group';
 import '../elements/content';
@@ -117,13 +117,13 @@ const style = css`
     flex-direction: row-reverse;
     text-align: end;
   }
-  /* 首页模式中的首页 */
+  /* Homepage mode in the homepage */
   :scope:has(.hero, .features) {
     display: block;
     max-width: calc(${theme.sidebarWidth} + ${theme.maxMainWidth});
     margin-inline: auto;
   }
-  /* 文字在左，logo 在右，窄屏时 logo 在上并且居中 */
+  /* Text on the left, logo on the right. On narrow screens, logo at the top and centered. */
   .hero {
     display: flex;
     align-items: center;
@@ -280,7 +280,7 @@ const style = css`
   }
 `;
 
-/** 站内链接使用 `path`，可以添加语言前缀 */
+/** Internal links use `path` and can include a language prefix. */
 const renderLink = (cls: string, link: string, content: unknown) =>
   link.startsWith('/')
     ? html`<gem-link class=${cls} path=${link}>${content}</gem-link>`
@@ -298,17 +298,17 @@ const formatDate = (date: string) =>
 export default class DocPage extends GemElement {
   @property data?: Doc;
 
-  // 在渲染文档中的插件前更新，插件读取的路径和文档一致
+  // Update before rendering document plugins. Plugins use paths consistent with the document.
   @memo((i) => [i.data])
   #updateBookStore = () => bookStore({ ...getPathState(history.getParams().path), doc: this.data });
 
-  // 客户端导航到带 hash 的地址时滚动到标题，例如搜索结果
+  // When the client navigates to an address with a hash, scroll to the corresponding heading, for example, in search results.
   @effect((i) => [i.data])
   #scrollToHash = () => {
     if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();
   };
 
-  // 页面数据加载后标题已经更新
+  // Title has been updated after page data loading.
   @effect((i) => [i.data])
   #trackPageView = () => {
     if (__GEM_BOOK_CONFIG__.ga) trackPageView(__GEM_BOOK_CONFIG__.ga);
@@ -332,7 +332,7 @@ export default class DocPage extends GemElement {
         ({ icon, title, desc }) => html`
           <div class="feature">
             ${
-              // 服务端渲染时会输出隐藏的 v-if 分支，图片不能用 v-if，否则会被加载
+              // SSR includes hidden v-if branches, so browsers would still fetch images inside them.
               !icon
                 ? ''
                 : [...icon].length <= 3
@@ -394,7 +394,7 @@ export default class DocPage extends GemElement {
         <article class="markdown">${htmlTemplate(doc.html)}</article>
         ${this.#renderMeta(doc)} ${this.#renderPager(doc)}
       </div>
-      <!-- 没有目录时也占位，内容的宽度保持一致 -->
+      <!-- Reserve space even without a table of contents to keep content width consistent. -->
       <aside class="toc"><gem-book-toc v-if=${!!headings.length} .headings=${headings}></gem-book-toc></aside>
     `;
   };

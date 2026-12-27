@@ -5,8 +5,8 @@ import { GemElement } from '../../lib/reactive';
 const final = Symbol();
 
 /**
- * 在模版中声明的 dialog，使用 `open` 方法 打开；
- * 模拟 top layer：https://github.com/whatwg/html/issues/4633.
+ * The dialog declared in the template is opened using the `open` method;
+ * Simulate top layer: https://github.com/whatwg/html/issues/4633.
  */
 @connectStore(history.store)
 @aria({ role: 'dialog', ariaModal: 'true' })
@@ -19,7 +19,7 @@ export abstract class GemDialogBaseElement extends GemElement {
   #inertStore: HTMLElement[] = [];
 
   /**
-   * 进入关闭状态
+   * Enter closed state
    */
   #closeHandle = () => {
     this.inert = true;
@@ -34,7 +34,7 @@ export abstract class GemDialogBaseElement extends GemElement {
   };
 
   /**
-   * 进入打开状态
+   * Enter open state
    */
   #openHandle = () => {
     this.hidden = false;
@@ -76,9 +76,9 @@ export abstract class GemDialogBaseElement extends GemElement {
 
   /**
    * @final
-   * 跳过 `shouldClose` 强制关闭
-   * 避免 `shouldClose` 中造成无限循环
-   * 延时关闭避免同步操作 history
+   * Skip `shouldClose` forced close
+   * Avoid infinite loops in `shouldClose`
+   * Delay closure to avoid synchronous operation history
    */
   forceClose = () => {
     this.opened = false;

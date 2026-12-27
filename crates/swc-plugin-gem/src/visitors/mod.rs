@@ -11,7 +11,7 @@ pub mod style_minify;
 
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-/// 文件名等字符串的哈希，用于生成稳定的 key
+/// Hashes of strings like filenames, used to generate stable keys
 fn hash_string(s: &str) -> u64 {
     let mut hasher = DefaultHasher::new();
     s.hash(&mut hasher);

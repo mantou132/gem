@@ -122,7 +122,7 @@ const style = css`
   }
 `;
 
-/** 主题变量，搜索框在 `<body>` 中，需要全局样式 */
+/** Theme variable, search box inside `<body>`, requires global styling */
 const globalStyle = `
   :root {
     --docsearch-logo-color: ${theme.primaryColor};
@@ -160,7 +160,7 @@ const globalStyle = `
   }
 `;
 
-/** 本地搜索的索引，由 `search-index` 页面的数据文件提供 */
+/** The index for local search is provided by the data files on the `search-index` page. */
 const fetchSearchIndex = async (): Promise<SearchItem[]> => {
   const res = await fetch(`${getUrlBarPath('/search-index')}/__data.json`);
   const { data } = await res.json();
@@ -168,7 +168,7 @@ const fetchSearchIndex = async (): Promise<SearchItem[]> => {
 };
 
 /**
- * 使用 Algolia DocSearch 搜索文档，配置为 `local` 时使用本地搜索（MiniSearch）
+ * Use Algolia DocSearch for document search, configured to use local search (MiniSearch) when `local` is specified.
  */
 @customElement('gbp-docsearch')
 @adoptedStyle(style)
@@ -177,7 +177,7 @@ export class GbpDocsearchElement extends GemElement {
 
   #miniSearch?: Promise<any>;
 
-  /** 站内链接客户端导航，链接包含语言前缀 */
+  /** Client navigation for internal links, with links including language prefix */
   #navigate = (url: string) => {
     const { pathname, search, hash } = new URL(url, location.href);
     history.push({ path: getInternalPath(pathname), query: search, hash });
@@ -199,7 +199,7 @@ export class GbpDocsearchElement extends GemElement {
       import(/* webpackIgnore: true */ minisearchLink),
       fetchSearchIndex(),
     ]);
-    // 中文等没有空格的语言需要分词
+    // Languages without spaces, such as Chinese, require tokenization.
     const segmenter = new Intl.Segmenter(i18n.currentLanguage, { granularity: 'word' });
     const miniSearch = new MiniSearch({
       fields: ['title', 'content'],
@@ -239,7 +239,7 @@ export class GbpDocsearchElement extends GemElement {
     });
   };
 
-  // 搜索结果中的站内链接使用客户端导航
+  // Use client-side navigation for site links in search results.
   #onClick = (evt: Event) => {
     const target = evt.target as Element;
     const link = target.closest?.('.DocSearch a') as HTMLAnchorElement | null;
@@ -248,7 +248,7 @@ export class GbpDocsearchElement extends GemElement {
     this.#navigate(link.href);
   };
 
-  // 在输入框中输入时不打开搜索 https://github.com/algolia/docsearch/pull/2212
+  // Search does not open when typing in the input field. https://github.com/algolia/docsearch/pull/2212
   #onKeyDown = (event: KeyboardEvent) => {
     const element = event.composedPath()[0] as HTMLElement;
     if (element.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName)) {

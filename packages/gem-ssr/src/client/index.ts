@@ -14,7 +14,7 @@ export type { HydrationMismatch } from './hydration';
 export { defineLazy, type LazyOptions } from './lazy';
 export { GemServerElement, setServerElementLoader } from './server-element';
 
-// 等待移除的恢复了状态的元素
+// State-restored elements awaiting cleanup
 const restoredList: GemElement[] = [];
 
 function clearRestored() {
@@ -27,7 +27,7 @@ function restoreState(ele: GemElement) {
   ele.removeAttribute(SSR_STATE);
   const { stateList } = ele.internals;
   JSON.parse(value).forEach((state: object, index: number) => Object.assign(stateList[index], state));
-  // 首轮副作用在渲染后的微任务中执行，之后一起移除
+  // The first side effects are executed in a microtask after rendering, and then all are removed together.
   if (!restoredList.length) setTimeout(clearRestored);
   restoredList.push(ele);
   ssrContext.restoredElements.add(ele);
@@ -41,14 +41,14 @@ function restoreCSSStates(ele: GemElement) {
 }
 
 ssrHooks.render = (value, container) => {
-  // 水合的 ShadowRoot 是解析 HTML 时创建的，需要单独观察其中客户端创建的延时视图元素
+  // The hydrated ShadowRoot is created during HTML parsing and requires separate observation of client-created lazy view elements.
   observeLazyRoot(container);
   return hydrateContainer(value as TemplateResult, container);
 };
 
-// 推迟挂载的元素在挂载时才恢复状态
+// Deferred elements restore state when they mount
 ssrHooks.connect = (ele, connect) => {
-  // 延时视图元素的服务端内容标记，升级后由元素自己渲染
+  // Server-side content marking for lazy view element, upgraded to be rendered by the element itself
   ele.removeAttribute(SSR_SERVER);
   if (deferConnect(ele, connect)) return true;
   restoreState(ele);
@@ -58,7 +58,7 @@ ssrHooks.connect = (ele, connect) => {
 
 let stores: Record<string, object> | undefined;
 
-// 创建有 key 的 store 时使用服务端的值，需要在创建 store 之前导入
+// Use server values for store creation with key. Import prior to store creation.
 ssrHooks.createStore = (key) => {
   if (!stores) {
     const script = document.getElementById(STORES_SCRIPT_ID);

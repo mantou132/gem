@@ -35,7 +35,7 @@ const style = css({
     border-radius: calc(${theme.normalRound} * 3);
     background: ${theme.backgroundColor};
   `,
-  // 融入卡片，去掉控件自身的边框和阴影
+  // Integrate into card, remove native border and shadow of the control itself
   input: `
     display: flex;
     width: 100%;
@@ -59,9 +59,9 @@ const style = css({
 });
 
 /**
- * 单字段编辑页，例如设置中的名称、简介
+ * Single-field edit page, e.g., name, description in settings
  *
- * 点击完成或回车后只发出 `change`，关闭或返回由调用方处理
+ * Emit only `change` on click of complete or Enter. Handle closing or back at caller level.
  */
 @customElement('tap-pat-editor')
 @adoptedStyle(style)
@@ -92,7 +92,7 @@ export class TapPatEditorElement extends GemElement {
   }
 
   #onInput = (evt: CustomEvent<string>) => {
-    // `<tap-input>` 的 `change` 会冒泡，避免和自身的 `change` 混淆
+    // The `change` event of `<tap-input>` bubbles. Suppress interference with its own `change` event.
     evt.stopPropagation();
     this.#state({ draft: evt.detail });
   };

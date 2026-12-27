@@ -1,4 +1,4 @@
-/** 文档文件名和链接的转换 */
+/** Conversion between document file names and links */
 
 export function parseTitle(fullText: string) {
   const [, text, customId] = fullText.match(/^(.*?)\s*(?:{#(.*)})?$/s)!;
@@ -41,6 +41,6 @@ export function getUserLink(originPath: string, displayRank?: boolean) {
   }
 }
 
-/** 配置的全局变量，`name` 可以是路径，例如 `pkg.version`，没有时返回 `name` */
+/** Global variable configured, `name` can be a path, e.g., `pkg.version`. Returns `name` if not found. */
 export const getGlobal = (name: string) =>
   String(name.split('.').reduce<any>((obj, key) => obj?.[key], __GEM_BOOK_GLOBAL__) ?? name);

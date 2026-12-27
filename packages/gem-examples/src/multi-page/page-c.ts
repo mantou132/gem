@@ -5,7 +5,7 @@ const routes = [
     content: html`<div>C/D</div>`,
   },
   {
-    // `title` 未设置会使用父路由标题
+    // The `title` will default to the parent route's title if not specified.
     pattern: '/c/e',
     content: html`<div>C/E</div>`,
   },

@@ -50,8 +50,8 @@ class GemDemo extends GemElement {
   #error = () => html`Error`;
 }
 
-describe('基本 gem element 测试', () => {
-  it('后定义元素', async () => {
+describe('Gem element basics', () => {
+  it('upgrades elements defined after creation', async () => {
     const el: DeferGemElement = await fixture(html`
       <defer-gem-demo attr="attr" .prop=${{ value: 'prop' }}></defer-gem-demo>
     `);
@@ -65,11 +65,11 @@ describe('基本 gem element 测试', () => {
     expect(el.prop.value).to.equal('prop');
     expect(el.attr).to.equal('attr');
   });
-  it('adoptedStyleSheets 共享样式', async () => {
+  it('shares styles through adoptedStyleSheets', async () => {
     const el = await fixture(html`<gem-demo attr="attr" .prop=${{ value: 'prop' }}></gem-demo>`);
     expect(window.getComputedStyle(el).backgroundColor).to.equal('rgb(255, 0, 0)');
   });
-  it('渲染 gem element', async () => {
+  it('renders a Gem element', async () => {
     const el: GemDemo = await fixture(html`<gem-demo attr="attr" .prop=${{ value: 'prop' }}></gem-demo>`);
     expect(el.shadowRoot?.textContent).to.equal('attr: attr, disabled: false, count: 0, prop: prop, state: ');
     await Promise.resolve();
@@ -80,7 +80,7 @@ describe('基本 gem element 测试', () => {
     const errEl: GemDemo = await fixture(html`<gem-demo attr="error"></gem-demo>`);
     expect(errEl.shadowRoot?.textContent).to.equal('Error');
   });
-  it('读取 attr', async () => {
+  it('reads attributes', async () => {
     const el: GemDemo = await fixture(html`
       <gem-demo attr="attr" ?disabled=${true} count=${1} long-attr="hi"></gem-demo>
     `);
@@ -90,7 +90,7 @@ describe('基本 gem element 测试', () => {
     expect(el.count).to.equal(1);
   });
 
-  it('修改 attr', async () => {
+  it('updates attributes', async () => {
     const el: GemDemo = await fixture(html`<gem-demo attr="attr"></gem-demo>`);
     expect(el.renderCount).to.equal(1);
     el.attr = 'rrr';
@@ -98,7 +98,7 @@ describe('基本 gem element 测试', () => {
     el.disabled = true;
     el.count = 2;
     await Promise.resolve();
-    // 相同值不触发更新
+    // No update triggered for identical values
     el.attr = 'value';
     el.disabled = true;
     el.count = 2;
@@ -114,7 +114,7 @@ describe('基本 gem element 测试', () => {
     expect(el.hasAttribute('attr')).to.equal(false);
   });
 
-  it('setAttribute/removeAttribute/toggleAttribute 设置观察的 attribute', async () => {
+  it('observes changes from setAttribute, removeAttribute, and toggleAttribute', async () => {
     const el: GemDemo = await fixture(html`<gem-demo></gem-demo>`);
     el.setAttribute('attr', 'a');
     el.toggleAttribute('disabled');
@@ -127,12 +127,12 @@ describe('基本 gem element 测试', () => {
     expect(el.shadowRoot?.textContent).to.equal('attr: , disabled: true, count: 0, prop: , state: ');
   });
 
-  it('读取 prop', async () => {
+  it('reads properties', async () => {
     const el: GemDemo = await fixture(html`<gem-demo .prop=${{ value: 'prop' }}></gem-demo>`);
     expect(el.prop).to.deep.equal({ value: 'prop' });
   });
 
-  it('修改 prop', async () => {
+  it('updates properties', async () => {
     const el: GemDemo = await fixture(html`<gem-demo .prop=${{ value: 'prop' }}></gem-demo>`);
     expect(el.renderCount).to.equal(1);
     el.prop = { value: 'asdfasdfdsf' };
@@ -144,14 +144,14 @@ describe('基本 gem element 测试', () => {
     expect(el.shadowRoot?.textContent).to.equal('attr: , disabled: false, count: 0, prop: value, state: ');
   });
 
-  it('只能在 initEffect 前修改 state', async () => {
+  it('allows direct state changes only before initEffect', async () => {
     const syncUpdateEle = new GemDemo();
     expect(() => syncUpdateEle.internals.stateList[0]()).to.not.throw();
     document.body.append(syncUpdateEle);
     expect(() => syncUpdateEle.internals.stateList[0]()).to.throw();
   });
 
-  it('修改 state', async () => {
+  it('updates state', async () => {
     const el: GemDemo = await fixture(html`<gem-demo></gem-demo>`);
     expect(el.renderCount).to.equal(1);
     el.internals.stateList[0]({ value: 'asfasdf' });
@@ -163,7 +163,7 @@ describe('基本 gem element 测试', () => {
     expect(el.shadowRoot?.textContent).to.equal('attr: , disabled: false, count: 0, prop: , state: state');
   });
 
-  it('更新 store', async () => {
+  it('updates the store', async () => {
     const a = store.a;
     const el: GemDemo = await fixture(html`<gem-demo></gem-demo>`);
     store({ a: ++store.a });
@@ -184,7 +184,7 @@ class GemNameStateElement extends GemElement {
   }
 }
 
-describe('state `name` 字段', () => {
+describe('State `name` property', () => {
   it('create and update state', async () => {
     const el: GemNameStateElement = await fixture(html`<gem-name-state></gem-name-state>`);
     expect(el.textContent).to.equal('guest');

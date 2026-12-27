@@ -1,4 +1,4 @@
-// `@mantou/gemkit/handler`：部署平台适配器的运行时模块（`GemkitAdapter.runtime`）使用
+// `@mantou/gemkit/handler`: Runtime module for deployment platform adapter (GemkitAdapter.runtime)
 
 export {
   createFetchHandler,

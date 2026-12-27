@@ -4,7 +4,7 @@ import { client } from '../../decorators';
 
 export const renders: string[] = [];
 
-// jsdom 不支持声明式 ShadowDOM，使用 light DOM
+// jsdom does not support declarative ShadowDOM. Use light DOM instead.
 @customElement('app-client-element')
 @client()
 export class DemoClientElement extends GemElement {

@@ -10,8 +10,8 @@ const starterDir = fileURLToPath(new URL('../starter', import.meta.url));
 const eta = new Eta({ autoEscape: false, autoTrim: false });
 
 /**
- * 初始化参数，同时用于注册 CLI 选项和渲染模板（`it.options`）。
- * 新增参数时在 `starter` 的 `.eta` 模板中通过 `it.options.<name>` 使用，CLI 选项名需要和这里的键名一致
+ * Initialize parameters, also used for registering CLI options and rendering templates (`it.options`).
+ * When adding parameters, access them in the `starter`'s `.eta` template via `it.options.<name>`, ensuring the CLI option name matches the key name here.
  */
 export const initOptions = {
   tailwind: {
@@ -27,8 +27,8 @@ const resolveOptions = (options = {}) =>
   );
 
 /**
- * 用 `starter` 模板初始化项目，目录不存在或者为空，`.eta` 文件渲染后去掉扩展名（npm 发布时会忽略 `.gitignore`），
- * 渲染结果为空白的 `.eta` 文件会被跳过，用于按初始化参数生成可选文件
+ * Initialize the project with the `starter` template (the directory must not exist or must be empty). Strip the `.eta` extension after rendering (npm publish ignores `.gitignore`).
+ * Render results that produce empty `.eta` files are skipped, used for generating optional files based on initialization parameters.
  */
 export function init(dir = '.', options = {}) {
   const targetDir = path.resolve(dir);
@@ -38,7 +38,7 @@ export function init(dir = '.', options = {}) {
     process.exit(1);
   }
 
-  // 依赖当前版本的 gemkit 和它依赖的 gem、Rsbuild，模板和 gemkit 一起更新
+  // Update the template and gemkit together with the current version of gemkit and its dependencies, including gem and Rsbuild.
   const pkg = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   const data = {
     name: path.basename(targetDir),
@@ -57,8 +57,8 @@ export function init(dir = '.', options = {}) {
     },
   });
 
-  // Claude Code 读取 `CLAUDE.md`，其他 Agent 读取 `AGENTS.md`（npm 发布时会忽略软链接，所以在这里创建）
-  // Windows 没有权限创建软链接时，写一个导入 `AGENTS.md` 的文件
+  // Claude Code reads `CLAUDE.md`, other Agents read `AGENTS.md` (npm publish ignores soft links, so created here)
+  // When Windows lacks permission to create symbolic links, write a file that imports `AGENTS.md`.
   const claudeFile = path.join(targetDir, 'CLAUDE.md');
   try {
     fs.symlinkSync('AGENTS.md', claudeFile);
@@ -66,7 +66,7 @@ export function init(dir = '.', options = {}) {
     fs.writeFileSync(claudeFile, '@AGENTS.md\n');
   }
 
-  // 例如 `pnpm/10.33.2 npm/? node/v22.13.1 darwin arm64`
+  // For example `pnpm/10.33.2 npm/? node/v22.13.1 darwin arm64`
   const pm = process.env.npm_config_user_agent?.split('/')[0] || 'npm';
   const relDir = path.relative(process.cwd(), targetDir);
 

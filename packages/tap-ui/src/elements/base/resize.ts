@@ -15,7 +15,7 @@ export function resizeObserver(ele: TapResizeBaseElement) {
     entryList.forEach((entry) => {
       const oldDetail = { contentRect: ele.contentRect, borderBoxSize: ele.borderBoxSize };
       const { x, y, width, height } = entry.contentRect;
-      // 只支持一个
+      // Supports only one
       // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserverEntry/borderBoxSize
       const { blockSize, inlineSize } = entry.borderBoxSize[0];
       ele.contentRect = { x, y, width, height };

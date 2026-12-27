@@ -1,13 +1,13 @@
 import type { VSCodeEmmetConfig } from '@mantou/vscode-emmet-helper';
 
-/** 和 ts-gem-plugin 的配置一致，`ssr` 只有 ts-gem-lsp 支持 */
+/** Consistent with ts-gem-plugin configuration; `ssr` is only supported by ts-gem-lsp. */
 export interface GemConfiguration {
-  /** 编写标准的自定义元素，部分建议变成警告 */
+  /** Write standard custom elements. Suggest certain parts be flagged as warnings */
   strict: boolean;
-  /** 提示 SSR 中不会 hydrate 的写法 */
+  /** Warn about patterns that prevent hydration. */
   ssr: boolean;
   emmet: VSCodeEmmetConfig;
-  /** 依赖中的声明文件没有装饰器，根据类名推断标签名 */
+  /** The declaration file in dependencies does not have decorators. Infer tag name from class name. */
   elementDefineRules: Record<string, string>;
 }
 

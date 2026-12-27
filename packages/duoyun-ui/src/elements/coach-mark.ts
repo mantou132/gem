@@ -55,7 +55,7 @@ export async function openTour(currentIndex = store.currentIndex) {
 }
 
 export async function setTours(tours: Tour[] | Record<number, Tour>, options: Partial<Store> = {}) {
-  // biome-ignore lint/plugin/assign: 支持对象
+  // biome-ignore lint/plugin/assign: Supported objects
   tourList = Object.assign([], tours);
   const { opened = true, currentIndex = tourList.findIndex((e) => !!e) || 0 } = options;
   if (opened) {

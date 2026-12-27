@@ -4,13 +4,13 @@ import path from 'node:path';
 import { type GemkitAdapter, importPath, writeFile } from '../../plugin/adapter';
 
 /**
- * Netlify：输出 `.netlify/v1/functions` 中的函数，`netlify.toml` 中 `publish` 是 `dist/web`，
- * ISR 使用 Netlify 的持久 CDN 缓存
+ * Netlify: Output functions from `.netlify/v1/functions`, with `publish = "dist/web"` in `netlify.toml`.
+ * ISR uses Netlify's persistent CDN caching
  */
 export function netlify(): GemkitAdapter {
   return {
     name: 'netlify',
-    // 解析成路径，项目没有直接安装 gemkit 时也能导入，例如 gem-book
+    // Parse into path. Allows import even when gemkit is not directly installed, e.g. gem-book
     runtime: createRequire(import.meta.url).resolve('@mantou/gemkit/adapters/netlify'),
     write({ rootPath, handlerFile, template }) {
       const functionsDir = path.join(rootPath, '.netlify/v1/functions');

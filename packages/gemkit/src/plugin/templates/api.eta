@@ -5,5 +5,5 @@ import { createApi, type EndpointMethods } from '@mantou/gemkit/internal';
 import type * as endpoint<%= index %> from <%= path %>;
 <% }) -%>
 
-/** 按路径调用 API 路由，例如 `apis.api.likes(slug).POST({ count: 1 })` 请求 `POST /api/likes/<slug>` */
+/** Call an API route by path. For example, `apis.api.likes(slug).POST({ count: 1 })` sends `POST /api/likes/<slug>`. */
 export const apis: <%= it.type %> = createApi();

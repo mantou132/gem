@@ -4,16 +4,16 @@ import { fillServerContent, getServerElementParams, loadServerElement } from './
 
 export interface LazyOptions {
   /**
-   * 什么时候加载元素代码，在这之前用户交互时也会加载并重放触发加载的事件
-   * - `interaction`：用户交互时
-   * - `load`：页面加载完（`load` 事件后浏览器空闲时）
-   * - `visible`：元素进入视口时
+   * When does the element loading code execute? Does it also load and replay the triggering load event during user interactions prior to this?
+   * - `interaction`: when user interaction occurs
+   * - `load`: After the page is loaded (post `load` event), when the browser is idle.
+   * - `visible`: when the element enters the viewport
    * @default 'interaction'
    */
   on?: 'interaction' | 'load' | 'visible';
 }
 
-// 用户交互时加载延时视图元素，加载后重放触发加载的事件
+// Load lazy view elements on user interaction and replay the event that triggered loading.
 const INTERACTION_EVENTS = ['pointerdown', 'click', 'focusin', 'keydown', 'input'];
 
 export const lazyElements = new Map<string, { load: () => Promise<unknown>; on: NonNullable<LazyOptions['on']> }>();
@@ -26,7 +26,7 @@ function loadElement(tag: string) {
 
 let pageLoaded: Promise<void> | undefined;
 
-/** `load` 事件后浏览器空闲时，避免和页面的其他资源竞争 */
+/** After the `load` event, avoid competing with other page resources when the browser is idle. */
 function whenPageLoaded() {
   pageLoaded ||= new Promise<void>((resolve) => {
     // https://bugs.webkit.org/show_bug.cgi?id=285049
@@ -50,7 +50,7 @@ function observeVisible(ele: Element) {
   intersectionObserver.observe(ele);
 }
 
-/** 按 `on` 选项安排加载服务端渲染（或者已经填入服务端内容）的元素 */
+/** Load elements with server-side rendering (or pre-filled server-side content) according to the `on` option. */
 function scheduleLoad(ele: Element) {
   const tag = ele.localName;
   if (customElements.get(tag)) return;
@@ -59,7 +59,7 @@ function scheduleLoad(ele: Element) {
   if (on === 'visible') observeVisible(ele);
 }
 
-/** 文档中服务端渲染的元素，包括开放的 ShadowRoot（例如声明式 Shadow DOM）中的元素 */
+/** Elements rendered on the server, including those in open ShadowRoots (e.g., declarative Shadow DOM). */
 function queryDeep(root: ParentNode, tag: string, result: Element[] = []) {
   for (const ele of root.querySelectorAll('*')) {
     if (ele.localName === tag) result.push(ele);
@@ -75,18 +75,18 @@ async function onInteraction(event: Event) {
   const path = event.composedPath();
   const host = path.find(isLazy);
   if (!host) return;
-  // 加载后重新派发，避免其他监听器收到两次；
-  // 合成的 `click` 也会触发默认行为（例如链接导航），其他事件的默认行为（例如输入）需要保留
+  // Redispatch after loading to prevent other listeners from receiving it twice.
+  // Synthetic `click` events also trigger the default behavior (e.g., link navigation). Default behavior for other events (e.g., input) must be preserved.
   event.stopImmediatePropagation();
   if (event.type === 'click') event.preventDefault();
   await loadElement(host.localName);
-  // 加载前元素没有监听器，重新派发给原来的目标
+  // No listeners on the element before loading. Redispatch to the original target
   path[0].dispatchEvent(new (event.constructor as typeof Event)(event.type, event));
 }
 
 /**
- * 客户端创建的元素（例如客户端导航）没有服务端渲染的内容，和纯服务端元素一样从服务端获取，
- * 然后和服务端渲染的元素一样按 `on` 选项加载元素代码并水合
+ * Elements created by the client (e.g., client navigation) that contain no server-rendered content are fetched just like server-only elements.
+ * Then, like server-rendered elements, load the element code and hydrate it according to the `on` option.
  */
 async function fillElement(ele: Element) {
   await fillContent(ele);
@@ -94,12 +94,12 @@ async function fillElement(ele: Element) {
 }
 
 async function fillContent(ele: Element) {
-  // 已经有服务端渲染的内容，例如获取的内容中嵌套的延时视图元素
+  // Server-rendered content is already present, such as lazy view elements nested within fetched content.
   if (ele.hasAttribute(SSR_SERVER)) return;
   const source = await loadServerElement(getServerElementParams(ele));
-  // 获取期间用户交互加载了元素代码，已经由客户端渲染
+  // User interaction already loaded the element code while fetching, so the client has already rendered it.
   if (!source || customElements.get(ele.localName)) return;
-  // 状态在水合时恢复，标记在升级时移除，移动元素时不会重新获取
+  // State is restored upon hydration and marked as removed upon upgrade. Elements are not reacquired during movement.
   for (const name of [SSR_STATE, SSR_SERVER]) {
     const value = source.getAttribute(name);
     if (value !== null) ele.setAttribute(name, value);
@@ -108,7 +108,7 @@ async function fillContent(ele: Element) {
 }
 
 function onMutation(records: MutationRecord[]) {
-  // 合并成一个选择器，每个添加的节点只查找一次
+  // Merge into a single selector. Each added node is queried only once.
   const selector = [...lazyElements.keys()].filter((tag) => !customElements.get(tag)).join();
   if (!selector) return;
   for (const { addedNodes } of records) {
@@ -120,10 +120,10 @@ function onMutation(records: MutationRecord[]) {
   }
 }
 
-// 注册了延时视图元素才观察
+// Observe only after the lazy view element is registered
 let observer: MutationObserver | undefined;
 
-/** 观察容器中客户端创建的延时视图元素，例如新创建的 ShadowRoot 和水合的容器 */
+/** Observe lazy view elements created by clients within the container, such as newly created ShadowRoots and hydrated containers. */
 export function observeLazyRoot(root: Node) {
   observer?.observe(root, { childList: true, subtree: true });
 }
@@ -141,9 +141,9 @@ function init() {
 }
 
 /**
- * 注册延时视图元素，客户端构建时 `@lazy()` 标记的元素模块会被改写成调用这个方法，`options` 是 `@lazy()` 的参数
+ * Register lazy view elements. During client construction, elements modules marked with `@lazy()` are rewritten to invoke this method, with `options` being the parameters of `@lazy()`.
  *
- * 按 `on` 选项加载元素代码，客户端创建的元素先从服务端获取 HTML
+ * Load element code via the `on` option, with client-created elements first retrieving HTML from the server.
  */
 export function defineLazy(tag: string, load: () => Promise<unknown>, { on = 'interaction' }: LazyOptions = {}) {
   lazyElements.set(tag, { load, on });

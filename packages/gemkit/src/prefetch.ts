@@ -8,9 +8,9 @@ import { needServerData } from './navigation';
 import { matchRoutes } from './route';
 
 /**
- * 预取路径（不包含语言前缀）的 layout 和页面模块、服务端数据和纯服务端元素
+ * Prefetch paths (excluding language prefixes) for layout and page modules, server data, and pure server elements
  *
- * 和导航时一样复用已显示的 layout 的数据，只有它的服务端数据时不需要请求
+ * Reuse displayed layout data as in navigation. No request needed when server-side data is available.
  */
 function prefetch(path: string, search: string) {
   const routes = matchRoutes(path);
@@ -19,7 +19,7 @@ function prefetch(path: string, search: string) {
   prefetchElements(path, search);
 }
 
-// 指向站内页面的链接，返回不包含语言前缀的路径
+// Links pointing to internal pages return paths without the language prefix
 function getLinkTarget(event: Event) {
   const link = event.composedPath().find((node) => node instanceof GemLinkElement);
   if (!link || link.target === '_blank') return;
@@ -28,7 +28,7 @@ function getLinkTarget(event: Event) {
   return { path: trimTrailingSlash(url.pathname), search: url.search };
 }
 
-/** 链接 hover 或获得焦点时预取 */
+/** Prefetch when link is hovered or focused */
 export function startPrefetch() {
   const onIntent = (event: Event) => {
     const target = getLinkTarget(event);

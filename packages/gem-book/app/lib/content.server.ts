@@ -46,7 +46,7 @@ const readDirConfig = (dir: string): FrontMatter => {
 const readMd = (file: string) => fm<FrontMatter>(fs.readFileSync(file, 'utf8'));
 
 /**
- * 文档的内容，只有标题的文档使用默认语言中同一路径的文档翻译
+ * The content of the document uses translation from the document at the same path in the default language if the document contains only a title.
  */
 async function getBody(lang: string, file: string, body: string) {
   if (lang === defaultLanguage || !isUntranslated(body)) return body;
@@ -63,13 +63,13 @@ const getTitle = (file: string) => {
     attributes.hero?.title ||
     (heading && parseTitle(heading).text) ||
     parseFilename(path.basename(file, '.md')).title;
-  // 标题中可能有 Markdown，例如 `` `<dy-button>` ``
+  // The title might contain Markdown, for example `` `<dy-button>` ``
   return capitalize(toText(renderInline(title)));
 };
 
 type Entry = { name: string; isDir: boolean };
 
-// index 优先，都有编号时按编号，其次目录优先，有编号的优先，`reverse` 时除了 index 都反过来
+// Index takes priority. When both have numbers, sort by number. Otherwise, directory takes priority, with numbered items preferred. In reverse mode, all except index are reversed.
 function compareEntry(a: Entry, b: Entry, reverse = false) {
   if (isIndexFile(a.name)) return -1;
   if (isIndexFile(b.name)) return 1;
@@ -85,13 +85,13 @@ interface LangContent {
   sidebar: SidebarItem[];
   sections: Section[];
   nav: LinkItem[];
-  /** key 是页面路径 */
+  /** The key is the page path. */
   files: Map<string, string>;
-  /** frontmatter 中 `redirect` 的页面，key 是页面路径，值是跳转的页面路径 */
+  /** In frontmatter, a page with `redirect`: the key is the page path, and the value is the destination page path. */
   redirects: Map<string, string>;
 }
 
-/** 扫描语言目录，`version` 是旧版本，开发时每次都重新扫描，文档增删后刷新即可 */
+/** Scan the language directory; `version` refers to the old version, and a full scan is performed each time during development. Simply refresh after adding or removing documentation. */
 function scanLang(lang: string, version = ''): LangContent {
   const root = getLangDir(lang, version);
   const files = new Map<string, string>();
@@ -99,7 +99,7 @@ function scanLang(lang: string, version = ''): LangContent {
   const sections: Section[] = [];
   const nav: (LinkItem & { order: number })[] = [];
 
-  /** 目录中的文件，`config.yml` 的 `groups` 将文件分组显示，没有分组的文件在后面 */
+  /** Files in the directory are grouped in the `config.yml` `groups` section; ungrouped files are displayed at the end. */
   const scan = (dir: string): SidebarItem[] => {
     const config = readDirConfig(dir);
     const names = fs.readdirSync(dir);
@@ -112,7 +112,7 @@ function scanLang(lang: string, version = ''): LangContent {
         members.filter((member) => fs.existsSync(path.join(dir, member))),
         config,
       );
-      // 没有标题的分组直接显示
+      // Groups without titles are displayed directly
       if (!title) return children;
       return children.length ? [{ title, children }] : [];
     });
@@ -128,18 +128,18 @@ function scanLang(lang: string, version = ''): LangContent {
       .flatMap((entry): SidebarItem[] => {
         const file = path.join(dir, entry.name);
         const relFile = getRelFile(lang, file);
-        // 没有开启多语言时，旧版本的目录在最新版本的目录中
+        // When multilingual feature is not enabled, the old version's directory exists within the new version's directory.
         if (entry.isDir && versions.some((v) => file === getLangDir(lang, v))) return [];
         if (entry.isDir) {
           const { title, sidebarIgnore, isNav, navTitle, navOrder = 100 } = readDirConfig(file);
           const children = scan(file);
           const item = { title: title || capitalize(parseFilename(entry.name).title), children };
           if (sidebarIgnore || !children.length) return [];
-          // `isNav` 的目录是独立的一部分文档，只在导航中显示
+          // The `isNav` directory is a standalone section of the documentation, displayed only in the navigation.
           if (isNav) {
             const link = toPagePath(relFile);
             sections.push({ link, items: children });
-            // 导航显示目录，没有 index 时跳转到第一个页面
+            // Navigation displays the directory. If no index is present, redirect to the first page.
             const [first] = flatLinks(children);
             if (first.link !== link) redirects.set(link, first.link);
             nav.push({ title: navTitle || item.title, link, order: navOrder });
@@ -156,13 +156,13 @@ function scanLang(lang: string, version = ''): LangContent {
         files.set(link, file);
         const item = { title: getTitle(file), link };
         if (isNav) nav.push({ title: navTitle || item.title, link, order: navOrder });
-        // 首页模式中首页不在侧边栏中显示
+        // In home mode, the home page is not displayed in the sidebar.
         return sidebarIgnore || isHomePage(link) ? [] : [item];
       });
 
-  // 旧版本可能没有该语言
+  // The previous version might not have supported this language.
   const sidebar = fs.existsSync(root) ? scan(root) : [];
-  // 没有首页时跳转到第一个页面
+  // Redirect to the first page when no homepage exists.
   const home = version ? `/${version}` : '/';
   const [first] = files.keys();
   if (first && !files.has(home) && !redirects.has(home)) redirects.set(home, first);
@@ -172,7 +172,7 @@ function scanLang(lang: string, version = ''): LangContent {
 
 const ICON_LINKS = ['github', 'gitlab', 'twitter', 'discord'];
 
-/** 版本的导航和侧边栏，导航包括配置的站内链接 */
+/** Version navigation and sidebar with navigation including configured site links */
 function getContent(lang: string, version = ''): Content {
   const { sidebar, sections, nav } = scanLang(lang, version);
   return { sidebar, sections, nav: [...nav, ...__GEM_BOOK_NAV__.filter(({ link }) => !isURL(link))] };
@@ -202,7 +202,7 @@ export function getSite(lang: string): Site {
   };
 }
 
-/** 预渲染的页面路径，包括跳转的页面，语言前缀由 gemkit 添加 */
+/** Prerendered page paths including redirected pages. Language prefix added by gemkit */
 export function getPagePaths(lang: string) {
   return ['', ...versions].flatMap((version) => {
     const { files, redirects } = scanLang(lang, version);
@@ -213,7 +213,7 @@ export function getPagePaths(lang: string) {
 export const getRedirect = (lang: string, pagePath: string) =>
   scanLang(lang, getVersion(pagePath)).redirects.get(pagePath);
 
-/** 旧版本的页面在最新版本中对应的页面，没有时是首页 */
+/** The page corresponding to the old version page in the new version. If it does not exist, defaults to the homepage. */
 function getOldVersion(lang: string, pagePath: string): Doc['oldVersion'] {
   const version = getVersion(pagePath);
   if (!version) return;
@@ -221,7 +221,7 @@ function getOldVersion(lang: string, pagePath: string): Doc['oldVersion'] {
   return { name: version, latest: scanLang(lang).files.has(latest) ? latest : '/' };
 }
 
-/** 编辑链接和最后修改时间，读取本地 git 仓库，没有提交的文件没有最后修改时间 */
+/** Edit link and last modified time read from the local Git repository; uncommitted files have no last modified time. */
 function getGitInfo(file: string): Pick<Doc, 'editUrl' | 'lastUpdated'> {
   const repoPath = github && getRepoPath(file);
   if (!repoPath) return {};
@@ -231,7 +231,7 @@ function getGitInfo(file: string): Pick<Doc, 'editUrl' | 'lastUpdated'> {
   return { editUrl, lastUpdated: { date, message, url: getRepoUrl('commit', hash) } };
 }
 
-/** 首页的 hero 和 features，描述是 Markdown */
+/** Hero and features descriptions on the homepage are in Markdown format. */
 function getHome({ hero, features }: FrontMatter, ctx: MarkdownContext): Home {
   return {
     hero: hero && {
@@ -243,7 +243,7 @@ function getHome({ hero, features }: FrontMatter, ctx: MarkdownContext): Home {
       })),
     },
     features: features?.map(({ icon, title, desc }) => ({
-      // 少于 3 个字符的图标是 emoji
+      // Icons with fewer than 3 characters are emojis.
       icon: icon && [...icon].length > 3 ? toAssetUrl(icon, ctx) : icon,
       title,
       desc: renderInline(desc),
@@ -251,10 +251,10 @@ function getHome({ hero, features }: FrontMatter, ctx: MarkdownContext): Home {
   };
 }
 
-/** 页面对应的文档文件 */
+/** Document file corresponding to the page */
 export const getDocFile = (lang: string, pagePath: string) => scanLang(lang, getVersion(pagePath)).files.get(pagePath);
 
-/** 第一段文本，最多 160 个字符 */
+/** First text segment, at most 160 characters */
 function getExcerpt(html: string) {
   const text = toText(html.match(/<p>([\s\S]*?)<\/p>/)?.[1] || '')
     .replace(/\s+/g, ' ')
@@ -287,7 +287,7 @@ export async function getDoc(lang: string, pagePath: string): Promise<Doc | unde
   };
 }
 
-/** 每个链接所在的目录的标题 */
+/** The title of the directory containing each link */
 function getDirTitles(items: SidebarItem[], parents: string[] = [], result = new Map<string, string[]>()) {
   for (const { title, link, children } of items) {
     if (link) result.set(link, parents);
@@ -296,7 +296,7 @@ function getDirTitles(items: SidebarItem[], parents: string[] = [], result = new
   return result;
 }
 
-/** 本地搜索的索引，页面和二级标题分别是一项，内容是 Markdown 渲染后的文本（不展开插件） */
+/** Index for local search: each page and secondary heading is an entry, with content as Markdown-rendered text (without plugin expansion) */
 export function getSearchIndex(lang: string) {
   const { files, sidebar, sections } = scanLang(lang);
   const dirTitles = getDirTitles([...sidebar, ...sections.flatMap(({ items }) => items)]);
@@ -328,7 +328,7 @@ export function getSearchIndex(lang: string) {
   return result;
 }
 
-/** 侧边栏的链接按顶层目录分组，顶层的链接在最前面 */
+/** Sidebar links are grouped by top-level directory, with top-level links appearing first. */
 function groupLinks(items: SidebarItem[]) {
   const top = items.filter(({ link }) => link) as LinkItem[];
   const groups = items
@@ -338,8 +338,8 @@ function groupLinks(items: SidebarItem[]) {
 }
 
 /**
- * 给 LLM 的文件：`llms.txt` 是所有页面的链接，`llms-full.txt` 是所有页面的内容，
- * 每个页面的 Markdown 展开了插件，key 是地址
+ * File `llms.txt` contains links to all pages, `llms-full.txt` contains the full content of all pages.
+ * Each page's Markdown has plugins expanded, keyed by URL.
  */
 export async function getLlms(lang: string) {
   const { files, sidebar, sections } = scanLang(lang);
@@ -353,7 +353,7 @@ export async function getLlms(lang: string) {
     }
     const body = await getBody(lang, file, rawBody);
     const content = await renderLlmMarkdown(body, { lang, relFile: getRelFile(lang, file) });
-    // 首页模式的首页可能没有一级标题
+    // The homepage of the home mode might not have a top-level heading.
     pages[toMarkdownUrl(lang, link)] = /^#\s/m.test(content) ? content : `# ${getTitle(file)}\n\n${content}`;
   }
   const lines = [`# ${__GEM_BOOK_CONFIG__.title}`, ''];

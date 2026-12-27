@@ -163,7 +163,7 @@ async function initialize() {
   connection.sendNotification('initialized', {});
 }
 
-// 启动语言服务器执行命令
+// Start language server execution command
 function withServer<T extends unknown[]>(fn: (...args: T) => Promise<void>) {
   return async (...args: T) => {
     const server = spawn(process.execPath, [path.join(import.meta.dirname, 'bin.js')], {
@@ -171,7 +171,7 @@ function withServer<T extends unknown[]>(fn: (...args: T) => Promise<void>) {
       stdio: ['pipe', 'pipe', 'inherit'],
     });
     connection = createMessageConnection(new StreamMessageReader(server.stdout), new StreamMessageWriter(server.stdin));
-    // 服务器发给客户端的请求（例如 `workspace/configuration`）
+    // Requests sent from the server to the client (e.g. `workspace/configuration`)
     connection.onRequest(() => null);
     connection.listen();
 
@@ -263,7 +263,7 @@ program
   .action(
     withServer(async (position: string, newName: string) => {
       const params = parsePosition(position);
-      // 和编辑器一样先检查能否重命名
+      // As with the editor, check first if renaming is possible.
       const prepare = await connection.sendRequest('textDocument/prepareRename', params).catch((err: Error) => {
         throw new Error(`Cannot rename: ${err.message}`);
       });

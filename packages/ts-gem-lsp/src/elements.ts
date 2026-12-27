@@ -13,7 +13,7 @@ const DEFAULT_ELEMENT_DEFINE_RULES = {
   '*Element': '*',
 };
 
-// 依赖中的声明文件没有装饰器，根据类名推断标签名
+// The declaration file in dependencies does not have decorators. Infer tag name from class name.
 export class ElementDefineRules {
   #map = new Map<RegExp, string>();
 
@@ -59,7 +59,7 @@ export function getTagFromDecorator(node: ClassDeclaration) {
   }
 }
 
-/** 跨快照使用，只保存纯数据，使用时从当前快照重新获取节点 */
+/** For cross-snapshot usage, store only pure data. When used, retrieve nodes from the current snapshot. */
 export interface ElementRef {
   tag: string;
   fileName: string;
@@ -71,11 +71,11 @@ export interface ElementData {
   node: ClassDeclaration;
   description: string;
   attributes: IAttributeData[];
-  /** 属性名对应的字面量联合类型的值 */
+  /** The value of the literal union type corresponding to the property name */
   values: Map<string, string[]>;
 }
 
-// 编译器内置的 lib 文件不会定义元素，跳过以减少传输
+// The built-in lib file from the compiler does not define elements. Skip them to reduce transmission.
 const isLibFile = (fileName: string) => /\/lib\.[\w.]+\.d\.ts$/.test(fileName);
 
 const isDefineCallee = (node: Node) =>
@@ -86,10 +86,10 @@ const isDefineCallee = (node: Node) =>
       node.expression.text === 'customElements' &&
       node.name.text === 'define';
 
-/** `customElements.define('tag', Cls)` 和 gemkit 的 `defineElement('tag', Cls)` 定义的元素，类名对应的标签名 */
+/** The element class name corresponding to the tag name defined by `customElements.define('tag', Cls)` and gemkit's `defineElement('tag', Cls)` */
 function getDefinedTags(file: SourceFile) {
   const tags = new Map<string, string>();
-  // 声明文件中没有函数调用
+  // The declaration file has no function calls
   if (file.isDeclarationFile) return tags;
   file.forEachChild(function visit(node): undefined {
     if (ts.ast.isCallExpression(node) && isDefineCallee(node.expression)) {
@@ -115,19 +115,19 @@ function findElementRefs(file: SourceFile, rules: ElementDefineRules) {
 }
 
 interface ProjectElements {
-  /** 文件中定义的元素 */
+  /** Elements defined in the file */
   files: Map<string, ElementRef[]>;
   elements: Map<string, ElementRef>;
-  /** 修改过的文件 URI */
+  /** Modified file URI */
   changed: Set<string>;
-  /** 串行更新，避免并发请求重复扫描 */
+  /** Serial update to avoid concurrent requests from performing duplicate scans */
   queue: Promise<unknown>;
 }
 
 /**
- * 项目中定义的所有元素
+ * All elements defined in the project
  *
- * 宿主在文件修改时调用 `invalidate`，每次请求只重新扫描修改过的文件和新增的文件
+ * Host calls `invalidate` when files are modified. Each request re-scans only the modified and newly added files.
  */
 export class ElementIndex {
   #getRules: () => ElementDefineRules;
@@ -138,7 +138,7 @@ export class ElementIndex {
     this.#getRules = getRules;
   }
 
-  /** 不传 URI 时全部重新扫描 */
+  /** Scan all resources when URI is not provided. */
   invalidate(uri?: string) {
     if (uri === undefined) return this.#projects.clear();
     for (const state of this.#projects.values()) state.changed.add(uri);
@@ -197,7 +197,7 @@ export function getBuiltInAttributes() {
   return [...BUILT_IN_ATTRIBUTES, ...BUILT_IN_ATTRS_AND_EVENTS];
 }
 
-/** 从当前快照获取元素类声明 */
+/** Retrieve element class declarations from the current snapshot */
 export async function getElementNode(project: Project, ref: ElementRef) {
   const file = await project.program.getSourceFile(ref.fileName);
   return file?.statements.find(
@@ -218,7 +218,7 @@ async function getTagNameMapType(project: Project, location: SourceFile, name: s
 }
 
 /**
- * 标签对应的元素类型，内置元素使用 lib 中的 `HTMLElementTagNameMap` `SVGElementTagNameMap`
+ * The element type corresponding to the tag, using built-in elements from `HTMLElementTagNameMap` and `SVGElementTagNameMap` in the lib.
  */
 export async function resolveElementType(
   project: Project,
@@ -259,7 +259,7 @@ export async function getElementData(project: Project, ref: ElementRef): Promise
     checker.getNumberType(),
     checker.getBooleanType(),
   ]);
-  // 继承自 DOM 接口的属性有几百个，获取声明节点需要传输 lib 文件，所以先用节点类型过滤
+  // There are hundreds of properties inherited from the DOM interface. Fetching declared nodes requires transferring the lib file, so we first apply node type filtering.
   const props = (await classType.getApparentProperties()).filter(
     (prop) => prop.valueDeclaration?.kind === ts.ast.SyntaxKind.PropertyDeclaration,
   );
@@ -288,22 +288,22 @@ export async function getElementData(project: Project, ref: ElementRef): Promise
       const { name } = prop;
       if (unionValues) values.set(name, unionValues);
       if (type?.id === booleanType.id) {
-        // 一般是 boolean attribute
+        // Generally a boolean attribute
         attributes.push({ name, description, valueSet: 'v' }, { name: `?${name}`, description });
       } else if (type?.id === stringType.id || type?.id === numberType.id || unionValues) {
-        // 一般是 attribute
+        // Generally an attribute
         attributes.push({ name, description });
       }
       if (declaration.type?.getText().startsWith('Emitter')) {
-        // 自定义事件
+        // Custom event
         attributes.push({ name: `@${camelToKebabCase(name)}`, description });
       } else {
-        // 其他属性都能用 `.` 赋值
+        // All other properties can be assigned using `.`
         attributes.push({ name: `.${name}`, description });
       }
     }),
   );
-  // 添加原生全局事件
+  // Add native global events
   attributes.push(...BUILT_IN_ATTRS_AND_EVENTS.filter((e) => e.name.startsWith('@')));
 
   const description = classSymbol ? await classSymbol.getDocumentationComment(checker) : '';

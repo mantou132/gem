@@ -12,7 +12,7 @@ interface CacheItem<T> {
 }
 
 /**
- * 过期的不能自动清理，但超出最大容量时会被修剪
+ * Expired items are not automatically cleaned up, but they are trimmed when the maximum capacity is exceeded.
  */
 export class Cache<T = any> {
   #max: number;
@@ -60,7 +60,7 @@ export class Cache<T = any> {
       return init && this.set(key, init(key));
     }
     const { timestamp, value } = cache;
-    // 过期重新生成
+    // Expiry: regenerate
     if (Date.now() - timestamp > this.#maxAge) {
       this.#addedLinked.delete(value);
       this.#reverseMap.delete(value);
@@ -70,7 +70,7 @@ export class Cache<T = any> {
     if (this.#renewal) {
       cache.timestamp = Date.now();
     }
-    // 调整下位置
+    // Adjust the position.
     this.#addedLinked.add(value);
     return value;
   }

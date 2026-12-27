@@ -22,7 +22,7 @@ export function listen(element, props, events) {
 `;
 
 /**
- * Svelte 5 组件实例只能导出函数，所以 getter 也导出成同名函数
+ * Svelte 5 component instances can only export functions, so getters are exported as functions with the same name.
  */
 function getSvelteComponent(detail: ElementDetail) {
   const { events, methods, getters } = getComponentInfo(detail);

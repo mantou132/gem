@@ -1,7 +1,7 @@
 /// <reference path="./env.d.ts" />
 
 /**
- * 插件的公开 API（`gem-book/plugin`），全站插件和本地的 `<gbp-import>` 模块可以使用
+ * The plugin's public API (`gem-book/plugin`), accessible to all site plugins and the local `<gbp-import>` module.
  */
 import { createStore } from '@mantou/gem';
 
@@ -14,25 +14,25 @@ export type { Content, Doc, Heading, LinkItem, SidebarItem, Site, SiteConfig } f
 export { getGlobal } from './lib/utils';
 
 export interface BookState {
-  /** 网站配置 */
+  /** Website configuration */
   config: SiteConfig;
-  /** 当前语言 */
+  /** Current language */
   lang: string;
-  /** 当前页面的路径，不包括语言前缀，例如 `/v1/guide` */
+  /** The current page path, excluding the language prefix, e.g. `/v1/guide` */
   path: string;
-  /** 当前页面所在的旧版本，最新版本为空 */
+  /** The old version of the current page. The latest version is empty. */
   version: string;
-  /** 网站的导航和侧边栏，包括旧版本的 */
+  /** Website navigation and sidebar, including the old version */
   site?: Site;
-  /** 当前文档，不是文档页面（例如 404）时为空 */
+  /** The current document is not a document page (e.g. 404) and is empty. */
   doc?: Doc;
 }
 
 /**
- * 网站和当前页面的数据，服务端渲染时也可以使用，切换页面时更新，
- * 元素使用 `@connectStore(bookStore)` 跟随更新
+ * Website and current page data, usable during server-side rendering, updated upon page navigation.
+ * Elements use `@connectStore(bookStore)` to stay synchronized with updates.
  */
-// 布局和页面在渲染前根据自己的数据更新，服务端和客户端的值一样，指定 key 为空，不需要同步到客户端
+// Layout and page update their data before rendering. Server and client values match, so pass an empty key to skip syncing to the client.
 export const bookStore = createStore<BookState>(
   { config: __GEM_BOOK_CONFIG__, lang: '', path: '', version: '', site: undefined, doc: undefined },
   undefined,

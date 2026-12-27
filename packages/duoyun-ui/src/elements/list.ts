@@ -21,7 +21,7 @@ export type Item = {
 };
 
 const itemStyle = css({
-  // 避免该样式干扰用户样式
+  // Avoid this style from interfering with user styles
   item: styled`
     display: flex;
     align-items: center;

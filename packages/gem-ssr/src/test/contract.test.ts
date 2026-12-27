@@ -20,10 +20,10 @@ import {
 import { t } from './utils';
 
 // ---------------------------------------------------------------------------
-// 辅助元素定义
+// Helper element definitions
 // ---------------------------------------------------------------------------
 
-// 嵌套用的内层 shadow 元素
+// Inner shadow element used for nesting
 @customElement('contract-inner')
 @shadow()
 export class ContractInnerElement extends GemElement {
@@ -41,7 +41,7 @@ export class ContractOtherElement extends GemElement {
   };
 }
 
-// 嵌套用的外层 light 元素，包含 contract-inner
+// Outer light element used for nesting, containing contract-inner
 const outerStyle = css`
   :scope {
     display: block;
@@ -70,7 +70,7 @@ export class ContractOuterElement extends GemElement {
   };
 }
 
-// store 联动元素
+// Store-connected element
 const contractStore = createStore({ value: 'store-val' });
 
 @customElement('contract-store')
@@ -83,105 +83,107 @@ export class ContractStoreElement extends GemElement {
 }
 
 // ---------------------------------------------------------------------------
-// 1. 基础 ChildPart 标记
+// 1. Base ChildPart marker
 // ---------------------------------------------------------------------------
 
-test('primitive ChildPart: 文本绑定有 lit-part 注释包裹', async ({ assert: { snapshot } }) => {
+test('primitive ChildPart: wraps text bindings in lit-part comments', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<span>${'hello'}</span>`));
 });
 
-test('primitive ChildPart: 文本绑定', async ({ assert: { snapshot } }) => {
+test('primitive ChildPart: renders text values', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<span>a${'b'}c</span>`));
 });
 
-test('primitive ChildPart: 数字绑定', async ({ assert: { snapshot } }) => {
+test('primitive ChildPart: renders numeric values', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<span>${42}</span>`));
 });
 
-test('primitive ChildPart: 多个并列绑定各自有独立注释', async ({ assert: { snapshot } }) => {
+test('primitive ChildPart: gives adjacent bindings separate markers', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<div>${'first'}<hr />${'second'}</div>`));
 });
 
-test('primitive ChildPart: null/undefined 绑定输出空内容但保留注释边界', async ({ assert: { snapshot } }) => {
+test('primitive ChildPart: preserves empty boundaries for null and undefined', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<div>${null}${undefined}</div>`));
 });
 
 // ---------------------------------------------------------------------------
-// 2. 嵌套模板 / 子 TemplateResult
+// 2. Nested templates / Sub TemplateResult
 // ---------------------------------------------------------------------------
 
-test('nested TemplateResult: 子模板也有 lit-part 注释', async ({ assert: { snapshot } }) => {
+test('nested TemplateResult: marks child templates with lit-part comments', async ({ assert: { snapshot } }) => {
   const inner = html`<em>${'world'}</em>`;
   snapshot(await t(html`<div>${inner}</div>`));
 });
 
-test('nested TemplateResult: 三层嵌套', async ({ assert: { snapshot } }) => {
+test('nested TemplateResult: preserves three levels of nesting', async ({ assert: { snapshot } }) => {
   const c = html`<b>${'c'}</b>`;
   const b = html`<i>${c}</i>`;
   snapshot(await t(html`<div>${b}</div>`));
 });
 
 // ---------------------------------------------------------------------------
-// 3. 列表（iterable）
+// 3. List (iterable)
 // ---------------------------------------------------------------------------
 
-test('iterable ChildPart: 数组每项都有 lit-part 注释', async ({ assert: { snapshot } }) => {
+test('iterable ChildPart: marks each array item with lit-part comments', async ({ assert: { snapshot } }) => {
   const items = ['a', 'b', 'c'];
   snapshot(await t(html`<ul>${items.map((i) => html`<li>${i}</li>`)}</ul>`));
 });
 
-test('iterable ChildPart: 空数组保留注释边界', async ({ assert: { snapshot } }) => {
+test('iterable ChildPart: preserves the boundaries of an empty array', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<ul>${([] as string[]).map((i) => html`<li>${i}</li>`)}</ul>`));
 });
 
 // ---------------------------------------------------------------------------
-// 4. AttributePart / PropertyPart 标记
+// 4. AttributePart / PropertyPart tag
 // ---------------------------------------------------------------------------
 
-test('AttributePart: 动态 attribute 的元素有 data-lit-bound 标记', async ({ assert: { snapshot } }) => {
+test('AttributePart: marks elements with dynamic attributes using data-lit-bound', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<div title=${'hello'} class="static"></div>`));
 });
 
-test('AttributePart: 多个动态 attribute', async ({ assert: { snapshot } }) => {
+test('AttributePart: renders multiple dynamic attributes', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<input type="text" .value=${'val'} ?disabled=${false} />`));
 });
 
 // ---------------------------------------------------------------------------
-// 5. Shadow DOM 内部标记
+// 5. Internal markup within the Shadow DOM
 // ---------------------------------------------------------------------------
 
-test('shadow DOM: shadowroot template 内有 lit-part 注释', async ({ assert: { snapshot } }) => {
+test('shadow DOM: places lit-part comments inside the shadow root template', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<contract-inner label="test"></contract-inner>`));
 });
 
 // ---------------------------------------------------------------------------
-// 6. Light DOM 自定义元素（contract-outer）
+// 6. Light DOM Custom Elements (contract-outer)
 // ---------------------------------------------------------------------------
 
-test('light DOM 元素: 渲染内容有 lit-part 注释', async ({ assert: { snapshot } }) => {
+test('light DOM: wraps rendered content in lit-part comments', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<contract-outer title="hello" .items=${['x', 'y']}></contract-outer>`));
 });
 
 // ---------------------------------------------------------------------------
-// 7. 嵌套自定义元素（outer 包含 inner shadow）
+// 7. Nested custom elements (outer contains inner shadow)
 // ---------------------------------------------------------------------------
 
-test('nested custom elements: 外层 light + 内层 shadow 都有标记', async ({ assert: { snapshot } }) => {
+test('nested custom elements: marks both the outer light DOM and the inner shadow DOM', async ({
+  assert: { snapshot },
+}) => {
   snapshot(await t(html`<contract-outer title="nested" .items=${['a', 'b']}></contract-outer>`));
 });
 
 // ---------------------------------------------------------------------------
-// 8. connectStore 元素
+// 8. connectStore element
 // ---------------------------------------------------------------------------
 
-test('connectStore 元素: store 值绑定有 lit-part 注释', async ({ assert: { snapshot } }) => {
+test('connectStore: wraps store bindings in lit-part comments', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<contract-store></contract-store>`));
 });
 
 // ---------------------------------------------------------------------------
-// 9. 顶层 renderToString 包裹
+// 9. Top-level renderToString wrapper
 // ---------------------------------------------------------------------------
 
-test('顶层输出: 整个输出被根 lit-part 注释包裹', async ({ assert: { snapshot } }) => {
+test('root template: wraps the entire output in lit-part comments', async ({ assert: { snapshot } }) => {
   snapshot(await t(html`<span>root</span>`));
 });

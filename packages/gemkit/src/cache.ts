@@ -1,4 +1,4 @@
-// 客户端获取和缓存服务端的数据：服务端渲染的数据、预取的请求、历史记录的缓存和数据文件
+// Client retrieves and caches data from the server: data rendered on the server, prefetch requests, cached history, and data files
 
 import { getUrlBarPath, history } from '@mantou/gem';
 
@@ -9,27 +9,27 @@ import type { DataFile, RouteData, RouteDataFile } from './types';
 
 declare const __webpack_hash__: string;
 
-/** 客户端构建的 hash，服务端渲染的内容带有生成它们的版本，开发时和测试中没有 */
+/** Client build hash. Server-rendered content includes version hashes generated during build, absent in development and testing environments. */
 const clientVersion = typeof __webpack_hash__ === 'string' ? __webpack_hash__ : undefined;
 
-/** 服务端的内容来自重新部署后的版本，当前页面的代码已经过时 */
+/** The server-side content comes from the version after redeployment. The code for the current page is outdated. */
 export class Outdated {}
 
-/** 服务端的内容和客户端的代码属于不同的版本时抛出 `Outdated`，开发时服务端没有版本 */
+/** Throw `Outdated` when the server-side content and client-side code are from different versions. No version is defined for the server during development. */
 export function checkVersion(version?: string) {
   if (version && version !== clientVersion) throw new Outdated();
 }
 
 /**
- * 重新加载当前地址，加载新版本的代码和内容，返回不会完成的 Promise，中断渲染；
- * 导航时地址已经是目标地址
+ * Reload the current address, load the new version of code and content, return a Promise that does not resolve, and interrupt rendering.
+ * The address is already the target address during navigation.
  */
 export function reload(): Promise<never> {
   location.reload();
   return new Promise(() => {});
 }
 
-/** 重新部署后旧的 chunk 不存在了，或者服务端的内容来自新的版本 */
+/** After redeployment, the old chunk no longer exists, or the server's content comes from the new version. */
 export const isOutdated = (err: unknown) =>
   err instanceof Outdated ||
   (err as Error)?.name === 'ChunkLoadError' ||
@@ -37,7 +37,7 @@ export const isOutdated = (err: unknown) =>
 
 let ssrResult: typeof ssrData.current | null | undefined;
 
-/** 服务端渲染时输出的数据，只在水合时使用 */
+/** The data output during server-side rendering is used only during hydration. */
 function getSSRResult() {
   if (ssrResult === undefined) {
     const script = document.getElementById(DATA_SCRIPT_ID);
@@ -47,7 +47,7 @@ function getSSRResult() {
   return ssrResult;
 }
 
-/** 读取服务端渲染时输出的数据，只在水合时使用，每个元素只使用一次 */
+/** Reads data output during server-side rendering, used only during hydration, with each element used exactly once. */
 export function takeSSRData(path: string, tag: string) {
   const ssrResult = getSSRResult();
   if (!ssrResult || ssrResult.path !== path || !(tag in ssrResult.data)) return;
@@ -56,13 +56,13 @@ export function takeSSRData(path: string, tag: string) {
   return { data };
 }
 
-/** 服务端渲染时出错的路由，水合时直接渲染错误页面 */
+/** Routes that fail during server-side rendering directly render an error page during hydration. */
 export const takeSSRError = (path: string) => (getSSRResult()?.path === path ? ssrResult!.error : undefined);
 
-// 预取的结果在这段时间内有效
+// The result of pre-fetching remains valid during this period.
 const PREFETCH_TTL = 30_000;
 
-// 预取的请求，key 是 URL，导航时只使用一次，避免使用过时的数据
+// Prefetched requests, key is URL. Used only once during navigation to avoid using stale data
 const prefetched = new Map<string, { time: number; promise: Promise<any> }>();
 
 export function prefetchRequest(url: string, request: () => Promise<unknown>) {
@@ -72,7 +72,7 @@ export function prefetchRequest(url: string, request: () => Promise<unknown>) {
   }
   if (prefetched.has(url)) return;
   const promise = request();
-  // 没有使用的预取忽略错误
+  // Ignore errors for unused prefetches
   promise.catch(() => {});
   prefetched.set(url, { time: now, promise });
 }
@@ -83,19 +83,19 @@ export function takePrefetched<T>(url: string): Promise<T> | undefined {
   if (item && Date.now() - item.time < PREFETCH_TTL) return item.promise;
 }
 
-// 最多缓存的历史记录数量
+// Maximum number of cached history records
 const HISTORY_CACHE_SIZE = 50;
 
-/** 历史记录离开时的状态，`data` 是 layout 和页面的数据，key 是标签名，`elements` 是纯服务端元素的 HTML */
+/** History record of the state at the time of leaving; `data` contains layout and page data, `key` is the tab name, and `elements` is the HTML of server-only elements. */
 type HistoryEntry = { data: RouteData; elements: Record<string, string> };
 
-// 前进后退时恢复历史记录离开时的状态，不再请求，key 是历史记录的 key，导航到新的历史记录时总是重新请求
+// Restore history on forward/back navigation, revert to previous state on leave, no further requests. Key is the history key. Always re-request when navigating to a new history entry.
 const historyCache = new Map<string, HistoryEntry>();
 
-/** 历史记录的缓存，默认是当前的历史记录 */
+/** Cache for historical records, defaulting to current historical records */
 export const getHistoryEntry = (key = history.currentKey) => historyCache.get(key);
 
-/** 更新历史记录的缓存，`key` 是开始加载时的历史记录，加载期间可能已经导航，只保留最近更新的历史记录 */
+/** Update the cache of history records, where `key` represents the history at the time loading began. During loading, navigation may have occurred, so only retain the most recently updated history records. */
 export function updateHistoryEntry(key: string, update: (entry: HistoryEntry) => void) {
   const entry = historyCache.get(key) || { data: {}, elements: {} };
   update(entry);
@@ -104,46 +104,46 @@ export function updateHistoryEntry(key: string, update: (entry: HistoryEntry) =>
   if (historyCache.size > HISTORY_CACHE_SIZE) historyCache.delete(historyCache.keys().next().value!);
 }
 
-/** 缓存历史记录中 layout 或页面的数据 */
+/** Cache layout or page data from history records */
 export function cacheHistoryData(key: string, tag: string, data: unknown) {
   updateHistoryEntry(key, (entry) => {
     entry.data[tag] = data;
   });
 }
 
-/** 页面路径（不包含语言前缀）对应的数据文件 URL */
+/** Page path (excluding language prefix) corresponding data file URL */
 export const getFileUrl = (path: string, search: string, file?: string) =>
   getDataPath(trimTrailingSlash(getUrlBarPath(path)), file) + search;
 
-/** 获取页面的数据文件，静态托管时没有预渲染的页面没有数据文件，和没有匹配的路由一样是 404 */
+/** Retrieve page data file. During static hosting, pages without prerendering and without a matching route return 404, just like missing routes. */
 export async function fetchData(url: string, path: string): Promise<RouteDataFile> {
   const res = await fetch(url);
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`gemkit: failed to load data of \`${path}\``);
   const file: DataFile = await res.json();
   checkVersion(file.version);
-  // 服务端 `load` 中的跳转，预取时不跳转，使用数据时再跳转
+  // Defer redirects from server loaders until navigation consumes the prefetched data.
   if ('redirect' in file) throw new Redirect(302, file.redirect);
   return file;
 }
 
-/** 预取页面的服务端数据 */
+/** Prefetch page server-side data */
 export function prefetchServerData(path: string, search: string) {
   const url = getFileUrl(path, search);
   prefetchRequest(url, () => fetchData(url, path));
 }
 
-/** 客户端导航时获取页面的服务端数据，优先使用预取的请求 */
+/** Fetch server-side data when client navigates a page, preferring pre-fetched requests */
 export function fetchServerData(path: string, search: string) {
   const url = getFileUrl(path, search);
   return (takePrefetched<RouteDataFile>(url) || fetchData(url, path)).catch((err) => {
-    // 不能使用新版本的数据渲染旧的页面
+    // New version data cannot be used for rendering old pages.
     if (err instanceof Outdated) return reload();
     throw err;
   });
 }
 
-/** 预取的结果和历史缓存都不再使用，例如修改数据或者登录后 */
+/** The preloaded results and historical cache are no longer used, for example, after data modification or login. */
 export function clearClientCache() {
   prefetched.clear();
   historyCache.clear();

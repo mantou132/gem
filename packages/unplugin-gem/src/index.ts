@@ -36,13 +36,13 @@ const TRANSFORM_EXTENSIONS = /\.(?:[cm]?[jt]s|[jt]sx)(?:[?#].*)?$/;
 const require = createRequire(import.meta.url);
 const swcPluginPath = require.resolve('swc-plugin-gem');
 
-// Gem 读取 `@mantou/gem-ssr` 提供的 SSR 功能，客户端构建时替换成 `undefined` 后，SSR 代码会被压缩移除
-// 保持长度不变，不影响 sourcemap
+// Gem reads SSR functionality provided by `@mantou/gem-ssr`, and after replacing it with `undefined` during client-side build, the SSR code is minified and removed.
+// Keep length unchanged, without affecting sourcemap
 const SSR_HOOK = 'globalThis.__GEM_SSR__';
 const SSR_HOOK_REPLACEMENT = 'undefined'.padEnd(SSR_HOOK.length);
 
-// 客户端构建时改写 `@server()` `@lazy()` 标记的元素类，服务端构建时改写 `@client()` 标记的元素模块，
-// `?gem-lazy` 是延时视图元素真正的代码，无法判断构建目标时只添加 key
+// Rewrite element classes marked with `@server()` and `@lazy()` during client build, and rewrite element modules marked with `@client()` during server build.
+// `?gem-lazy` is the actual code for lazy view elements. A key is added only when the build target is not determinable.
 function getSsrTarget(ssr: boolean | undefined, isClient: boolean | undefined, id: string) {
   if (!ssr) return false;
   if (isClient === undefined) return true;
@@ -56,7 +56,7 @@ function getSsrTarget(ssr: boolean | undefined, isClient: boolean | undefined, i
  */
 export async function generateAutoImportDts({ autoImport, autoImportDts }: UnpluginGemOptions) {
   assertSwcPluginSupport();
-  // 插件创建时就会生成 dts，转换空模块即可
+  // DTS is generated at plugin creation. Simply convert an empty module.
   await transform('', {
     filename: 'auto-import.ts',
     jsc: {
@@ -75,7 +75,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
   const moduleInclude = toArray(options.include);
   const moduleExclude = toArray(options.exclude);
   let nonDomBuild = false;
-  // 无法判断时不移除 SSR 代码，也不改写元素，例如 Rollup
+  // Do not remove SSR code or rewrite elements when judgment is impossible, e.g. Rollup
   let clientBuild: boolean | undefined;
   let esbuildUsesEntryProxy = false;
 
@@ -93,7 +93,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
         if (!TRANSFORM_EXTENSIONS.test(id)) return;
         const filename = cleanId(id);
 
-        // 包括 `node_modules` 中的 Gem
+        // Include Gems from `node_modules`
         const isClient = meta.framework === 'vite' ? !transformOptions?.ssr : clientBuild;
         const stripped = isClient && code.includes(SSR_HOOK) ? code.replaceAll(SSR_HOOK, SSR_HOOK_REPLACEMENT) : code;
         const skip = () => (stripped === code ? undefined : { code: stripped, map: null });
@@ -118,7 +118,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
                 tsx: filename.endsWith('.tsx'),
                 jsx: filename.endsWith('.jsx'),
                 decorators: true,
-                // ES 装饰器允许 `@dec export class`，与 TypeScript 解析保持一致
+                // ES decorators allow `@dec export class`, consistent with TypeScript parsing.
                 decoratorsBeforeExport: true,
               },
               transform: {
@@ -151,7 +151,7 @@ export const unpluginFactory: UnpluginFactory<UnpluginGemOptions | undefined> = 
           });
 
           return {
-            // `unplugin` 的 esbuild 适配器用 `if (code)` 判断是否接管，空字符串（如服务端清空 `@client()` 模块）会回退到源码
+            // The esbuild adapter of `unplugin` uses `if (code)` to determine whether it takes over; for empty strings (e.g., server-side cleared `@client()` modules), it falls back to the original source.
             code: result.code || 'export {};',
             map: result.map,
           };

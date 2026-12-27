@@ -1,4 +1,4 @@
-// 如果使用的元素直接依赖 tap ui，可能需要手动导入下该主题
+// If the element directly depends on tap UI, manual import of the theme might be required.
 
 import { theme } from '@mantou/tap-ui/lib/theme';
 

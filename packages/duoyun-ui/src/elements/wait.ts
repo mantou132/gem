@@ -156,7 +156,7 @@ export class DuoyunWaitElement extends GemElement {
 
   state: ReturnType<typeof createState<State>>;
 
-  // 多个 promise 可能共享同一个 wait 元素，只能通过实例来判断是否结束
-  // 和其他 modal 元素一起使用时需通过 instance 来判断，避免 inert 设置错误
+  // Multiple promises may share the same wait element. Completion can only be determined by checking the instance.
+  // When used together with other modal elements, judgment must be made via the instance to prevent incorrect inert settings.
   removed = new Promise((res) => (this.#removedResolve = res));
 }
