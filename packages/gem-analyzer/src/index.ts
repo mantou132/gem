@@ -211,7 +211,7 @@ function parseElement(project: Project, declaration: ClassDeclaration) {
     const getter = isGetAccessorDeclaration(member);
     const setter = isSetAccessorDeclaration(member);
     if (!isMethod && !getter && !setter && !isPropertyDeclaration(member)) continue;
-    // Override retains only the implementation
+    // Keep only the implementation for overloads
     if (isMethod && !member.body) continue;
     const name = member.name.getText();
     if (isPrivateId(name)) continue;

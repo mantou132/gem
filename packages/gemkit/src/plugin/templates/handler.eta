@@ -3,5 +3,5 @@
 import { createHandler as createPlatformHandler } from <%= it.runtime %>;
 import renderer from './server';
 
-// The HTML template is generated on the client side after initialization and is passed in by the platform's entry point.
+// The HTML template exists only after the client build and is passed in by the platform entry.
 export const createHandler = (template: string) => createPlatformHandler(renderer, template);

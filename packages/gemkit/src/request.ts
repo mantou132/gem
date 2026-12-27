@@ -119,7 +119,7 @@ export function json<T>(data: T, init?: ResponseInit) {
   return Response.json(toJSONValue(data), init) as JSONResponse<T>;
 }
 
-// Service module corresponding to page and layout tag names on the server side
+// Server modules keyed by page and layout tag name
 let serverModules: ServerModules = {};
 
 export function setServerModules(modules: ServerModules) {
@@ -146,10 +146,10 @@ export function setClientErrorHandler(handler: AppClientModule['handleError']) {
 
 /** Current request status, each request has its own value */
 export const requestState = isolate<{
-  /** No prerendering during the process */
+  /** Unavailable during prerendering */
   request?: Request;
   cookies?: Cookies;
-  /** No prerendering during build time */
+  /** Unavailable during build-time prerendering */
   platform?: Platform;
   /** Set the page's URL and path without language prefix before executing `handle`. */
   url?: URL;
@@ -172,7 +172,7 @@ export const requestState = isolate<{
 /**
  * During server-side rendering, data for the page and layout is rendered and output to the page. During hydration, it is directly used. Each request has independent values.
  *
- * Without using store, avoid being treated as a store that requires synchronization.
+ * Does not use a store so it is not emitted as a synchronized store.
  */
 export const ssrData = isolate<{
   /** `error` is the route for errors */
@@ -208,7 +208,7 @@ export function setSSRError(path: string, err: RouteError) {
 
 /**
  * Convert to error page data. Unexpected error status code 500, hide error details in production environment.
- * Pass to `src/app.server.ts` or `src/app.client.ts`'s `handleError`, thrown during SSR to prevent serving error pages as rendered output.
+ * Pass to `src/app.server.ts` or `src/app.client.ts`'s `handleError`, thrown during prerendering to prevent emitting error pages as normal pages.
  */
 export function toErrorData(err: unknown): ErrorData {
   if (err instanceof HttpError) {
@@ -245,7 +245,7 @@ function createRequestEvent<T extends object>(hint: string, extra: T): RequestEv
   const { url, path, locals } = requestState;
   if (!url) throw new Error('gemkit: `getRequestEvent` can only be called in a server request');
   const get = <K extends 'request' | 'cookies'>(key: K) => {
-    // Marked during prerendering, `handle` reads without prerendering
+    // Also mark during prerendering so paths read by `handle` are not prerendered
     requestState.personal = true;
     const value = requestState[key];
     if (!value) throw new Error(`gemkit: \`${key}\` is not available when prerendering, ${hint}`);

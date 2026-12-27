@@ -167,7 +167,7 @@ const ssrMiddleware =
   };
 
 /**
- * The 404 page used in static hosting should not be rendered during prerendering in layout.
+ * The 404 page for static hosting is omitted if the layout cannot be prerendered.
  * Single-page application (root layout `ssr = false`) content and path-agnostic, outputs as `200.html` as a fallback page for all paths;
  * Applications with `ssr = false` output the shell page as `200.html`, with all routes rendered on the client side.
  * For paths without prerendering, such as dynamically rendered paths that render only on the client side
@@ -245,7 +245,7 @@ export function pluginGemkit(options: GemkitOptions = {}): RsbuildPlugin {
       if (isDev) {
         const watcher = fs.watch(srcDir, { recursive: true }, (_, filename) => {
           if (!filename || !/^(pages|locales)[/\\]|^app\./.test(filename)) return;
-          // Errors during editing (e.g., duplicate label names, temporary directory absence during renaming) should not cause the development server to exit.
+          // Errors during editing (e.g., duplicate tag names, temporary directory absence during renaming) should not cause the development server to exit.
           try {
             logWarnings(generate(rootPath, config).warnings);
           } catch (err) {

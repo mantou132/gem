@@ -7,7 +7,7 @@ type DevToolsHookStore = {
   customElementMap: Map<string, CustomElementConstructor>;
   currentElementsMap: Map<string, Element>;
   domAttrMutation?: MutationObserver;
-  /** The Performance panel gem is already installed. */
+  /** The Gem track in the Performance panel is already installed. */
   performanceTrack?: boolean;
 };
 declare global {

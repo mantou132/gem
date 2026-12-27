@@ -43,7 +43,7 @@ export function setRoutes(routes: Record<string, RouteItem<RouteInfo>[]>, error?
   errorPage = error?.data;
 }
 
-/** The label name for the layout of a child route. The root route has an empty string. */
+/** The tag name of the layout owning the child routes. The root route has an empty string. */
 export const isOwner = (tag: string) => tag in outletRoutes;
 
 /** Create page routes, using the page's tag name to render via `render`. */

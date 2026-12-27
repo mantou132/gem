@@ -32,7 +32,7 @@ export function updateMeta(meta: Meta) {
   currentMeta = meta;
 }
 
-/** Shared service and client URL standards and language versions. Links are generated only for languages available in the current path. */
+/** Shared server and client canonical URLs and language alternates. Links are generated only for languages available in the current path. */
 export function getSeoLinks(
   site: string,
   path: string,

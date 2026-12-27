@@ -309,7 +309,7 @@ export class DuoyunPopoverElement extends GemElement {
                   inset: 0,
                 })}
                 @pointerup=${
-                  // `pointerup` prevents the pointer from being disabled upon lock by other elements, such as `dy-color-picker`
+                  // `pointerup` prevents closing when the pointer is captured by another element, such as `dy-color-picker`
                   // `setTimeout` prevents Firefox from selecting text
                   () => setTimeout(this.#close)
                 }

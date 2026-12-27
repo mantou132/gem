@@ -127,7 +127,7 @@ export const needServerData = (routes: MatchedRoute[], invalidate?: boolean) =>
     ({ info, params }) => hasServerLoad(info) && (!info.layout || invalidate || !getReusableLayout(info.tag, params)),
   );
 
-/** The label name of the layout containing the outlet, corresponding to the hierarchy in the route. If the layout is not present within it, returns `-1`. */
+/** The tag name of the layout containing the outlet, corresponding to the hierarchy in the route. If the layout is not present within it, returns `-1`. */
 export function getLevel(owner: string, routes: RouteResult[]) {
   if (!owner) return 0;
   const index = routes.findIndex(({ info }) => info.tag === owner);
@@ -539,7 +539,7 @@ function startNavigation(options: Pick<Navigation, 'invalidate' | 'error' | 'kee
   const errorIndex = matched.findIndex(({ info }) => info.tag === options.error?.tag);
   const routes = errorIndex === -1 ? matched : matched.slice(0, errorIndex + 1);
   const nav: Navigation = { path, query, routes, key: history.currentKey, ...options, done: Promise.withResolvers() };
-  // No one ignores errors when waiting, such as clicking a link to navigate when an error page is missing.
+  // Ignore errors when nothing is awaiting the navigation, such as clicking a link when no error page exists.
   nav.done.promise.catch(() => {});
   const prev = navigation.current;
   navigation.current = nav;
@@ -640,7 +640,7 @@ export function invalidate() {
 /**
  * Submits the form to `actions` without page refresh. The submission URL is the form's or `submitter`'s `action`, e.g., `?/login`
  *
- * Redirects client-side navigation, renders error page on failure, does not reload data on `fail`, otherwise reloads current page data.
+ * Navigates on the client on redirect, renders error page on error, does not reload data on `fail`, otherwise reloads current page data.
  * Returns the result of the action after page rendering, updating `actionStore` simultaneously on success and `fail`.
  * Form has `aria-busy` attribute during request, e.g. `form[aria-busy] button { opacity: 0.5 }`
  *

@@ -72,7 +72,7 @@ export async function activate(context: ExtensionContext) {
   const ts7 = await extensions.getExtension(TS7_EXTENSION_ID)?.activate();
   // The previous version of TypeScript 7 extension did not have a middleware API
   if (ts7?.registerLspMiddleware) {
-    // Files added and removed are detected by changes in the file list. Here only the event needs to be modified.
+    // Files added and removed are detected by changes in the file list. Only change events are needed here.
     const watcher = workspace.createFileSystemWatcher('**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}', true, false, true);
     const isScript = (document: TextDocument) => langSelectors.includes(document.languageId);
     const onDidChangeFiles = (listener: (uri: string) => void) =>

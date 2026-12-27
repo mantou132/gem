@@ -27,7 +27,7 @@ export function visible<T extends GemElement, V extends () => any>() {
  * Pause the container's `@activeEffect` for descendant elements (e.g., pages in `<tap-stack>` that are not at the top of the stack) by setting the `data-inactive` attribute.
  * Toggle it and update it, so that `@activeEffect` rechecks if the element is active.
  *
- * Without using `inert`: content behind the modal is visible but not interactive and should not be paused.
+ * Does not use `inert`: content behind a modal is non-interactive but still visible, so it should not be paused.
  */
 export const activityStore = createStore({});
 

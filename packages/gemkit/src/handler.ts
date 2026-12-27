@@ -50,7 +50,7 @@ export interface IsrStore {
 }
 
 export interface HandlerOptions {
-  /** Read prerendered file; return `undefined` if not found; no need to prioritize static files on platform. */
+  /** Read prerendered file; return `undefined` if not found; optional when the platform serves static files first. */
   readStatic?: (file: string) => Promise<string | undefined>;
   /** Page rendering after setting `revalidate` is saved here. */
   isrStore?: IsrStore;

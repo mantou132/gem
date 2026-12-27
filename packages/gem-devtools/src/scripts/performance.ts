@@ -1,6 +1,6 @@
 // Since only the function body is copied, external variables cannot be referenced.
 /**
- * Install when DevTools is opened: in the Performance panel, add a Gem profile to record the time taken to render each element template.
+ * Install when DevTools is opened: in the Performance panel, add a Gem track to record the time taken to render each element template.
  * Do not record when extensions are not installed or DevTools are not opened.
  */
 export const installPerformanceTrack = () => {

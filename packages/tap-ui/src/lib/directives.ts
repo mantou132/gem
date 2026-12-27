@@ -6,7 +6,7 @@ export type RepeatPressAction = () => boolean | void | unknown;
 export interface RepeatPressOptions {
   /** Initial long press wait time, default 350ms */
   delay?: number;
-  /** The interval between consecutive shots, default 100ms */
+  /** Interval between repeated invocations, default 100ms */
   interval?: number;
   /** Is disabled? */
   disabled?: boolean;
@@ -185,7 +185,7 @@ class LongPressDirective extends Directive {
     this.#action = action;
     this.#options = options;
 
-    // Trigger retains; `release` is still called when released.
+    // Keep state once triggered so `release` is still called on release.
     if (options?.disabled && !this.#press?.fired) {
       this.#cancel();
     }
@@ -217,7 +217,7 @@ class LongPressDirective extends Directive {
 /**
  * Long press to trigger instruction
  * - Trigger `action` if hold duration exceeds `delay` (default 500ms). Do not trigger if released, canceled, or moved by more than 10px.
- * - Called when triggered and then released.
+ * - Call `release` on release after triggering.
  * - Shield system long-press menu when not disabled
  */
 export const longPress = directive(LongPressDirective);

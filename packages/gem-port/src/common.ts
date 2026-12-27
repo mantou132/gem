@@ -37,7 +37,7 @@ const getChain = (detail: ElementDetail) => {
 
 type Property = ElementDetail['properties'][number];
 
-// Only responsive fields, CSS state, and setters are exposed as component props. Other fields (e.g. `contentRect`) and getters are accessed through the instance.
+// Only reactive fields, CSS states, and setters are exposed as component props. Other fields (e.g. `contentRect`) and getters are accessed through the instance.
 function isProp({ setter, event, reactive, cssState }: Property) {
   return !event && (reactive || !!cssState || !!setter);
 }
@@ -71,7 +71,7 @@ const mergeElementDetail = (detail: ElementDetail): ElementDetail => {
 };
 
 const elementCache: Record<string, ElementDetail[] | undefined> = {};
-// The declaration file in the dependency does not have decorators. The parent class analyzes the dependency's source code.
+// The declaration file in the dependency does not have decorators. Parent classes are analyzed from the dependency's source code.
 const analyzer = new Analyzer({
   resolveModule: (specifier) => {
     if (specifier.startsWith('.')) return;

@@ -260,7 +260,7 @@ export function scanPages(pagesDir: string) {
   scanDir(pagesDir, pagesDir, [], root, tags, endpoints);
   checkConflicts(root, endpoints);
   endpoints.sort((a, b) => comparePattern(a.pattern, b.pattern));
-  // The error page data is incorrect. No server-side module available.
+  // Error page data is the error object itself; it has no server module.
   return { root, endpoints, error: error && { file: path.join(pagesDir, error), tag: toTag('page', 'error') } };
 }
 
@@ -346,7 +346,7 @@ function generateRoutes(genDir: string, srcDir: string) {
   render(genDir, 'routes.ts', 'routes', {
     rootLayout: root.file && importPath(root.file, root.ssr),
     layouts,
-    // The error page has no server module, and the root layout is not rendered on the server.
+    // The error page has no server module and is not server-rendered when the root layout disables SSR.
     error: error && { tag: error.tag, path: importPath(error.file, root.ssr), isError: true },
     outlets,
   });
@@ -574,7 +574,7 @@ function generateEntries(
 
 /**
  * Client-built information, server-side import: `version` is the hash from client build, used by the client to identify content after redeployment.
- * `routeChunks` are the chunk files corresponding to layout and page segment names, preloaded during page rendering.
+ * `routeChunks` are the chunk files corresponding to layout and page tag names, preloaded during page rendering.
  */
 export function writeClientBuild(rootPath: string, build: { version: string; routeChunks: Record<string, string[]> }) {
   writeIfChanged(path.join(rootPath, '.gemkit', CLIENT_BUILD_FILE), `${JSON.stringify(build, null, 2)}\n`);
@@ -602,7 +602,7 @@ export function generate(rootPath: string, config: GemkitConfig) {
   fs.mkdirSync(genDir, { recursive: true });
   // Exclude generated files from version control without requiring changes to the project .gitignore.
   writeIfChanged(path.join(genDir, '.gitignore'), '*\n');
-  // The generated entry has side effects via side-effect imports. Avoid host package sideEffects configuration to enable tree-shaking.
+  // The generated entry relies on side-effect imports; prevent the host package's `sideEffects` configuration from tree-shaking them.
   writeIfChanged(path.join(genDir, 'package.json'), '{ "type": "module", "sideEffects": true }\n');
   const routes = generateRoutes(genDir, srcDir);
   generateI18n(genDir, path.join(srcDir, 'locales'), config, routes.pages);

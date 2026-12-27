@@ -83,7 +83,7 @@ export function loadPageElements() {
 
 /**
  * When the client retrieves HTML for server-only elements or lazy view elements, it first retrieves from the prerendered `__elements.json`.
- * No when (e.g., no prerendering or elements appearing after interaction), server-side rendering request is not available during static hosting.
+ * Otherwise (e.g., without prerendering or for elements created after interaction), request server rendering (unavailable on static hosting).
  */
 export async function loadServerElement(
   key: string,

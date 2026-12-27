@@ -94,7 +94,7 @@ export const appendScanElement = () => {
   document.body.after(document.createElement('devtools-scan'));
 };
 
-// Restore rendering engine upon uninstalls
+// Restore rendering engine upon uninstall
 export const removeScanElement = () => document.querySelector('devtools-scan')?.remove();
 
 export const checkScanElement = () => !!document.querySelector('devtools-scan');
