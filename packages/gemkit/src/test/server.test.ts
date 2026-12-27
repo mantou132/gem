@@ -20,7 +20,7 @@ import {
 } from '@mantou/gem';
 import { I18n } from '@mantou/gem/helper/i18n';
 import { runInRequest } from '@mantou/gem-ssr';
-import { getServerElementKey, server } from '@mantou/gem-ssr/decorators';
+import { getServerElementKey, server, stream } from '@mantou/gem-ssr/decorators';
 
 import { createHandler as createCloudflareHandler } from '../adapters/cloudflare/runtime';
 import { CLIENT_HEADER, DATA_SCRIPT_ID, REDIRECT_HEADER } from '../constants';
@@ -43,11 +43,17 @@ declare module '../types' {
 
 @customElement('app-server-note')
 @server()
+@stream()
 class ServerNoteElement extends GemElement {
   @attribute text: string;
 
+  #state = createState({ ready: false });
+
+  @server()
+  #load = async () => this.#state({ ready: true });
+
   @template()
-  #content = () => html`<p>note: ${this.text}</p>`;
+  #content = () => (this.#state.ready ? html`<p>note: ${this.text}</p>` : html`<p>Loading note</p>`);
 }
 
 @customElement('app-server-user')
@@ -250,6 +256,7 @@ const countSchema: StandardSchemaV1<{ count: string | number }, { count: number 
 };
 
 const renderer = createRenderer({
+  nativeStreaming: true,
   app: html`<gemkit-outlet></gemkit-outlet>`,
   serverModules,
   endpoints: [
@@ -369,6 +376,23 @@ test('renderDocument: embeds page data and escapes `</script>`', async ({ assert
   });
   // The page content has escaped `<`.
   assert.match(html, /<p>.*&lt;\/script&gt;&lt;b&gt;<\/p>/);
+});
+
+test('native streaming: the default handler uses the renderer setting only for live pages', async ({ assert }) => {
+  const handler = createFetchHandler(renderer, documentTemplate);
+  const res = await handler(request('/'));
+  assert.equal(res.status, 200);
+  assert.match(
+    await res.text(),
+    /<title>Home .*<\?start name="gem-0">.*Loading note.*<template for="gem-0">.*note: .*hi/s,
+  );
+  const ordered = await renderer.renderDocument(documentTemplate, request('/'), { nativeStreaming: false });
+  assert.doesNotMatch(await ordered.text(), /<\?start|<template for/);
+  const prerendered = await renderer.renderDocument(documentTemplate, '/');
+  assert.doesNotMatch(await prerendered.text(), /<\?start|<template for/);
+  const redirected = await handler(request('/me'));
+  assert.equal(redirected.status, 302);
+  assert.equal(redirected.headers.get('location'), '/login');
 });
 
 test('renderDocument: writes the document head before streaming asynchronous content', async ({ assert }) => {

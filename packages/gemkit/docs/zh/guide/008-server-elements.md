@@ -45,6 +45,26 @@ class AppLikeButtonElement extends GemElement {}
 
 适合点赞按钮、评论框等很少使用的部分，用来减小首屏的客户端包。客户端构建时这个模块会被替换成按需加载入口，所以其中不能有其他导出或者元素。
 
+## `@stream()` (实验性)
+
+在 `rsbuild.config.ts` 中开启原生 HTML 乱序输出，默认关闭。
+
+```ts
+pluginGemkit({ nativeStreaming: true });
+```
+
+此配置只影响请求时渲染的页面。要试用静态路由，可以在对应的 `*.server.ts` 中导出
+`export const prerender = false`。页面仍会等待 `load` 确定跳转、状态码和文档头。
+
+在有异步任务的普通元素、`@server()` 元素或 `@lazy()` 元素上添加 `@stream()`。服务端先发送首次渲染的模板，
+再通过同一响应中的 `<template for>` 替换整个元素。占位内容应同步渲染、不可交互，并用 CSS 预留最终尺寸。
+`@lazy()` 的加载条件对替换后的元素生效。同名元素还有占位时，触发加载会等到 `DOMContentLoaded`，避免提前水合占位。
+
+普通元素须在文档解析完成后注册，例如使用不带 `async` 的 `<script type="module">`。
+提前注册可能导致占位元素也被挂载，重复执行副作用。元素自身可以使用 `@shadow()`。
+位于其他 Shadow Root 内的元素和带有 light DOM 子内容的元素仍按顺序输出。建议在补丁解析完成后水合父组件，
+以免事件、引用或属性绑定留在被替换的元素上。静态预渲染和客户端导航继续使用完整 HTML。
+
 ## `@client()`
 
 用 `@client()` 标记的元素只在客户端渲染。服务端只输出标签（包括 attribute 和子内容），

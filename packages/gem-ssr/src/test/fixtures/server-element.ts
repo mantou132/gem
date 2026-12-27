@@ -10,7 +10,7 @@ import {
   template,
 } from '@mantou/gem';
 
-import { lazy, server } from '../../decorators';
+import { lazy, server, stream } from '../../decorators';
 
 import './props';
 
@@ -43,6 +43,7 @@ export const serverElement = () => html`<app-server-element text="a" .data=${{ n
   }
 `)
 @lazy()
+@stream()
 export class DemoLazyElement extends GemElement {
   @attribute text: string;
 

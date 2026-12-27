@@ -19,8 +19,21 @@ const INTERACTION_EVENTS = ['pointerdown', 'click', 'focusin', 'keydown', 'input
 export const lazyElements = new Map<string, { load: () => Promise<unknown>; on: NonNullable<LazyOptions['on']> }>();
 export const loading = new Map<string, Promise<unknown>>();
 
+const isPlaceholder = (ele: Element) => ele.getAttribute(SSR_SERVER) === 'pending';
+
 function loadElement(tag: string) {
-  if (!loading.has(tag)) loading.set(tag, lazyElements.get(tag)!.load());
+  if (!loading.has(tag)) {
+    const { load } = lazyElements.get(tag)!;
+    // Defining a tag upgrades every instance, including any unfinished siblings.
+    if (document.readyState === 'loading' && document.querySelector(`${tag}[${SSR_SERVER}="pending"]`)) {
+      const parsed = new Promise<void>((resolve) =>
+        document.addEventListener('DOMContentLoaded', () => resolve(), { once: true }),
+      );
+      loading.set(tag, parsed.then(load));
+    } else {
+      loading.set(tag, load());
+    }
+  }
   return loading.get(tag)!;
 }
 
@@ -53,7 +66,7 @@ function observeVisible(ele: Element) {
 /** Load elements with server-side rendering (or pre-filled server-side content) according to the `on` option. */
 function scheduleLoad(ele: Element) {
   const tag = ele.localName;
-  if (customElements.get(tag)) return;
+  if (customElements.get(tag) || isPlaceholder(ele)) return;
   const { on } = lazyElements.get(tag)!;
   if (on === 'load') whenPageLoaded().then(() => loadElement(tag));
   if (on === 'visible') observeVisible(ele);
@@ -62,14 +75,17 @@ function scheduleLoad(ele: Element) {
 /** Elements rendered on the server, including those in open ShadowRoots (e.g., declarative Shadow DOM). */
 function queryDeep(root: ParentNode, tag: string, result: Element[] = []) {
   for (const ele of root.querySelectorAll('*')) {
-    if (ele.localName === tag) result.push(ele);
+    if (ele.localName === tag && !isPlaceholder(ele)) result.push(ele);
     if (ele.shadowRoot) queryDeep(ele.shadowRoot, tag, result);
   }
   return result;
 }
 
 const isLazy = (node: unknown): node is Element =>
-  node instanceof Element && lazyElements.has(node.localName) && !customElements.get(node.localName);
+  node instanceof Element &&
+  lazyElements.has(node.localName) &&
+  !customElements.get(node.localName) &&
+  !isPlaceholder(node);
 
 async function onInteraction(event: Event) {
   const path = event.composedPath();

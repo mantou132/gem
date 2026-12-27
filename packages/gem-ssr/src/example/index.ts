@@ -8,11 +8,13 @@ import { stream } from 'hono/streaming';
 
 import { render, runInRequest } from '..';
 import { headerStore } from './stores';
+import { streaming } from './stream';
 
 import './elements/app';
 import './elements/card';
 
 const app = new Hono();
+app.route('/stream', streaming);
 
 async function* renderPage(ctx: Context, template: TemplateResult, scripts: string[]) {
   yield `<!doctype html><html><head><meta charset="utf-8"></head><body>`;

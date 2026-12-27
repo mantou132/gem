@@ -24,6 +24,8 @@ export interface GemkitConfig extends TitleOptions {
    * Multilingual `<link rel="alternate" hreflang">` and automatically generate `sitemap.xml` after prerendering
    */
   site?: string;
+  /** Stream @stream() elements as native HTML patches during request-time SSR. Defaults to false. */
+  nativeStreaming?: boolean;
 }
 
 /**
@@ -538,6 +540,7 @@ function generateEntries(
     app: !spa && app,
     titleOptions,
     site: config.site,
+    nativeStreaming: config.nativeStreaming,
     appServer: findApp('app.server'),
     serverModules: serverRoutes.map(({ tag, server }) => ({ tag, path: importPath(server) })),
     endpoints: endpoints.map(({ pattern, rest, file }) => ({ pattern, rest, path: importPath(file) })),

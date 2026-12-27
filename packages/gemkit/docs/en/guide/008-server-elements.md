@@ -52,6 +52,29 @@ Use it for parts that are rarely used, such as a like button or a comment box, t
 client bundle small. Because the module is replaced with a lazy-loading entry in the client build,
 it can't contain other exports or elements.
 
+## `@stream()` (experimental)
+
+Enable native out-of-order HTML streaming in `rsbuild.config.ts`. It is off by default.
+
+```ts
+pluginGemkit({ nativeStreaming: true });
+```
+
+This setting only affects request-time rendering. To try it on a static route, add
+`export const prerender = false` to its `*.server.ts` module. The page still waits for `load` to determine
+redirects, status and document head.
+
+Add `@stream()` to an async element, optionally alongside `@server()` or `@lazy()`. The server sends its first template as a placeholder,
+then replaces the entire element with a `<template for>` patch in the same response. Render the placeholder
+synchronously and reserve the final dimensions with CSS. Lazy loading applies to the completed element.
+When another placeholder of the same tag is pending, loading waits for `DOMContentLoaded` to avoid upgrading it.
+
+Register ordinary streamed elements after parsing, for example from a module script without `async`.
+Early registration can mount the placeholder and run effects twice. A streamed host can use `@shadow()`.
+Elements inside shadow roots and elements with light DOM children stay in document order. Hydrate parents
+after parsing patches to keep listeners, references and property bindings on the final nodes.
+Static prerendering and client navigation still use complete HTML.
+
 ## `@client()`
 
 A `@client()` element is only rendered on the client. The server outputs the tag only, including its

@@ -65,6 +65,14 @@ export default defineConfig({
 单个页面或者布局可以在服务端模块中导出 `export const prerender = false` 来关闭，
 在布局中设置会对它下面的所有页面生效。
 
+### `nativeStreaming`
+
+- 类型：`boolean`
+- 默认值：`false`
+
+在请求时渲染的页面中，为标记了 [`@stream()`](../guide/008-server-elements.md) 的异步元素启用原生 HTML 乱序输出。
+未标记的元素仍按文档顺序输出。开启后不检测浏览器能力。预渲染文件和 ISR 生成的静态 HTML 仍包含完整内容。
+
 ### `adapter`
 
 - 类型：`GemkitAdapter | false`

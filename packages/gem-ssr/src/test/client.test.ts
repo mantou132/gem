@@ -193,14 +193,16 @@ test('lazy views: load elements entering the viewport with `on: visible`', async
       callback = cb;
     }
     observe(ele: Element) {
-      observed.push(ele);
+      if (!observed.includes(ele)) observed.push(ele);
     }
     unobserve(ele: Element) {
       observed.splice(observed.indexOf(ele), 1);
     }
   };
   let loads = 0;
-  const container = mount('<div><app-lazy-visible ssr-server=""></app-lazy-visible></div>');
+  const container = mount(
+    '<div><app-lazy-visible ssr-server=""></app-lazy-visible></div><app-lazy-visible ssr-server="pending" inert></app-lazy-visible>',
+  );
   // Elements in declarative Shadow DOM
   container.firstElementChild!.attachShadow({ mode: 'open' }).innerHTML =
     '<app-lazy-visible ssr-server=""></app-lazy-visible>';
@@ -212,7 +214,15 @@ test('lazy views: load elements entering the viewport with `on: visible`', async
     },
     { on: 'visible' },
   );
-  assert.equal(observed.length, 2);
+  assert.equal(observed.length, 2, 'Skip the placeholder when registering');
+  assert.equal(
+    observed.some((ele) => ele.hasAttribute('inert')),
+    false,
+  );
+  const pending = mount('<app-lazy-visible ssr-server="pending" inert></app-lazy-visible>');
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.equal(observed.length, 2, 'Skip placeholders inserted by the parser');
+  pending.remove();
   assert.equal(loads, 0, 'Do not load before entering the viewport');
   callback!([{ target: observed[0], isIntersecting: true } as any], {} as any);
   await new Promise((resolve) => setTimeout(resolve));

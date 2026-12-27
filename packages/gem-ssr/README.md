@@ -319,3 +319,55 @@ class AppEditorElement extends GemElement {
   @mounted()
   #onMounted = () => this.#state({ mounted: true });
   ```
+
+## Out-of-order streaming experiment
+
+Run `pnpm example` in `packages/gem-ssr` and open [the streaming example](http://localhost:3000/stream).
+Compare ordered rendering with empty and skeleton placeholders. Select slow mode to stretch the simulated
+600 ms and 100 ms waits to 2400 ms and 400 ms. Watch the footer and the layout shift score (CLS).
+The terminal reports server writes and the browser console reports Element Timing paints in milliseconds.
+
+Add `@stream()` to an async element and call `render(template, { nativeStreaming: true })`
+only for browsers supporting [declarative partial updates](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/out-of-order-html-streaming).
+The first synchronous template becomes the placeholder. When the element's async work finishes, a
+`<template for>` replaces the entire element. Keep placeholders non-interactive and reserve the final dimensions
+in CSS. See the [server-only example](src/example/stream.ts) and the [lazy view](src/example/elements/stream-lazy.ts).
+The second card downloads its module on the first click. Its counter should increment once and survive the slow patch.
+
+```ts
+import { lazy, server, stream } from '@mantou/gem-ssr/decorators';
+
+@customElement('app-comments')
+@lazy({ on: 'visible' })
+@stream()
+class AppCommentsElement extends GemElement {
+  #state = createState({ count: undefined as number | undefined });
+
+  @server()
+  #load = async () => this.#state({ count: await getCommentCount() });
+
+  @template()
+  #content = () => html`<p>Comments: ${this.#state.count ?? '…'}</p>`;
+}
+```
+
+Remove the class-level `@lazy()` to hydrate normally. Register ordinary streamed elements **after** the
+document has been parsed, for example from a non-async module script. Early registration can mount
+the placeholder, run effects twice or attach a shadow root before the browser parses the declarative one.
+An element with its own shadow root can stream when the host is in light DOM. A document-level patch
+cannot target a marker inside another shadow root.
+
+Keep the placeholder synchronous. A lazy placeholder is inert and does not trigger a module download.
+If another instance of the same tag is still pending when loading is triggered, registration waits for
+`DOMContentLoaded` to avoid upgrading the placeholder. Prefer separate boundaries for independent content.
+
+- The default URL works without JavaScript. With JavaScript enabled, the demo checks for
+  `HTMLTemplateElement.prototype.htmlFor` and redirects unsupported native URLs to the ordered page.
+- The renderer keeps elements with light DOM children and elements inside shadow roots in document order.
+  Patches are emitted after the initial stream and include their complete subtree.
+  String rendering, server element collection and static prerendering keep ordered output.
+  In Gemkit, set `pluginGemkit({ nativeStreaming: true })` in `rsbuild.config.ts` for request-time SSR.
+  A custom entry can override it per request with `renderer.renderDocument(template, request, { nativeStreaming: false })`.
+- Hydrate after parsing patches. The demo also tests early parent hydration with `?native&early`.
+  Click the page button while waiting. Its count should survive both insertions. Shadow DOM counters
+  upgrade at `DOMContentLoaded` so that the parser can attach each declarative shadow root first.

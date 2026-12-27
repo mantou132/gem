@@ -13,6 +13,8 @@ export const SSR_STATE = 'ssr-state';
 
 // Shared between server and client
 export const ssrContext = {
+  // Elements that stream their initial template.
+  streaming: new WeakSet<CustomElementConstructor>(),
   // Server-side method to be executed during rendering
   tasks: new WeakMap<GemElement, (() => Promise<unknown>)[]>(),
   // Elements that have executed a server-side method need to output their status.
@@ -89,6 +91,16 @@ export function server(): ServerDecorator {
         return fn.apply(this, args);
       };
     return context.kind === 'method' ? wrap(value) : wrap;
+  };
+}
+
+/**
+ * Opt an async element into native HTML streaming. Register ordinary elements after parsing the document.
+ * The initial template is replaced by the completed element. Requires `render` with `nativeStreaming`.
+ */
+export function stream() {
+  return (value: CustomElementConstructor) => {
+    if (isServer) ssrContext.streaming.add(value);
   };
 }
 

@@ -73,6 +73,7 @@ interface RendererOptions extends TitleOptions {
   usesLocalePrefix?: (path: string) => boolean;
   /** The full website URL, e.g. `https://example.com`, configured to output `canonical` and multilingual `hreflang` tags in the `<head>`. */
   site?: string;
+  nativeStreaming?: boolean;
   /** In client build, the chunk file corresponding to layout and page tag names is preloaded during page rendering. */
   routeChunks?: RouteChunks;
   /**
@@ -136,7 +137,12 @@ const redirectResponse = ({ status, location }: Redirect) =>
 const resolveHandle: Handle = (_, resolve) => resolve();
 
 /** Renders the shell page in `shell` mode, see `requestState.shell` */
-type DocumentOptions = Pick<RenderOptions, 'serverElements'> & { platform?: Platform; shell?: boolean };
+type DocumentOptions = Pick<RenderOptions, 'serverElements'> & {
+  platform?: Platform;
+  shell?: boolean;
+  /** Enable native HTML patches for a supporting browser. Ignored during prerendering. */
+  nativeStreaming?: boolean;
+};
 
 export function createRenderer({
   app,
@@ -149,6 +155,7 @@ export function createRenderer({
   prefixDefaultLanguage = false,
   usesLocalePrefix = i18n instanceof RouteI18n ? i18n.usesLocalePrefix : () => true,
   site,
+  nativeStreaming: defaultNativeStreaming = false,
   routeChunks = {},
   version,
   ...titleOptions
@@ -278,13 +285,14 @@ export function createRenderer({
     lang: string,
     path: string,
     error?: RouteError,
-    serverElements?: RenderOptions['serverElements'],
+    { serverElements, nativeStreaming = defaultNativeStreaming }: DocumentOptions = {},
   ) => {
     requestState.error = error;
     // Rendering starts immediately upon calling `render`, is halted if the client disconnects, and no request is made during prerendering.
     const chunks = render(app, {
       url: `${url.origin}${path}${url.search}`,
       serverElements,
+      nativeStreaming: !!requestState.request && nativeStreaming,
       signal: requestState.request?.signal,
     });
     // Output the document only after the page data and title are determined.
@@ -358,7 +366,7 @@ export function createRenderer({
   const renderDocument = (
     template: string,
     input: Request | string,
-    { serverElements, platform, shell }: DocumentOptions = {},
+    { serverElements, platform, shell, nativeStreaming }: DocumentOptions = {},
   ) =>
     // Each request has its own history, i18n, store, and `requestState`.
     runInRequest(async () => {
@@ -376,7 +384,7 @@ export function createRenderer({
         if (err instanceof Redirect) return redirectResponse(err);
         // Render error page at the corresponding route location
         const error = err === undefined ? undefined : toRouteError(getErrorTarget(path), err);
-        return renderPage(template, url, lang, path, error, serverElements);
+        return renderPage(template, url, lang, path, error, { serverElements, nativeStreaming });
       });
     });
 

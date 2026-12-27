@@ -34,6 +34,9 @@ export default createRenderer({
   languages,
   defaultLanguage,
   prefixDefaultLanguage,
+<% if (it.nativeStreaming) { -%>
+  nativeStreaming: true,
+<% } -%>
 <% if (it.site) { -%>
   site: <%= JSON.stringify(it.site) %>,
 <% } -%>

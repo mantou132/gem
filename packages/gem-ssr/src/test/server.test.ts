@@ -2,13 +2,26 @@ import '../lib/shim';
 
 import test from 'node:test';
 
-import { createState, customElement, fallback, GemElement, html, mounted, template } from '@mantou/gem';
+import {
+  adoptedStyle,
+  attribute,
+  createState,
+  css,
+  customElement,
+  fallback,
+  GemElement,
+  html,
+  mounted,
+  property,
+  shadow,
+  template,
+} from '@mantou/gem';
 import { GemLightRouteElement } from '@mantou/gem/elements/route';
 import { GemUseElement } from '@mantou/gem/elements/use';
 import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 
 import { render, renderServerElement, renderToString } from '..';
-import { getServerElementKey, server, ssrContext } from '../decorators';
+import { getServerElementKey, server, ssrContext, stream } from '../decorators';
 import { clientElement } from './fixtures/client-element';
 import { lazyElement, serverElement } from './fixtures/server-element';
 
@@ -274,4 +287,109 @@ test('renderServerElement: renders server-only elements', async ({ assert }) => 
     /invalid attribute name/,
   );
   assert.doesNotMatch(result, /gem-ssr-stores/, 'Do not output store for fragments');
+});
+
+@customElement('app-stream-item')
+@server()
+@stream()
+class StreamItemElement extends GemElement {
+  @attribute name: string;
+  @property wait?: Promise<void>;
+
+  #state = createState({ ready: false });
+
+  @server()
+  #load = async () => {
+    await this.wait;
+    this.#state({ ready: true });
+  };
+
+  @template()
+  #content = () => (this.#state.ready ? html`<b>${this.name}</b>` : html`<i>Loading</i>`);
+}
+
+test('native streaming replaces initial templates in completion order', async ({ assert }) => {
+  const slow = Promise.withResolvers<void>();
+  const fast = Promise.withResolvers<void>();
+  const chunks = render(
+    html`
+      <app-stream-item name="slow" .wait=${slow.promise}></app-stream-item>
+      <app-stream-item name="fast" .wait=${fast.promise}></app-stream-item>
+      <footer>End</footer>
+    `,
+    { nativeStreaming: true },
+  );
+  const shell = (await chunks.next()).value;
+  assert.match(
+    shell,
+    /<\?start name="gem-0">.*Loading.*<\?end>.*<\?start name="gem-1">.*Loading.*<\?end>.*<footer>End/s,
+  );
+  fast.resolve();
+  assert.match((await chunks.next()).value, /^<template for="gem-1">.*fast<\/b>.*<\/template>$/s);
+  slow.resolve();
+  assert.match((await chunks.next()).value, /^<template for="gem-0">.*slow<\/b>.*<\/template>$/s);
+  assert.equal((await chunks.next()).done, true);
+});
+
+test('streaming is opt-in and prerendered content stays complete', async ({ assert }) => {
+  const result = html`<app-stream-item name="static"></app-stream-item>`;
+  const serverElements = new Map<string, string>();
+  const expected = await renderToString(result);
+  assert.match(expected, /static<\/b>/);
+  assert.doesNotMatch(expected, /Loading|<\?start|<template for/);
+  for (const options of [{}, { nativeStreaming: true, serverElements }]) {
+    let output = '';
+    for await (const chunk of render(result, options)) output += chunk;
+    assert.equal(output, expected);
+  }
+  assert.match([...serverElements.values()][0], /static<\/b>/);
+});
+
+test('streamed lazy views only serialize state on the completed host', async ({ assert }) => {
+  let output = '';
+  for await (const chunk of render(lazyElement(), { nativeStreaming: true })) output += chunk;
+  const [shell, patch] = output.split('<template for="gem-0">');
+  assert.match(shell, /ssr-server="pending" inert/);
+  assert.doesNotMatch(shell, /ssr-state|loaded/);
+  assert.match(patch, /ssr-state=".*loaded.*" ssr-server=""/);
+  assert.doesNotMatch(patch, /pending|inert/);
+});
+
+@customElement('app-stream-count')
+@stream()
+@adoptedStyle(css`span { color: green; }`)
+export class StreamCountElement extends GemElement {
+  #state = createState({ count: 0 });
+
+  @server()
+  #load = async () => this.#state({ count: await Promise.resolve(7) });
+
+  @template()
+  #content = () => html`<span>${this.#state.count}</span>`;
+}
+
+test('ordinary streamed elements retain styles and hydrate from the final state', async ({ assert }) => {
+  let output = '';
+  for await (const chunk of render(html`<app-stream-count></app-stream-count>`, { nativeStreaming: true }))
+    output += chunk;
+  const [shell, patch] = output.split('<template for="gem-0">');
+  assert.match(shell, /<style ssr-style>.*0<\/span>/s);
+  assert.doesNotMatch(shell, /ssr-state/);
+  assert.match(patch, /ssr-state=".*count&quot;:7.*<style ssr-style>.*7<\/span>/s);
+  assert.doesNotMatch(output, /ssr-server/);
+});
+
+@customElement('app-stream-container')
+@shadow()
+export class StreamContainerElement extends GemElement {
+  @template()
+  #content = () => html`<app-stream-count></app-stream-count>`;
+}
+
+test('a document patch never targets a marker inside a shadow root', async ({ assert }) => {
+  let output = '';
+  for await (const chunk of render(html`<app-stream-container></app-stream-container>`, { nativeStreaming: true }))
+    output += chunk;
+  assert.match(output, /shadowrootmode="open".*7<\/span>/s);
+  assert.doesNotMatch(output, /<\?start|<template for/);
 });

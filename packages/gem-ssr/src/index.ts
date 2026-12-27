@@ -59,7 +59,10 @@ const escapeAttr = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&q
 
 type Piece = string | (() => string) | Promise<Piece[]>;
 
+type Patch = { name: string; content: Promise<Piece[]> };
+
 type Context = {
+  patches?: Patch[];
   out: Piece[];
   // The parent node of an element instance, for example `<gemkit-outlet>` needs to perform an upward lookup.
   parent: { append(node: unknown): void };
@@ -323,13 +326,15 @@ function getLightStyle(element: GemElement, sheets: Set<unknown>, attrs = ` ${SS
 function buildElement(
   { op, element, hidden, conditionHidden, parentCtx, serverKey, pure, ssrProps }: ElementFrame,
   children: Piece[],
+  initial = false,
 ) {
   const attrs = getElementAttrs(element);
-  if (ssrContext.stateElements.has(element)) {
+  if (!initial && ssrContext.stateElements.has(element)) {
     attrs.set(SSR_STATE, JSON.stringify(element.internals.stateList.map((state) => ({ ...state }))));
   }
   // Hidden elements have no content and are fetched on the client when shown.
-  if (serverKey && !hidden) attrs.set(SSR_SERVER, '');
+  if (serverKey && !hidden) attrs.set(SSR_SERVER, initial && !pure ? 'pending' : '');
+  if (initial) attrs.set('inert', '');
   if (ssrProps !== undefined) attrs.set(SSR_PROPS, ssrProps);
   const { states } = element.internals;
   if (states.size) attrs.set(SSR_CSS_STATES, [...states].join(' '));
@@ -366,14 +371,15 @@ function buildElement(
     // Server-side elements are not hydrated. Styles must be preserved. Elements fetched during client navigation require independent styling.
     const style = pure
       ? getLightStyle(element, new Set(), '')
-      : getLightStyle(element, serverKey ? new Set() : parentCtx.sheets);
+      : getLightStyle(element, initial || serverKey ? new Set() : parentCtx.sheets);
     out.push(style, ...children);
     if (template !== undefined) {
       out.push(ROOT_MARKER);
       renderValue(template, {
         out,
         parent: element,
-        sheets: parentCtx.sheets,
+        sheets: initial ? new Set() : parentCtx.sheets,
+        patches: parentCtx.patches,
         hidden: false,
         serverElements: parentCtx.serverElements,
         signal: parentCtx.signal,
@@ -385,6 +391,7 @@ function buildElement(
     }
   }
   out.push(op.close?.text ?? '');
+  if (initial) return out;
   if (serverKey) parentCtx.serverElements?.set(serverKey, out);
   element.disconnectedCallback();
   return out;
@@ -434,7 +441,16 @@ function renderTemplate(result: TemplateResult, rootCtx: Context) {
               const piece = task.then(() => buildElement(elementFrame, children));
               // Wait only at output time to prevent errors from unfinished processing earlier.
               piece.catch(() => {});
-              parentCtx.out.push(piece);
+              const { patches } = parentCtx;
+              if (patches && !children.length && ssrContext.streaming.has(Element)) {
+                const name = `gem-${patches.length}`;
+                patches.push({ name, content: piece });
+                // A patch is serialized as a complete subtree, including any nested async elements.
+                elementFrame.parentCtx = { ...parentCtx, patches: undefined };
+                parentCtx.out.push(`<?start name="${name}">`, ...buildElement(elementFrame, [], true), '<?end>');
+              } else {
+                parentCtx.out.push(piece);
+              }
             },
           };
         } else {
@@ -471,6 +487,11 @@ function renderTemplate(result: TemplateResult, rootCtx: Context) {
 /*
  * Output
  */
+
+export interface StreamOptions extends RenderOptions {
+  /** Experimental. Only for browsers supporting declarative partial updates. Hydrate after parsing the patches. */
+  nativeStreaming?: boolean;
+}
 
 export interface RenderOptions {
   url?: string;
@@ -524,7 +545,7 @@ async function write(pieces: Piece[], push: (chunk: string) => void) {
 
 async function renderPieces(
   result: unknown,
-  { url, serverElements, signal }: RenderOptions,
+  { url, serverElements, signal, nativeStreaming }: StreamOptions,
   push: (chunk: string) => void,
   // Snippets consisting solely of server-side elements do not need store restoration.
   withStores = true,
@@ -534,6 +555,7 @@ async function renderPieces(
   history.replace({ path: pathname, query: search, hash });
 
   const ctx: Context = {
+    patches: nativeStreaming && !serverElements ? [] : undefined,
     out: [ROOT_MARKER],
     parent: document,
     sheets: new Set(),
@@ -543,6 +565,14 @@ async function renderPieces(
   };
   renderValue(result, ctx);
   await write(ctx.out, push);
+  if (ctx.patches) {
+    await Promise.all(
+      ctx.patches.map(async ({ name, content }) => {
+        const html = await piecesToString(await content);
+        push(`<template for="${name}">${html}</template>`);
+      }),
+    );
+  }
   if (withStores) push(getStoresScript());
   for (const [key, pieces] of ctx.serverElements || []) serverElements!.set(key, await piecesToString(pieces));
 }
@@ -553,7 +583,7 @@ async function renderPieces(
  * Render immediately upon invocation, each render executes within its own request scope. When called within `runInRequest`, it uses the current request scope.
  * Rendering is unaffected by read speed. Content is cached during slow reads, and rendering stops when reading is prematurely ended or `signal` is triggered.
  */
-export function render(result: unknown, options: RenderOptions = {}): AsyncGenerator<string> {
+export function render(result: unknown, options: StreamOptions = {}): AsyncGenerator<string> {
   const chunks: string[] = [];
   let notify: (() => void) | undefined;
   let done = false;
@@ -589,7 +619,7 @@ export function render(result: unknown, options: RenderOptions = {}): AsyncGener
 
 export async function renderToString(result: unknown, options?: RenderOptions) {
   let html = '';
-  for await (const chunk of render(result, options)) html += chunk;
+  for await (const chunk of render(result, { ...options, nativeStreaming: false })) html += chunk;
   return html;
 }
 
@@ -617,6 +647,8 @@ export async function renderServerElement(
   const strings = [`<${tag}${serializeAttrs(new Map(Object.entries(attrs)))} `, `></${tag}>`];
   const result = html(Object.assign(strings, { raw: strings }) as any, props);
   let output = '';
-  await runInRequest(() => renderPieces(result, options, (chunk) => (output += chunk), false));
+  await runInRequest(() =>
+    renderPieces(result, { ...options, nativeStreaming: false }, (chunk) => (output += chunk), false),
+  );
   return output;
 }

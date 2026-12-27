@@ -170,6 +170,16 @@ test('generate: shares a layout template across routes in a group', ({ assert })
   assert.match(routes, /layout0\("\/a"\),\n\s+layout0\("\/b"\),/);
 });
 
+test('generate: native streaming is an opt-in server setting', ({ assert }) => {
+  const root = createFixture(['src/pages/index.ts']);
+  const read = (file: string) => fs.readFileSync(path.join(root, '.gemkit', file), 'utf8');
+  generate(root, {});
+  assert.doesNotMatch(read('server.ts'), /nativeStreaming/);
+  generate(root, { nativeStreaming: true });
+  assert.match(read('server.ts'), /nativeStreaming: true/);
+  assert.doesNotMatch(read('client.ts'), /nativeStreaming/);
+});
+
 test('generate: emits route and entry files', ({ assert }) => {
   const root = createFixture([
     ...pageFiles,
