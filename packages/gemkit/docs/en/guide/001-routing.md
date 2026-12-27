@@ -97,9 +97,9 @@ different groups can't have the same path.
 
 ```ts
 // src/pages/_error.ts
-import type { ErrorData, Params } from '@mantou/gemkit';
+import type { ErrorData } from '@mantou/gemkit';
 
-@page<Params, ErrorData>({ title: ({ data }) => `Error ${data.status}` })
+@page({ title: ({ data }) => `Error ${data.status}` })
 export default class ErrorPage extends GemElement {
   @property data?: ErrorData;
 
@@ -157,8 +157,8 @@ export async function load({ params }: ServerContext) {
 // src/pages/blog/[slug].ts
 import type { Params, ServerData } from './[slug].$types';
 
-@page<Params, ServerData>()
-export default class PostPage extends GemElement {
+@page()
+export default class extends GemElement {
   @property params?: Params;
   @property data?: ServerData; // the result of `load` in `[slug].server.ts`
 }
@@ -169,6 +169,7 @@ export default class PostPage extends GemElement {
 | `Params`        | Route params from the file path, `[...path]` is a `string` too; a layout's don't include the parts of its child routes.                           |
 | `ServerContext` | `ServerContext<Params>` from `@mantou/gemkit`, the parameter of `load`, `actions` and API route handlers.                                         |
 | `ServerData`    | The result of the server `load` converted to JSON (see [`Jsonify`](../reference/002-api.md#jsonify)), `undefined` without one. Pages and layouts. |
+| `RouteContext`  | Input to a page or layout `load`, equivalent to `RouteContext<Params, ServerData>`.                                                               |
 | `Load`          | `load` of the server module. Pages and layouts.                                                                                                   |
 | `Actions`       | `actions` of the server module. Pages and layouts.                                                                                                |
 | `FormActions`   | The actions forms can submit to, including the parent layouts', `formActions<FormActions>()`. Pages and layouts.                                  |

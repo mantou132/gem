@@ -4,14 +4,14 @@
 <% if (it.kind === 'endpoint') { -%>
 import type { RequestHandler, ServerContext as Context } from '@mantou/gemkit';
 <% } else { -%>
-import type { ActionFailure, <%= it.server ? 'Jsonify, ' : '' %>Serializable, ServerContext as Context } from '@mantou/gemkit';
+import type { ActionFailure, <%= it.server ? 'Jsonify, ' : '' %>RouteContext as Route, Serializable, ServerContext as Context } from '@mantou/gemkit';
 import type { MergeActions } from '@mantou/gemkit/internal';
 <% } -%>
 
 /** Parameters derived from the file path for the <%= { layout: 'layout', page: `page \`${it.pattern}\``, endpoint: `API route \`${it.pattern}\`` }[it.kind] %><%= it.kind === 'layout' ? ', excluding child route parameters' : '' %>. */
 export type Params = {<%= it.params.length ? ` ${it.params.map((name) => `${JSON.stringify(name)}: string`).join('; ')} ` : '' %>};
 
-/** Context passed to `load`, actions, and API route handlers. */
+/** Context passed to server `load`, actions, and API route handlers. */
 export type ServerContext = Context<Params>;
 <% if (it.kind === 'endpoint') { -%>
 
@@ -35,6 +35,9 @@ export type ServerData = typeof import(<%= it.server %>) extends { load: (...arg
 <% } else { -%>
 export type ServerData = undefined;
 <% } -%>
+
+/** Input to the <%= name %> loader, including the sibling server loader result. */
+export type RouteContext = Route<Params, ServerData>;
 
 /**
  * Forms in this <%= name %> inherit actions from parent layouts. Inner actions override outer actions with the same name.

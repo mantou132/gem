@@ -1,5 +1,5 @@
 import { adoptedStyle, css, GemElement, history, html, memo, property, template } from '@mantou/gem';
-import { type ErrorData, type Params, page } from '@mantou/gemkit';
+import { type ErrorData, page } from '@mantou/gemkit';
 
 import { i18n } from '$gemkit/i18n';
 import { getPathState } from '../lib/site';
@@ -31,7 +31,7 @@ const style = css`
 const getMessage = ({ status, message }: ErrorData) => (status === 404 ? i18n.get('notFound') : message);
 
 /** Error page, mismatched path, and the `notFound()` in `load` also uses this page */
-@page<Params, ErrorData>({ title: ({ data }) => getMessage(data) })
+@page({ title: ({ data }) => getMessage(data) })
 @adoptedStyle(style)
 export default class ErrorPage extends GemElement {
   @property data?: ErrorData;

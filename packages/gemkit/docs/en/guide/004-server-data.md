@@ -24,12 +24,12 @@ export async function load({ params }: ServerContext) {
 
 ```ts
 // src/pages/blog/[slug].ts
-import type { Params, ServerData } from './[slug].$types';
+import type { RouteContext } from './[slug].$types';
 
-@page<Params, { html: string }, ServerData>({
-  load: ({ data }) => parseMarkdown(data.markdown),
+@page({
+  load: ({ data }: RouteContext) => parseMarkdown(data.markdown),
 })
-export default class PostPage extends GemElement {
+export default class extends GemElement {
   @property data?: { html: string };
 
   @template()

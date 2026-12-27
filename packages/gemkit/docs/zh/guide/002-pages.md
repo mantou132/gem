@@ -28,6 +28,8 @@ export default class extends GemElement {
 
 ```ts
 // src/pages/blog/[slug].ts
+import type { RouteContext } from './[slug].$types';
+
 interface Post {
   slug: string;
   title: string;
@@ -35,8 +37,8 @@ interface Post {
   cover?: string;
 }
 
-@page<{ slug: string }, Post | undefined>({
-  load: ({ params }) => getPost(params.slug),
+@page({
+  load: ({ params }: RouteContext) => getPost(params.slug),
   title: ({ data }) => data?.title || 'Not Found',
   meta: ({ data }) => ({ description: data?.summary, 'og:image': data?.cover }),
 })
@@ -48,9 +50,11 @@ export default class extends GemElement {
 }
 ```
 
-第一个泛型参数是路由参数，第二个是 `data` 的类型。它们只用来提供类型，Gemkit 不会在运行时校验数据。
-没有写泛型时，`data` 的类型从 `load` 的返回值推导。元素的 `params` 和 `data` 属性要和它们一致，否则类型检查报错，
-所以修改 `load` 后不会忘记修改元素；没有 `load` 也没有写第二个泛型时不检查 `data`。
+通常可以省略 `@page` 和 `@layout` 的泛型。TypeScript 从元素的 `params` 属性推导路由参数，
+从 `load` 的返回值推导页面数据。没有 `load` 时，`title`、`meta` 和 `jsonLd` 可以从元素的 `data` 属性推导数据类型。
+
+如果要在 `load` 中读取服务端数据，或在没有声明 `params` 属性时检查参数名，使用同名 `$types` 导出的 `RouteContext`。
+它提供文件路径对应的 `params` 和服务端模块返回的 `data`。
 
 ## 页面元素
 
@@ -64,7 +68,7 @@ export default class extends GemElement {
 使用 `@property` 声明它们，属性改变时模板才会重新渲染：
 
 ```ts
-@page<{ slug: string }, Post | undefined>({ load: ({ params }) => getPost(params.slug) })
+@page({ load: ({ params }) => getPost(params.slug) })
 export default class extends GemElement {
   @property params!: { slug: string };
   @property data?: Post;
@@ -84,16 +88,21 @@ export default class extends GemElement {
 
 ```ts
 // src/pages/blog/[slug].ts
-@page<{ slug: string }, { markdown: string }>({
-  load: ({ data }) => parseMarkdown(data.markdown),
-});
+import type { RouteContext } from './[slug].$types';
+
+@page({
+  load: ({ data }: RouteContext) => parseMarkdown(data.markdown),
+})
+export default class extends GemElement {}
 ```
 
 ```ts
 // src/pages/blog/[slug].server.ts
 import { readFile } from 'node:fs/promises';
 
-export async function load({ params }: { params: { slug: string } }) {
+import type { ServerContext } from './[slug].$types';
+
+export async function load({ params }: ServerContext) {
   return { markdown: await readFile(`content/${params.slug}.md`, 'utf8') };
 }
 ```

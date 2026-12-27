@@ -273,10 +273,14 @@ test('generate: derives parameter types for pages, layouts, and API routes from 
   const endpoint = read('api/likes/[slug].$types.d.ts');
   assert.match(endpoint, /export type ServerContext = Context<Params>;/);
   assert.match(endpoint, /export type Handler = RequestHandler<Params>;/);
-  assert.doesNotMatch(endpoint, /Actions|ServerData|Paths/);
+  assert.doesNotMatch(endpoint, /Actions|ServerData|RouteContext|Paths/);
   // When a server module exists, `ServerData` is the result of its `load`, with the path relative to the source code.
   const post = read('[lang]/blog/[slug].$types.d.ts');
   assert.match(post, /export type ServerData = typeof import\("\.\/\[slug\]\.server"\) extends/);
+  const routeContext = /export type RouteContext = Route<Params, ServerData>;/;
+  assert.match(post, routeContext);
+  assert.match(read('[lang]/_layout.$types.d.ts'), routeContext);
+  assert.match(read('index.$types.d.ts'), routeContext);
   assert.match(post, /export type Actions = /);
   assert.match(post, /export type Paths = /);
   assert.match(read('index.$types.d.ts'), /export type ServerData = undefined;/);

@@ -28,6 +28,8 @@ sibling `*.server.ts`; for `title`, `meta` and `jsonLd`, `data` is the result of
 
 ```ts
 // src/pages/blog/[slug].ts
+import type { RouteContext } from './[slug].$types';
+
 interface Post {
   slug: string;
   title: string;
@@ -35,8 +37,8 @@ interface Post {
   cover?: string;
 }
 
-@page<{ slug: string }, Post | undefined>({
-  load: ({ params }) => getPost(params.slug),
+@page({
+  load: ({ params }: RouteContext) => getPost(params.slug),
   title: ({ data }) => data?.title || 'Not Found',
   meta: ({ data }) => ({ description: data?.summary, 'og:image': data?.cover }),
 })
@@ -48,11 +50,13 @@ export default class extends GemElement {
 }
 ```
 
-The first generic parameter is the route params, the second is the type of `data`. They are only for typing;
-Gemkit does not validate the data at runtime. Without generics, the type of `data` is inferred from what `load`
-returns. The `params` and `data` properties of the element must match them, or type checking fails, so the
-element can't fall behind when `load` changes; `data` is not checked when there is no `load` and no second
-generic.
+You can usually omit type arguments on `@page` and `@layout`. TypeScript infers route parameters from
+the element's `params` property and page data from the return value of `load`. Without a loader,
+`title`, `meta` and `jsonLd` can infer the data type from the element's `data` property.
+
+Use `RouteContext` from the sibling `$types` module to read typed server data in `load` or check
+parameter names without declaring a `params` property. It combines the file's route parameters
+with the server loader result.
 
 ## Page element
 
@@ -66,7 +70,7 @@ The generated route passes the following properties to the page element:
 Declare them with `@property` so the template re-renders when they change:
 
 ```ts
-@page<{ slug: string }, Post | undefined>({ load: ({ params }) => getPost(params.slug) })
+@page({ load: ({ params }) => getPost(params.slug) })
 export default class extends GemElement {
   @property params!: { slug: string };
   @property data?: Post;
@@ -88,16 +92,21 @@ Server-only code belongs in the sibling `*.server.ts`, whose `load` result is pa
 
 ```ts
 // src/pages/blog/[slug].ts
-@page<{ slug: string }, { markdown: string }>({
-  load: ({ data }) => parseMarkdown(data.markdown),
-});
+import type { RouteContext } from './[slug].$types';
+
+@page({
+  load: ({ data }: RouteContext) => parseMarkdown(data.markdown),
+})
+export default class extends GemElement {}
 ```
 
 ```ts
 // src/pages/blog/[slug].server.ts
 import { readFile } from 'node:fs/promises';
 
-export async function load({ params }: { params: { slug: string } }) {
+import type { ServerContext } from './[slug].$types';
+
+export async function load({ params }: ServerContext) {
   return { markdown: await readFile(`content/${params.slug}.md`, 'utf8') };
 }
 ```

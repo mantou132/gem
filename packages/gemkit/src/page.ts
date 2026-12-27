@@ -49,7 +49,8 @@ const optionsMap = new WeakMap<RouteClass, PageOptions<any, any, any>>();
  * Mark page elements so that the page file defaults to export the element. The tag name is generated from the file path.
  *
  * Page elements can access route parameters via the `params` and `data` properties, and the results from `load`.
- * The type parameters are sequentially the route parameters, `data`, and server-side data (the `data` within the `load` parameter), for example `@page<Params, Post, ServerData>`
+ * TypeScript infers route parameters and data from the element properties and loader result.
+ * Use `RouteContext` from the generated `$types` to type the loader input.
  *
  * @example
  * ```ts

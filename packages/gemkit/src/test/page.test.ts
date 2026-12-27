@@ -5,11 +5,38 @@ import test from 'node:test';
 
 import { GemElement } from '@mantou/gem';
 
-import { getPageOptions, layout, page } from '../page';
+import { getPageOptions, layout, page, type RouteContext } from '../page';
 
 type Post = { title: string };
 
 const getPost = async (slug: string): Promise<Post> => ({ title: slug });
+
+test('page: infers head callbacks from element properties and transformed loader data', ({ assert }) => {
+  @page({
+    title: ({ params, data }) => params.slug + data.title,
+    // @ts-expect-error Only the declared route parameters are available.
+    meta: ({ params }) => ({ description: params.id }),
+    // @ts-expect-error The element declares a Post.
+    jsonLd: ({ data }) => ({ name: data.name }),
+  })
+  class Article extends GemElement {
+    params!: { slug: string };
+    data?: Post;
+  }
+
+  type Context = RouteContext<{ slug: string }, { markdown: string }>;
+  @layout({
+    load: ({ params, data }: Context) => ({ title: params.slug + data.markdown }),
+    // @ts-expect-error The head receives the layout loader result, not the server input.
+    meta: ({ data }) => ({ description: data.markdown }),
+  })
+  class Blog extends GemElement {
+    data?: Post;
+  }
+
+  assert.equal(typeof getPageOptions(Article).title, 'function');
+  assert.equal(typeof getPageOptions(Blog).load, 'function');
+});
 
 test('page: checks `params` and `data` against the declared type arguments', ({ assert }) => {
   // The type of `data` comes from `load`

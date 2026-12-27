@@ -289,7 +289,7 @@ const renderLink = (cls: string, link: string, content: unknown) =>
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(i18n.currentLanguage, { dateStyle: 'medium' }).format(new Date(date));
 
-@page<{ slug: string }, Doc>({
+@page({
   title: ({ data }) => data.title,
   meta: ({ data }) => ({ description: data.description || undefined }),
 })

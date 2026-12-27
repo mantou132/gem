@@ -92,9 +92,9 @@ src/pages/
 
 ```ts
 // src/pages/_error.ts
-import type { ErrorData, Params } from '@mantou/gemkit';
+import type { ErrorData } from '@mantou/gemkit';
 
-@page<Params, ErrorData>({ title: ({ data }) => `Error ${data.status}` })
+@page({ title: ({ data }) => `Error ${data.status}` })
 export default class ErrorPage extends GemElement {
   @property data?: ErrorData;
 
@@ -150,8 +150,8 @@ export async function load({ params }: ServerContext) {
 // src/pages/blog/[slug].ts
 import type { Params, ServerData } from './[slug].$types';
 
-@page<Params, ServerData>()
-export default class PostPage extends GemElement {
+@page()
+export default class extends GemElement {
   @property params?: Params;
   @property data?: ServerData; // `[slug].server.ts` 中 `load` 的结果
 }
@@ -162,6 +162,7 @@ export default class PostPage extends GemElement {
 | `Params`        | 路由参数，来自文件路径，`[...path]` 也是 `string`；布局的不包括子路由的部分。                                                   |
 | `ServerContext` | `@mantou/gemkit` 的 `ServerContext<Params>`，`load`、`actions` 和 API 路由处理函数的参数。                                      |
 | `ServerData`    | 服务端 `load` 的结果转换成 JSON 后的类型（见 [`Jsonify`](../reference/002-api.md#jsonify)），没有时是 `undefined`。页面和布局。 |
+| `RouteContext`  | 页面和布局 `load` 的参数，等同于 `RouteContext<Params, ServerData>`。                                                           |
 | `Load`          | 服务端模块的 `load`。页面和布局。                                                                                               |
 | `Actions`       | 服务端模块的 `actions`。页面和布局。                                                                                            |
 | `FormActions`   | 表单可以提交到的 actions，包括上层布局的，`formActions<FormActions>()`。页面和布局。                                            |
