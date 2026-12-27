@@ -403,6 +403,11 @@ async function loadRoutes(nav: Navigation) {
  * Commit the title, metadata, and `routeStore` together so mounted outlets and layouts update in the same render cycle.
  */
 function commit({ path, query }: Navigation, routes: RouteResult[]) {
+  // app.client.ts may have redirected before the first commit. Mount the new route without hydrating the old DOM.
+  if (!isServer && committed.path === undefined && path !== routeStore.path) {
+    document.querySelector('gemkit-outlet')?.replaceChildren();
+    navigated = true;
+  }
   const page = routes.at(-1);
   // Fall back to the site title for pages without a title.
   titleStore({ title: page?.title });
