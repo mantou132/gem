@@ -4,7 +4,7 @@ export type Theme = typeof defaultTheme;
 
 /**
  * The theme value, CSS variables are defined in the HTML template's `:root` (CLI-generated), and users can override them.
- * Without using `createTheme`, the variable names have random suffixes, and the theme differs between server and client, causing style flicker upon hydration.
+ * Does not use `createTheme`, whose variable names have random suffixes that differ between server and client and cause style flicker upon hydration.
  */
 export const theme = Object.fromEntries(
   Object.keys(defaultTheme).map((key) => [key, `var(${toThemeProp(key)})`]),

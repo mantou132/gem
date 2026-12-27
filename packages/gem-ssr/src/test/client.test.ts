@@ -240,7 +240,7 @@ test('deferred views: fetch HTML on creation and load the component on interacti
     [getServerElementKey('app-lazy-created', { text: 'a' }, {}), 'app-lazy-created', { text: 'a' }, {}],
   ]);
   assert.equal(element.querySelector('b')?.textContent, 'server');
-  assert.equal(element.getAttribute('ssr-state'), '[]', 'Return to state upon hydration');
+  assert.equal(element.getAttribute('ssr-state'), '[]', 'Restores state during hydration');
   assert.equal(element.hasAttribute('ssr-server'), true, 'Keep upgrade flag, do not retrieve during move');
   element.after(element);
   await new Promise((resolve) => setTimeout(resolve));

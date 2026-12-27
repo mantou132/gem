@@ -9,7 +9,7 @@ import { logger } from './logger';
 
 // Hello, $1
 // See $1<detail>
-// Use &dollar; &lt; &gt. Instead of $ < > when using in nested templates.
+// Use &dollar; &lt; &gt; instead of $ < > in nested templates.
 const splitReg = /\$\d(?:<[^>]*>)?/;
 const matchReg = /\$(\d)(<([^>]*)>)?/g;
 const matchStrIndex = 3;
@@ -266,7 +266,7 @@ export class I18n<T = Record<string, Msg>> implements RouteTrigger {
     return true;
   }
 
-  /** Return synchronously upon loading to avoid asynchronous updates in the constructor. Use cache if available, otherwise update after loading is complete. */
+  /** Return synchronously when already loaded to avoid asynchronous updates in the constructor. Use the cache while loading, then update once loading completes. */
   #loadPack(lang: string): Partial<T> | Promise<Partial<T>> {
     const data = this.resources[lang];
     if (typeof data !== 'function') return data;

@@ -345,7 +345,7 @@ export class GemGestureElement extends GemElement {
       !this.#multiTouch &&
       this.hasPointerCapture(pointerId) &&
       this.#getSwipe(evt);
-    // The end processor must first obtain the current swing velocity to determine whether to rebound or continue sliding.
+    // The end processor must first obtain the current flick velocity to determine whether to rebound or continue sliding.
     if (swipe) this.swipe(swipe);
 
     this.#startEventMap.delete(pointerId);

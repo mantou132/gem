@@ -16,7 +16,7 @@ export interface LayoutOptions<P extends Params = Params, D = unknown, S = any> 
   /**
    * Load data before rendering, with the result passed to the element via the `data` attribute.
    *
-   * Executed during both server-side rendering and client-side navigation, so only homomorphic APIs can be used, such as `import()` and `fetch`.
+   * Executed during both server-side rendering and client-side navigation, so only isomorphic APIs can be used, such as `import()` and `fetch`.
    * The result of server-side rendering is output to the page and directly used during hydration, so the return value must be a JSON value.
    * Code that can only run on the server should be placed in a corresponding `*.server.ts` file, whose `load` result is the `data` parameter.
    * Use the result of `*.server.ts` directly when the option is not provided.

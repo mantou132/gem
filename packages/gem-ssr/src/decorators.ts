@@ -94,7 +94,7 @@ export function server(): ServerDecorator {
 
 /**
  * Lazy view: Server-rendered, client-side element code loaded and hydrated only when `on` option is triggered (by default, on user interaction).
- * When a client is created, fetch HTML from the server first.
+ * When created on the client, fetch HTML from the server first.
  *
  * Element code will be bundled into the client (as a separate chunk) and can only use code that is shared between the browser and server.
  * Requires `unplugin-gem` (or `swc-plugin-gem`) SSR option to rewrite element modules during client build.

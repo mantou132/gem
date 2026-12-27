@@ -174,7 +174,7 @@ impl TransformVisitor {
                 continue;
             }
             let sym = name.id.sym.clone();
-            // Rspack does not support `import.meta.webpackHot.data` without using `hot.data`.
+            // Do not use `hot.data`; Rspack does not support `import.meta.webpackHot.data`.
             let key = format!("{:x}_{}", hash_string(&self.filename), sym);
             let origin = mem::take(&mut **init);
             **init = quote!(

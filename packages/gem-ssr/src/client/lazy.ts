@@ -75,7 +75,7 @@ async function onInteraction(event: Event) {
   const path = event.composedPath();
   const host = path.find(isLazy);
   if (!host) return;
-  // Redistribute after loading to prevent other listeners from receiving it twice.
+  // Redispatch after loading to prevent other listeners from receiving it twice.
   // Synthetic `click` events also trigger the default behavior (e.g., link navigation). Default behavior for other events (e.g., input) must be preserved.
   event.stopImmediatePropagation();
   if (event.type === 'click') event.preventDefault();

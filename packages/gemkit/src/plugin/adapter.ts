@@ -16,7 +16,7 @@ export interface AdapterContext {
   /** Pages with `revalidate` set have their prerendered files generated during build time, and `gemkit start` serves as the initial cache for ISR. */
   cacheDir: string;
   /**
-   * Service-side function entrypoint (CommonJS, no external dependencies), exports named `createHandler(template)`
+   * Server-side function entrypoint (CommonJS, no external dependencies), exports named `createHandler(template)`
    * Return the result of `runtime` module's `createHandler`.
    */
   handlerFile: string;

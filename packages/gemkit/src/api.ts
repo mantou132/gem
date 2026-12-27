@@ -10,7 +10,7 @@ const QUERY_METHODS = new Set<string>(['GET', 'DELETE'] satisfies RequestMethod[
 /** The input for `GET` and `DELETE` is passed as query parameters and must be simple values. Fields with a value of `undefined` are not sent. */
 type QueryInput = Record<string, string | number | boolean | undefined>;
 
-/** Input for query parameters cannot represent fields (e.g., arrays, objects) with type `never`. */
+/** Query parameter input; unrepresentable fields (e.g., arrays or objects) have type `never`. */
 type QueryArgs<A extends unknown[]> = { [I in keyof A]: A[I] & QueryInput };
 
 /**

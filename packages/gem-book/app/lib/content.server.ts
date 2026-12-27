@@ -221,7 +221,7 @@ function getOldVersion(lang: string, pagePath: string): Doc['oldVersion'] {
   return { name: version, latest: scanLang(lang).files.has(latest) ? latest : '/' };
 }
 
-/** Edit the link and last modified time. Read the local Git repository, and files not committed have no last modified time. */
+/** Edit link and last modified time read from the local Git repository; uncommitted files have no last modified time. */
 function getGitInfo(file: string): Pick<Doc, 'editUrl' | 'lastUpdated'> {
   const repoPath = github && getRepoPath(file);
   if (!repoPath) return {};
@@ -339,7 +339,7 @@ function groupLinks(items: SidebarItem[]) {
 
 /**
  * File `llms.txt` contains links to all pages, `llms-full.txt` contains the full content of all pages.
- * Plugin that expands Markdown content for each page, with key being the URL.
+ * Each page's Markdown has plugins expanded, keyed by URL.
  */
 export async function getLlms(lang: string) {
   const { files, sidebar, sections } = scanLang(lang);

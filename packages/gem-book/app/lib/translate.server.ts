@@ -12,7 +12,7 @@ export const isUntranslated = (body: string) => !body.replace(/^\s*#\s.*$/m, '')
 const addNotice = (md: string, notice: string) => md.replace(/^(\s*#\s.*)$/m, `$1\n\n> [!WARNING]\n> ${notice}\n`);
 
 /**
- * Document for the default language of machine translation. When failed, show the original text and the untranslated prompt.
+ * Machine-translate a document from the default language. On failure, show the original text with an untranslated notice.
  */
 export function translate(md: string, sourceLang: string, targetLang: string) {
   const key = `${sourceLang}:${targetLang}:${md}`;

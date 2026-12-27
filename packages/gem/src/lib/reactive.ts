@@ -50,7 +50,7 @@ const ElementCSSState = 'gem-element';
 /** Dispatches on element when rendering fails, cancels at `@fallback` handling, and also dispatches when `@server` method fails during SSR. */
 export const _RenderErrorEvent = 'gem@render-error';
 
-// Render the stylesheet and usage count of light DOM elements in the render root, along with a function to update the render root's stylesheet.
+// Stylesheets and usage counts of light DOM elements in the render root, along with a function to update the render root's stylesheets.
 type RootSheets = { counts: Map<CSSStyleSheet, number>; update: () => void };
 const rootSheetsMap = new WeakMap<Document | ShadowRoot, RootSheets>();
 

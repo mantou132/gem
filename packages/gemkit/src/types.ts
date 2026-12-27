@@ -29,19 +29,19 @@ export interface Cookies {
  * The shared data in the current request is set in the `handle` function of `src/app.server.ts`, such as the current user.
  * Use `declare module '@mantou/gemkit'` to extend types
  */
-// biome-ignore lint/suspicious/noEmptyInterface: From project expansion
+// biome-ignore lint/suspicious/noEmptyInterface: Extended by the application
 export interface Locals {}
 
 /**
  * Environment variables and bindings for the deployment platform, such as Cloudflare's KV, D1, AI
  * Use `declare module '@mantou/gemkit'` to declare types
  */
-// biome-ignore lint/suspicious/noEmptyInterface: From project expansion
+// biome-ignore lint/suspicious/noEmptyInterface: Extended by the application
 export interface PlatformEnv {}
 
 /** Deployment platform request context, using `declare module '@mantou/gemkit'` to declare additional fields provided by the platform */
 export interface PlatformContext {
-  /** Continue executing background tasks after response. The serverless platform requires this to prevent termination of the response. */
+  /** Continue executing background tasks after response. The serverless platform requires this to prevent background tasks from being terminated after the response is sent. */
   waitUntil(promise: Promise<unknown>): void;
 }
 
@@ -75,7 +75,7 @@ export interface RequestEvent {
 /** The `actions` in the server-side module are an empty object if they do not exist. */
 type ModuleActions<M> = M extends { actions: infer A } ? A : Record<never, never>;
 
-/** Merge service-side module `actions` from outer to inner, with inner-layer actions overriding outer-layer ones, matching the order in which actions are looked up during submission. */
+/** Merge server-side module `actions` from outer to inner, with inner-layer actions overriding outer-layer ones, matching the order in which actions are looked up during submission. */
 export type MergeActions<M extends unknown[], Result = Record<never, never>> = M extends [infer Head, ...infer Rest]
   ? MergeActions<Rest, Omit<Result, keyof ModuleActions<Head>> & ModuleActions<Head>>
   : Result;
@@ -102,7 +102,7 @@ type NotJSON = undefined | symbol | ((...args: any) => any);
 
 /**
  * The type after `JSON.stringify` and `JSON.parse`, which converts server data, action results, and other payloads to this type when sent to the client:
- * Values with `toJSON` (e.g., `Date`) are used. Fields with `undefined`, functions, and `symbol` are omitted, and array elements are converted to `null`.
+ * Values with `toJSON` (e.g., `Date`) use its return value. Object fields with `undefined`, functions, or `symbol` are omitted, and such array elements become `null`.
  */
 export type Jsonify<T> = 0 extends 1 & T
   ? any
@@ -136,7 +136,7 @@ export interface AppServerModule {
   /**
    * See `Handle`. Pass data using `locals`
    *
-   * Executed during prerendering, reads `request` and `cookies`, and does not prerender paths that navigate or error before `resolve()` is called.
+   * Also runs during prerendering; paths that read `request` or `cookies`, or redirect or error before `resolve()`, are not prerendered.
    */
   handle?: Handle;
   /**

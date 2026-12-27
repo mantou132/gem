@@ -35,7 +35,7 @@ const pendingLoads = new Set<Promise<unknown>>();
 /**
  * Wait for the server-only and delayed view elements created by the client to fetch HTML. Consider failures as completion, for example, when the client navigates and then restores scroll position.
  *
- * Reused elements are updated in microtasks, and observation callbacks are also executed in microtasks, so we must wait until after the next frame render, ensuring all required elements have begun fetching.
+ * Reused elements are updated in microtasks, and observation callbacks are also executed in microtasks, so we must wait until before the next paint, ensuring all required elements have begun fetching.
  * No waiting required to complete drawing before this frame
  */
 export async function waitServerElements() {

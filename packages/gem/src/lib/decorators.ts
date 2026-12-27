@@ -418,7 +418,7 @@ export type Emitter<T = any> = <_Listener = EmitterListener<T>>(
 
 /**
  * Define an event emitter similar to `HTMLElement.click`
- * A custom event in a "spaghetti-style" format matching the field name will be dispatched in a microtask.
+ * A custom event in kebab-case matching the field name will be dispatched in a microtask.
  * Avoid synchronous trigger when ancestor elements are not yet mounted (https://github.com/mantou132/gem/issues/203)
  *
  * @example
@@ -440,7 +440,7 @@ function defineEmitter(context: ClassFieldDecoratorContext, eventOptions?: Omit<
 }
 
 /**
- * Assign a constructed stylesheet with higher priority for those that come first (since decorators closer to the front are executed earlier).
+ * Assign a constructed stylesheet; earlier decorators have higher priority (because decorators closer to the class declaration execute earlier).
  *
  * @example
  * ```ts

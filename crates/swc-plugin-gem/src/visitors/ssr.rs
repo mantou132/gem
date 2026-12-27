@@ -70,7 +70,7 @@ static SERVER_ELEMENT: &str = "_GemServerElement";
 /// Element class decorator, also the imported name
 static ELEMENT_KINDS: [&str; 3] = ["server", "lazy", "client"];
 static DEFINE_LAZY: &str = "_defineLazy";
-/// The second parameter is a function for the key.
+/// Functions whose second parameter is a key.
 static KEYED_FNS: [&str; 4] = [
     "createStore",
     "createTheme",

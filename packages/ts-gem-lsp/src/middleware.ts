@@ -151,7 +151,7 @@ export function createGemMiddleware(
     return info && { ...ctx, info };
   }
 
-  /** Completion outside templates: keys of `classMap`, theme keys, and members filtered to `never` */
+  /** Completion outside templates: keys of `classMap`, theme keys, filtering out members typed as `never` */
   async function getScriptCompletion(uri: string, position: Position, result: CompletionResult) {
     const ctx = await getFileContext(uri);
     if (!ctx) return result;

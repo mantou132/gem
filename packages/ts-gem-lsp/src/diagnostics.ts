@@ -350,7 +350,7 @@ class DiagnosticContext {
     const propType = await this.checker.getTypeOfPropertyOfType(elementType.type, propName);
     if (decorate !== '@') {
       if (!propType) return;
-      // SVG feature values are strings or numbers, not `SVGAnimated*` objects on DOM attributes.
+      // SVG attribute values are strings or numbers, not `SVGAnimated*` objects on DOM properties.
       if (elementType.isSVG && decorate === '' && (await propType.getSymbol())?.name.startsWith('SVGAnimated')) {
         return { types: [primitive.string, primitive.number] };
       }
@@ -737,7 +737,7 @@ export function getElementClassDiagnostics(file: SourceFile, strict: boolean): D
 }
 
 /**
- * The decorator uses the decorated member and element class to filter TypeScript's unused warnings.
+ * Decorators reference the decorated member and element class, so filter out TypeScript's unused warnings.
  */
 export function isUnusedDecoratedDiagnostic(file: SourceFile, diagnostic: Diagnostic) {
   const isUnused =
