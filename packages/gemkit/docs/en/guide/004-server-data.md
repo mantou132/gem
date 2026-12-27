@@ -61,8 +61,7 @@ export async function paths({ lang }: { lang: string }) {
 }
 ```
 
-The same option can be defined on the page, which is useful when no server module is needed. See
-[dynamic paths](./002-pages.md#dynamic-paths).
+See [dynamic paths](./002-pages.md#dynamic-paths).
 
 ## Incremental static regeneration
 

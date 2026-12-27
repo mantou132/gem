@@ -71,13 +71,13 @@ class PostPage extends GemElement {
   #content = () => html`<p>${this.data.text}</p>`;
 }
 
-@page({ paths: () => [{ tag: 'a' }, { tag: 'b c' }] })
+@page()
 class TagPage extends GemElement {
   @template()
   #content = () => html`tag`;
 }
 
-@page<{ slug: string }>({ title: ({ params }) => `Docs ${params.slug}`, paths: () => [{ slug: 'a/b' }] })
+@page<{ slug: string }>({ title: ({ params }) => `Docs ${params.slug}` })
 class DocsPage extends GemElement {
   @template()
   #content = () => html`docs`;
@@ -181,8 +181,9 @@ const serverModules: Record<string, () => Promise<ServerModule>> = {
       check: action(countSchema, () => null),
     },
   }),
-  'gemkit-page-docs': async () => ({ load: ({ params }) => params }),
+  'gemkit-page-docs': async () => ({ load: ({ params }) => params, paths: () => [{ slug: 'a/b' }] }),
   'gemkit-page-tag': async () => ({
+    paths: () => [{ tag: 'a' }, { tag: 'b c' }],
     revalidate: 60,
     load: ({ params }) => {
       if (params.tag === 'missing') notFound();

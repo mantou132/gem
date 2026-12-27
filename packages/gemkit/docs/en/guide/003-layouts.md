@@ -18,7 +18,7 @@ src/pages/
 ```ts
 // src/pages/blog/_layout.ts
 @layout()
-export default class BlogLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () =>
     html`
@@ -44,7 +44,7 @@ A layout can load data like a page:
 @layout({
   load: () => fetch('/api/categories').then((res) => res.json()),
 })
-export default class BlogLayout extends GemElement {
+export default class extends GemElement {
   @property data?: { name: string }[];
 
   @template()
@@ -75,11 +75,12 @@ client navigation it runs in parallel with the page `load`.
 
 ## Meta
 
-Layouts support `meta`, merged with the page meta. Inner routes override the same key:
+Inner routes override matching `meta` keys. Each layer keeps its own [JSON-LD](./002-pages.md#json-ld) script.
 
 ```ts
 @layout({
   meta: { 'og:site_name': 'My Site' },
+  jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: 'My Site' },
 })
 ```
 
@@ -98,7 +99,7 @@ so the root layout can show a progress bar:
 // src/pages/_layout.ts
 @layout()
 @connectStore(navigationStore)
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <progress v-if=${navigationStore.pending}></progress>
@@ -122,7 +123,7 @@ the layouts and page:
 ```ts
 @layout()
 @connectStore(routeStore)
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <aside v-if=${routeStore.path !== '/'}>...</aside>
@@ -147,7 +148,7 @@ outer one's when not specified:
 
 ```ts
 @layout()
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   #mainRef = createRef<HTMLElement>();
 
   @template()

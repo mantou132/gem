@@ -57,7 +57,7 @@ export async function paths({ lang }: { lang: string }) {
 }
 ```
 
-同样的选项也可以定义在页面中，适合没有服务端模块的情况。见[动态路径](./002-pages.md#动态路径)。
+见[动态路径](./002-pages.md#动态路径)。
 
 ## 增量静态再生成
 

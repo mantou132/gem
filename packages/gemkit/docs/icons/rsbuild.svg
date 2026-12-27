@@ -7,5 +7,6 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
+  <title>Rsbuild integration</title>
   <path d="m16 3 13 7-13 7-13-7zM3 16l13 7 13-7M3 22l13 7 13-7" />
 </svg>

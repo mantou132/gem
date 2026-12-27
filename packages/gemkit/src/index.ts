@@ -3,7 +3,7 @@ export { client, defineLazy, GemServerElement, lazy, server } from '@mantou/gem-
 
 export { type AgentTool, type AgentToolOptions, agentTool } from './agent';
 export { ActionFailure, type ErrorData, error, fail, HttpError, notFound, RedirectError, redirect } from './error';
-export type { Meta } from './meta';
+export { formatTitle, type JsonLd, type Meta, type TitleOptions } from './head';
 export {
   type ActionResultOf,
   actionStore,
@@ -34,7 +34,6 @@ export {
 } from './request';
 export { type SitemapEntry, sitemap } from './sitemap';
 export { htmlTemplate } from './template';
-export { formatTitle, type TitleOptions } from './title';
 export type {
   ActionResult,
   AppClientModule,

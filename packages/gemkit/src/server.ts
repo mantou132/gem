@@ -20,11 +20,10 @@ import {
 } from './constants';
 import { createCookies } from './cookies';
 import { ActionFailure, HttpError, Redirect, type RouteError } from './error';
+import { formatHead, formatSeoLinks, formatTitle, getSeoLinks, type TitleOptions } from './head';
 import { LANGUAGE_COOKIE, localizePath, matchLanguage, parseAcceptLanguage, splitLanguage } from './i18n';
 import { createPagePath } from './links';
-import { formatMeta, formatSeoLinks, getSeoLinks } from './meta';
-import { actionStore, getRouteMeta, getSSRRoutes, RouteI18n } from './navigation';
-import { getPageOptions } from './page';
+import { actionStore, getRouteHead, getSSRRoutes, RouteI18n } from './navigation';
 import {
   createServerContext,
   getRequestEvent,
@@ -40,7 +39,6 @@ import {
   toRouteError,
 } from './request';
 import { getPageRoutes, hasServerLoad, matchPage, matchRoutes, nameRestParam } from './route';
-import { formatTitle, type TitleOptions } from './title';
 import type {
   ActionResult,
   AppServerModule,
@@ -325,7 +323,7 @@ export function createRenderer({
           )
         : '';
     const title = `<title>${escapeHtml(formatTitle(titleStore.title, titleOptions))}</title>`;
-    const head = `${formatMeta(getRouteMeta(path))}${seoLinks}${formatPreload(routeChunks)}`;
+    const head = `${formatHead(getRouteHead(path))}${seoLinks}${formatPreload(routeChunks)}`;
     let html = template.replace(/(<head\b[^>]*>[\s\S]*?)<\/head>/i, (_, content: string) => {
       const tag = /<title\b[^>]*>[\s\S]*?<\/title>/i;
       const updated = tag.test(content) ? content.replace(tag, () => title) : content + title;
@@ -594,7 +592,7 @@ export function createRenderer({
   };
 
   /**
-   * Paths that require prerendering, including static routes and dynamic routes from `*.server.ts` files or the `paths` option in page configurations.
+   * Paths that require prerendering, including static routes and dynamic routes returned by `paths` in `*.server.ts`.
    * Rendering determines whether prerendering is possible, see `NotPrerenderable`.
    */
   const getPaths = async () => {
@@ -609,7 +607,7 @@ export function createRenderer({
           paths.push(pattern);
           continue;
         }
-        const getParams = (await getServerModule(info.tag))?.paths || getPageOptions((await info.load()).default).paths;
+        const getParams = (await getServerModule(info.tag))?.paths;
         for (const params of (await getParams?.({ lang })) || [])
           paths.push(createPagePath({ pattern, rest: info.rest }, params));
       }

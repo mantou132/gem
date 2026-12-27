@@ -6,7 +6,7 @@ import test from 'node:test';
 import { GemElement, html, template } from '@mantou/gem';
 
 import { prerenderPage } from '../handler';
-import { getSeoLinks } from '../meta';
+import { getSeoLinks } from '../head';
 import { setOutlets } from '../outlet';
 import { layout, page } from '../page';
 import { layoutRoute, pageRoute } from '../route';
@@ -14,7 +14,7 @@ import { createRenderer } from '../server';
 import { formatSitemap, sitemap } from '../sitemap';
 import { htmlTemplate } from '../template';
 
-@layout()
+@layout({ jsonLd: { '@type': 'Organization', name: 'Gem' } })
 class RootLayout extends GemElement {
   @template()
   #content = () => html`<main><gemkit-outlet></gemkit-outlet></main>`;
@@ -26,7 +26,11 @@ class HomePage extends GemElement {
   #content = () => html`<h1>Home</h1>`;
 }
 
-@page('Compare')
+@page({
+  title: 'Compare',
+  load: () => ({ title: 'Compare </script><script>alert(1)</script>' }),
+  jsonLd: async ({ data }) => [{ '@type': 'Article', headline: data.title }],
+})
 class ComparePage extends GemElement {
   @template()
   #content = () => html`<h1>Compare</h1>`;
@@ -79,6 +83,23 @@ test('sitemap: escapes and deduplicates URLs and returns XML with the correct he
   assert.match(body, /<loc>https:\/\/example\.com\/a\?x=1&amp;y=2<\/loc>/);
   assert.match(body, /<lastmod>2026-12-24T00:00:00\.000Z<\/lastmod>/);
   assert.match(body, /<changefreq>daily<\/changefreq><priority>0\.8<\/priority>/);
+});
+
+test('server SEO: keeps layout and page JSON-LD separate and escapes closing script tags', async () => {
+  const renderer = createRenderer({ app: html`<gemkit-outlet></gemkit-outlet>` });
+  const scripts = async (path: string) => {
+    const response = await renderer.renderDocument(TEMPLATE, path);
+    const [head] = (await response.text()).split('</head>');
+    return Array.from(head.matchAll(/<script type="application\/ld\+json" data-gemkit>(.*?)<\/script>/g), (match) =>
+      JSON.parse(match[1]),
+    );
+  };
+  const organization = { '@type': 'Organization', name: 'Gem' };
+  assert.deepEqual(await scripts('/compare'), [
+    organization,
+    [{ '@type': 'Article', headline: 'Compare </script><script>alert(1)</script>' }],
+  ]);
+  assert.deepEqual(await scripts('/'), [organization]);
 });
 
 test('server SEO: emits canonical and alternate links for successful pages and omits them on 404 pages', async () => {

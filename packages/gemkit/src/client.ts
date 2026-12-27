@@ -3,10 +3,10 @@ import { setServerElementLoader } from '@mantou/gem-ssr/client';
 
 import { trimTrailingSlash } from './constants';
 import { loadServerElement } from './elements';
+import { formatTitle, type TitleOptions } from './head';
 import { getCommittedTitle, routeStore, startRouter } from './navigation';
 import { startPrefetch } from './prefetch';
 import { setClientErrorHandler } from './request';
-import { formatTitle, type TitleOptions } from './title';
 import type { AppClientModule } from './types';
 
 const { path, query, hash } = history.getParams();

@@ -18,7 +18,7 @@ src/pages/
 ```ts
 // src/pages/blog/_layout.ts
 @layout()
-export default class BlogLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () =>
     html`
@@ -43,7 +43,7 @@ export default class BlogLayout extends GemElement {
 @layout({
   load: () => fetch('/api/categories').then((res) => res.json()),
 })
-export default class BlogLayout extends GemElement {
+export default class extends GemElement {
   @property data?: { name: string }[];
 
   @template()
@@ -69,11 +69,12 @@ export default class BlogLayout extends GemElement {
 
 ## Meta
 
-布局支持 `meta`，它会和页面的 meta 合并，内层的路由覆盖同名的 key：
+布局和页面的 `meta` 按键合并，内层覆盖外层。每层的 [JSON-LD](./002-pages.md#json-ld) 单独输出。
 
 ```ts
 @layout({
   meta: { 'og:site_name': 'My Site' },
+  jsonLd: { '@context': 'https://schema.org', '@type': 'Organization', name: 'My Site' },
 })
 ```
 
@@ -90,7 +91,7 @@ export default class BlogLayout extends GemElement {
 // src/pages/_layout.ts
 @layout()
 @connectStore(navigationStore)
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <progress v-if=${navigationStore.pending}></progress>
@@ -112,7 +113,7 @@ export default class RootLayout extends GemElement {
 ```ts
 @layout()
 @connectStore(routeStore)
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <aside v-if=${routeStore.path !== '/'}>...</aside>
@@ -135,7 +136,7 @@ export default class RootLayout extends GemElement {
 
 ```ts
 @layout()
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   #mainRef = createRef<HTMLElement>();
 
   @template()

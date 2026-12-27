@@ -33,7 +33,7 @@ features:
 ```ts
 // src/pages/index.ts
 @page('Home')
-export default class HomePage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`<h1>Hello Gemkit</h1>`;
 }

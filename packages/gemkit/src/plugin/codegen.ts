@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { Eta } from 'eta';
 
 import { RESERVED_API_SEGMENTS } from '../constants';
-import type { TitleOptions } from '../title';
+import type { TitleOptions } from '../head';
 
 export interface GemkitConfig extends TitleOptions {
   /**

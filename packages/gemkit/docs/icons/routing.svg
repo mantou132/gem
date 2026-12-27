@@ -7,6 +7,7 @@
   stroke-linecap="round"
   stroke-linejoin="round"
 >
+  <title>File-based routing</title>
   <circle cx="7" cy="7" r="3" />
   <circle cx="25" cy="25" r="3" />
   <path d="M10 7h12.5a4.5 4.5 0 0 1 0 9h-13a4.5 4.5 0 0 0 0 9H22" />

@@ -17,7 +17,7 @@ const style = css`
 
 @layout()
 @adoptedStyle(style)
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <nav>

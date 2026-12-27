@@ -25,8 +25,8 @@ import {
 import { getActionName } from './constants';
 import { loadPageElements } from './elements';
 import { type ActionFailure, type ErrorData, HttpError, Redirect, type RouteError } from './error';
+import { getSeoLinks, type Meta, updateHead, updateSeoLinks } from './head';
 import { localizePath, saveLanguage, splitLanguage } from './i18n';
-import { getSeoLinks, type Meta, updateMeta, updateSeoLinks } from './meta';
 import { getPageOptions, type Params } from './page';
 import { requestState, runServerLoad, setSSRData, setSSRError, setSSRReady, toRouteError } from './request';
 import { errorPage, hasServerLoad, type MatchedRoute, matchRoutes, type RouteInfo } from './route';
@@ -97,6 +97,7 @@ interface RouteResult {
   data: unknown;
   title?: string;
   meta: Meta;
+  jsonLd?: string;
   headRevision: number;
 }
 
@@ -106,10 +107,13 @@ const committed = isolate<{ path?: string; routes: RouteResult[] }>({ routes: []
 /** Each outlet renders its own level of the committed route. */
 export const getCommittedRoutes = () => committed.routes;
 
-/** Merged metadata becomes available after navigation commits. Inner routes override outer routes. */
-export function getRouteMeta(path: string): Meta {
-  if (committed.path !== path) return {};
-  return Object.fromEntries(committed.routes.flatMap(({ meta }) => Object.entries(meta))) as Meta;
+/** Inner routes override meta keys. JSON-LD scripts stay in layout-to-page order. */
+export function getRouteHead(path: string) {
+  const routes = committed.path === path ? committed.routes : [];
+  return {
+    meta: Object.fromEntries(routes.flatMap(({ meta }) => Object.entries(meta))),
+    jsonLd: routes.flatMap(({ jsonLd }) => jsonLd ?? []),
+  };
 }
 
 /** The title of the page displayed on screen */
@@ -305,13 +309,15 @@ let headRevision = 0;
 let refreshing: Promise<void> | undefined;
 
 async function withHead(route: Pick<RouteResult, 'info' | 'cls' | 'params' | 'data'>): Promise<RouteResult> {
-  const { title, meta } = getPageOptions(route.cls);
+  const { title, meta, jsonLd } = getPageOptions(route.cls);
   const ctx = { params: route.params, data: route.data };
   return {
     ...route,
     headRevision,
     title: typeof title === 'function' ? await title(ctx) : title,
     meta: (typeof meta === 'function' ? await meta(ctx) : meta) || {},
+    // Escape closing script tags and reuse the same text during hydration.
+    jsonLd: JSON.stringify(typeof jsonLd === 'function' ? await jsonLd(ctx) : jsonLd)?.replaceAll('<', '\\u003c'),
   };
 }
 
@@ -336,7 +342,7 @@ async function refreshHead() {
   committed.routes = updated;
   const title = getCommittedTitle();
   if (title !== previousTitle) titleStore({ title });
-  updateMeta(getRouteMeta(path));
+  updateHead(getRouteHead(path));
 }
 
 /**
@@ -406,7 +412,7 @@ function commit({ path, query }: Navigation, routes: RouteResult[]) {
   for (const outlet of outlets) outlet.update();
   if (!isServer) {
     flushLanguageUpdate();
-    updateMeta(getRouteMeta(path));
+    updateHead(getRouteHead(path));
     // Preserve the server-provided locales during hydration. Only server paths determine which locales support dynamic parameters.
     if (siteUrl && navigated) {
       const languages =

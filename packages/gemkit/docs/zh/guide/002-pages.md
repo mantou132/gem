@@ -6,7 +6,7 @@ Gemkit 生成标签名，按需加载模块，并把 `params` 和 `data` 传递�
 ```ts
 // src/pages/about.ts
 @page('About')
-export default class AboutPage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`<h1>About</h1>`;
 }
@@ -16,15 +16,15 @@ export default class AboutPage extends GemElement {
 
 ## 选项
 
-| 选项    | 类型                             | 说明                                      |
-| ------- | -------------------------------- | ----------------------------------------- |
-| `title` | `string \| (ctx) => string`      | 页面标题，见[标题](#标题)。               |
-| `load`  | `(ctx) => data \| Promise<data>` | 渲染前加载数据，见[加载数据](#加载数据)。 |
-| `meta`  | `Meta \| (ctx) => Meta`          | 页面的 `<meta>`，见[Meta](#meta)。        |
-| `paths` | `({ lang }) => Params[]`         | 需要预渲染的动态路由参数。                |
+| 选项     | 类型                             | 说明                                      |
+| -------- | -------------------------------- | ----------------------------------------- |
+| `title`  | `string \| (ctx) => string`      | 页面标题，见[标题](#标题)。               |
+| `load`   | `(ctx) => data \| Promise<data>` | 渲染前加载数据，见[加载数据](#加载数据)。 |
+| `meta`   | `Meta \| (ctx) => Meta`          | 页面的 `<meta>`，见[Meta](#meta)。        |
+| `jsonLd` | `JsonLd \| (ctx) => JsonLd`      | 结构化数据，见 [JSON-LD](#json-ld)。      |
 
-`title`、`load` 和 `meta` 的参数是 `{ params, data }`。`load` 的参数中 `data` 是同名 `*.server.ts`
-的结果；`title` 和 `meta` 的参数中 `data` 是 `load` 的结果。
+`title`、`load`、`meta` 和 `jsonLd` 的参数是 `{ params, data }`。`load` 的参数中 `data` 是同名 `*.server.ts`
+的结果；`title`、`meta` 和 `jsonLd` 的参数中 `data` 是 `load` 的结果。
 
 ```ts
 // src/pages/blog/[slug].ts
@@ -39,9 +39,8 @@ interface Post {
   load: ({ params }) => getPost(params.slug),
   title: ({ data }) => data?.title || 'Not Found',
   meta: ({ data }) => ({ description: data?.summary, 'og:image': data?.cover }),
-  paths: () => posts.map(({ slug }) => ({ slug })),
 })
-export default class PostPage extends GemElement {
+export default class extends GemElement {
   @property data?: Post;
 
   @template()
@@ -66,7 +65,7 @@ export default class PostPage extends GemElement {
 
 ```ts
 @page<{ slug: string }, Post | undefined>({ load: ({ params }) => getPost(params.slug) })
-export default class PostPage extends GemElement {
+export default class extends GemElement {
   @property params!: { slug: string };
   @property data?: Post;
 }
@@ -141,16 +140,28 @@ pluginGemkit({ title: 'My Site', titleTemplate: '%s | My Site' });
 服务端会把页面的 meta 追加到 `<head>` 中。客户端导航时 Gemkit 移除之前的页面 meta，再添加新的。
 不要在 `src/index.html` 中重复相同的 `<meta>`，页面中的 meta 是追加的，不会替换它。
 
-## 动态路径
+## JSON-LD
 
-动态路由没有固定的 URL 列表。要预渲染这些页面，就在 `paths` 中返回每个页面的参数，
-可以放在页面选项中，也可以放在服务端模块中：
+布局和页面都可以通过 `jsonLd` 提供结构化数据。可以传入对象、对象数组，或返回这些值的同步或异步函数。
+返回 `undefined` 时跳过这一层。
 
 ```ts
-@page<{ slug: string }>({
-  paths: () => posts.map(({ slug }) => ({ slug })),
-});
+@page<{ slug: string }, Post>({
+  load: ({ params }) => getPost(params.slug),
+  jsonLd: ({ data }) => ({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: data.title,
+  }),
+})
 ```
+
+Gemkit 按从外层布局到页面的顺序，在 `<head>` 中为每层输出独立的 `<script type="application/ld+json">`。
+客户端导航时只更新 Gemkit 生成的标签，保留 HTML 模板中的结构化数据。
+
+## 动态路径
+
+要预渲染动态路由，在页面同名的 `*.server.ts` 中导出 `paths`。已有项目请将 `@page` 中的 `paths` 函数移到该文件。
 
 ```ts
 // src/pages/blog/[slug].server.ts
@@ -161,7 +172,6 @@ export function paths() {
 
 默认按语言分别调用 `paths({ lang })`，不同语言可以有不同数量的页面。
 设置 `localePrefix = false` 时只用默认语言调用一次。
-没有服务端模块的路由使用页面的 `paths` 选项即可。服务端模块的 `paths` 适合页面列表来自文件系统或者数据库的情况。
 
 静态路由总是会预渲染。没有 `paths` 的动态路由在请求时渲染，运行时需要服务器；
 也可以使用 [`prerender: false`](../reference/001-config.md#prerender) 关闭整个站点的预渲染。

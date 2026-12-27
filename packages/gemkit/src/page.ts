@@ -1,16 +1,18 @@
-import type { Meta } from './meta';
+import type { JsonLd, Meta } from './head';
 
 export type Params = Record<string, string>;
 
 /**
- * The `title`, `meta`, and `load` parameters; `params` are route parameters.
- * `title` and `meta` data come from the `load` function, which in turn returns the result of the `load` function in the corresponding `*.server.ts` file, typed as `ServerData` from `$types`.
+ * Context for `load`, `title`, `meta`, and `jsonLd`.
+ * The route loader receives the server loader result. Head callbacks receive the route loader result.
  */
 export interface RouteContext<P extends Params = Params, D = unknown> {
   /** Route parameters, layout excluding the sub-route portion */
   params: P;
   data: D;
 }
+
+type HeadValue<T, P extends Params, D> = T | ((ctx: RouteContext<P, D>) => T | Promise<T>);
 
 export interface LayoutOptions<P extends Params = Params, D = unknown, S = any> {
   /**
@@ -26,14 +28,14 @@ export interface LayoutOptions<P extends Params = Params, D = unknown, S = any> 
    * The page's `<meta>` tags, such as `{ description: '...', 'og:image': '...' }`, can be generated based on route parameters and data.
    * Layout and page merged together, inner overrides outer for same-key entries
    */
-  meta?: Meta | ((ctx: RouteContext<P, D>) => Meta | Promise<Meta>);
+  meta?: HeadValue<Meta, P, D>;
+  /** Each layout and page contributes its own JSON-LD script to the document head. */
+  jsonLd?: HeadValue<JsonLd | undefined, P, D>;
 }
 
 export interface PageOptions<P extends Params = Params, D = unknown, S = any> extends LayoutOptions<P, D, S> {
   /** Page title, generated based on route parameters and page data. */
-  title?: string | ((ctx: RouteContext<P, D>) => string | Promise<string>);
-  /** List of parameters used during dynamic route prerendering; each language is invoked separately, with an empty string for `lang` when no multilingual context exists. */
-  paths?: (ctx: { lang: string }) => P[] | Promise<P[]>;
+  title?: HeadValue<string, P, D>;
 }
 
 type RouteClass = new (...args: any) => HTMLElement;
@@ -52,7 +54,7 @@ const optionsMap = new WeakMap<RouteClass, PageOptions<any, any, any>>();
  * @example
  * ```ts
  * @page('Home')
- * export default class HomePage extends GemElement {}
+ * export default class extends GemElement {}
  * ```
  */
 export function page<P extends Params = Params, D = unknown, S = any>(options: string | PageOptions<P, D, S> = {}) {
@@ -70,7 +72,7 @@ export function page<P extends Params = Params, D = unknown, S = any>(options: s
  * @example
  * ```ts
  * @layout({ load: () => fetch('/api/menu').then((res) => res.json()) })
- * export default class RootLayout extends GemElement {}
+ * export default class extends GemElement {}
  * ```
  */
 export function layout<P extends Params = Params, D = unknown, S = any>(options: LayoutOptions<P, D, S> = {}) {

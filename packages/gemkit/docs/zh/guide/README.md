@@ -93,7 +93,7 @@ src/
 ```ts
 // src/pages/about.ts
 @page('About')
-export default class AboutPage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`<h1>About</h1>`;
 }
@@ -109,7 +109,7 @@ Gem 和常用的 Gemkit API 会自动导入，所以本文档的示例省略了�
 ```ts
 // src/pages/_layout.ts
 @layout()
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () =>
     html`
@@ -125,7 +125,7 @@ export default class RootLayout extends GemElement {
 ## 接下来
 
 - [路由](./001-routing.md)：文件如何变成 URL
-- [页面](./002-pages.md)：`load`、`title`、`meta` 和 `paths`
+- [页面](./002-pages.md)：`load`、`title`、`meta`、`jsonLd` 和 `paths`
 - [服务端数据](./004-server-data.md)：感知请求的数据和预渲染
 - [服务端元素](./008-server-elements.md)：`@server()`、`@lazy()` 和 `@client()`
 - [渲染](./010-rendering.md)：首屏、水合和导航时发生了什么

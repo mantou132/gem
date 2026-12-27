@@ -97,7 +97,7 @@ optional; without `_layout.ts`, pages are rendered directly in the root outlet.
 ```ts
 // src/pages/about.ts
 @page('About')
-export default class AboutPage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`<h1>About</h1>`;
 }
@@ -114,7 +114,7 @@ See [`gem`](../reference/001-config.md#gem).
 ```ts
 // src/pages/_layout.ts
 @layout()
-export default class RootLayout extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () =>
     html`
@@ -130,7 +130,7 @@ the layout is kept and its state is not recreated.
 ## What next
 
 - [Routing](./001-routing.md): how files become URLs
-- [Pages](./002-pages.md): `load`, `title`, `meta` and `paths`
+- [Pages](./002-pages.md): `load`, `title`, `meta`, `jsonLd` and `paths`
 - [Server data](./004-server-data.md): request-aware data and prerendering
 - [Server elements](./008-server-elements.md): `@server()`, `@lazy()` and `@client()`
 - [Rendering](./010-rendering.md): what happens on first load, hydration and navigation

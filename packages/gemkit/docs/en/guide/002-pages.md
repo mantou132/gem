@@ -6,7 +6,7 @@ Gemkit generates the tag name, loads the module on demand and passes `params` an
 ```ts
 // src/pages/about.ts
 @page('About')
-export default class AboutPage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`<h1>About</h1>`;
 }
@@ -16,15 +16,15 @@ export default class AboutPage extends GemElement {
 
 ## Options
 
-| Option  | Type                             | Description                                    |
-| ------- | -------------------------------- | ---------------------------------------------- |
-| `title` | `string \| (ctx) => string`      | The page title, see [Title](#title).           |
-| `load`  | `(ctx) => data \| Promise<data>` | Load data before rendering, see [Load](#load). |
-| `meta`  | `Meta \| (ctx) => Meta`          | `<meta>` tags of the page, see [Meta](#meta).  |
-| `paths` | `({ lang }) => Params[]`         | Parameters of the dynamic route to prerender.  |
+| Option   | Type                             | Description                                    |
+| -------- | -------------------------------- | ---------------------------------------------- |
+| `title`  | `string \| (ctx) => string`      | The page title, see [Title](#title).           |
+| `load`   | `(ctx) => data \| Promise<data>` | Load data before rendering, see [Load](#load). |
+| `meta`   | `Meta \| (ctx) => Meta`          | `<meta>` tags of the page, see [Meta](#meta).  |
+| `jsonLd` | `JsonLd \| (ctx) => JsonLd`      | Structured data, see [JSON-LD](#json-ld).      |
 
-The context of `title`, `load` and `meta` is `{ params, data }`. For `load`, `data` is the result of the
-sibling `*.server.ts`; for `title` and `meta`, `data` is the result of `load`.
+The context of `title`, `load`, `meta` and `jsonLd` is `{ params, data }`. For `load`, `data` is the result of the
+sibling `*.server.ts`; for `title`, `meta` and `jsonLd`, `data` is the result of `load`.
 
 ```ts
 // src/pages/blog/[slug].ts
@@ -39,9 +39,8 @@ interface Post {
   load: ({ params }) => getPost(params.slug),
   title: ({ data }) => data?.title || 'Not Found',
   meta: ({ data }) => ({ description: data?.summary, 'og:image': data?.cover }),
-  paths: () => posts.map(({ slug }) => ({ slug })),
 })
-export default class PostPage extends GemElement {
+export default class extends GemElement {
   @property data?: Post;
 
   @template()
@@ -68,7 +67,7 @@ Declare them with `@property` so the template re-renders when they change:
 
 ```ts
 @page<{ slug: string }, Post | undefined>({ load: ({ params }) => getPost(params.slug) })
-export default class PostPage extends GemElement {
+export default class extends GemElement {
   @property params!: { slug: string };
   @property data?: Post;
 }
@@ -148,16 +147,29 @@ On the server the page metas are appended to `<head>`. On client navigation Gemk
 page metas and adds the new ones. Don't repeat the same `<meta>` in `src/index.html`: the page one is added,
 not replacing it.
 
-## Dynamic paths
+## JSON-LD
 
-A dynamic route has no fixed URL list. To prerender it, return the params of every page from `paths`,
-either in the page options or in the server module:
+Use `jsonLd` on layouts and pages to provide structured data. Pass an object, an array of objects,
+or a synchronous or asynchronous function returning either. Return `undefined` to skip a layer.
 
 ```ts
-@page<{ slug: string }>({
-  paths: () => posts.map(({ slug }) => ({ slug })),
-});
+@page<{ slug: string }, Post>({
+  load: ({ params }) => getPost(params.slug),
+  jsonLd: ({ data }) => ({
+    '@context': 'https://schema.org',
+    '@type': 'Article',
+    headline: data.title,
+  }),
+})
 ```
+
+Gemkit adds one `<script type="application/ld+json">` to `<head>` per layer, from the outermost layout
+to the page. Client navigation updates only Gemkit's scripts and preserves JSON-LD in the HTML template.
+
+## Dynamic paths
+
+To prerender a dynamic route, export `paths` from the page's sibling `*.server.ts` file.
+If your project uses the former `@page` option, move the function to that file.
 
 ```ts
 // src/pages/blog/[slug].server.ts
@@ -168,8 +180,6 @@ export function paths() {
 
 By default, Gemkit calls `paths({ lang })` for each language, so languages can have different pages.
 With `localePrefix = false`, it calls `paths` once with the default language.
-The page `paths` option is enough for routes without a server module. The server module `paths` is useful
-when the list comes from the file system or a database.
 
 Static routes are always prerendered. A dynamic route without `paths` is rendered on demand and needs a
 server at runtime, or you can set [`prerender: false`](../reference/001-config.md#prerender) to disable

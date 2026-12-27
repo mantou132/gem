@@ -2,7 +2,7 @@ import { GemElement, html, template } from '@mantou/gem';
 import { page } from '@mantou/gemkit';
 
 @page('About')
-export default class AboutPage extends GemElement {
+export default class extends GemElement {
   @template()
   #content = () => html`
     <h1>About</h1>
