@@ -41,14 +41,14 @@ function restoreCSSStates(ele: GemElement) {
 }
 
 ssrHooks.render = (value, container) => {
-  // The hydrated ShadowRoot is created during HTML parsing and requires separate observation of client-created delayed view elements.
+  // The hydrated ShadowRoot is created during HTML parsing and requires separate observation of client-created lazy view elements.
   observeLazyRoot(container);
   return hydrateContainer(value as TemplateResult, container);
 };
 
 // Delay mounting element restoration until mount time
 ssrHooks.connect = (ele, connect) => {
-  // Server-side content marking for delayed view element, upgraded to be rendered by the element itself
+  // Server-side content marking for lazy view element, upgraded to be rendered by the element itself
   ele.removeAttribute(SSR_SERVER);
   if (deferConnect(ele, connect)) return true;
   restoreState(ele);

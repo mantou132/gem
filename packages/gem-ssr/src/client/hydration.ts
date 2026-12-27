@@ -174,7 +174,7 @@ export interface HydrationMismatch {
 /** The container for server-side rendered content (ShadowRoot or light DOM element), with the value being the positions that differ from server-side rendering. */
 export const hydrated = new WeakMap<Node, HydrationMismatch[]>();
 
-// In a hydrating container and at a position inconsistent with the server end
+// Positions within hydrating containers that mismatch the server output
 let mismatches: HydrationMismatch[] = [];
 
 function clearMismatch(part: ChildPart, value: TemplateResult, reason: HydrationMismatch['reason']) {

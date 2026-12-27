@@ -10,7 +10,7 @@ export const childPartInfo = { type: 2 };
 const isDirectiveResult = (value: unknown): value is DirectiveResult =>
   !!value && typeof value === 'object' && '_$litDirective$' in value;
 
-/** The instruction value uses the result of `render`, employed during server-side rendering and hydration, for example, the template within `keyed` rendering. */
+/** Resolve a directive value via `render` during SSR and hydration, e.g., the template inside `keyed`. */
 export function resolveDirective(value: unknown, partInfo: object): unknown {
   if (!isDirectiveResult(value)) return value;
   const directive = new value._$litDirective$(partInfo);

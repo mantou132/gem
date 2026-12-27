@@ -40,7 +40,7 @@ use super::hash_string;
 pub enum SsrTarget {
     Server,
     Client,
-    /// The actual code of the delayed view element in client-side build is injected via the `?gem-lazy` module, set by `unplugin-gem`.
+    /// The actual code of the lazy view element in client-side build is injected via the `?gem-lazy` module, set by `unplugin-gem`.
     LazyChunk,
     /// Unknown if client-side or server-side build. Only add key, do not rewrite elements
     Unknown,

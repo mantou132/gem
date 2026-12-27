@@ -11,7 +11,7 @@ export interface AdapterContext {
   distDir: string;
   /** The client resources and prerendered files should be served as static files by the platform. */
   webDir: string;
-  /** Server-side output product */
+  /** Server build output */
   serverDir: string;
   /** Pages with `revalidate` set have their prerendered files generated during build time, and `gemkit start` serves as the initial cache for ISR. */
   cacheDir: string;

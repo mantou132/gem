@@ -13,7 +13,7 @@ export const V_ELSE_IF = 'v-else-if';
 export const V_ELSE = 'v-else';
 // SSR output's store value, key is the store's key
 export const STORES_SCRIPT_ID = 'gem-ssr-stores';
-// SSR outputs server-only elements and delayed view elements. The client uses these to determine that server-rendered content is already present.
+// SSR outputs server-only elements and lazy view elements. The client uses these to determine that server-rendered content is already present.
 export const SSR_SERVER = 'ssr-server';
 // SSR-rendered elements have their properties set by the parent template and are rendered only after the parent template has completed property assignment during hydration.
 // Restore child properties from JSON before mounting children of server-only elements.

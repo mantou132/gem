@@ -244,7 +244,7 @@ test('server-only elements: collect HTML and preserve styles without serializing
   assert.equal(result.includes(serverElements.get(key)!), true);
 });
 
-test('deferred views: collect HTML and emit state and temporary styles for hydration', async ({ assert }) => {
+test('lazy views: collect HTML and emit state and temporary styles for hydration', async ({ assert }) => {
   const serverElements = new Map<string, string>();
   const result = await renderToString(lazyElement(), { serverElements });
   assert.match(

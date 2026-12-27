@@ -8,7 +8,7 @@ const cache = new Map<string, Promise<string>>();
 /** Documents without content after removing top-level headings are documents that have not been translated. */
 export const isUntranslated = (body: string) => !body.replace(/^\s*#\s.*$/m, '').trim();
 
-/** Insert a prompt after the first-level heading */
+/** Insert a notice after the first-level heading */
 const addNotice = (md: string, notice: string) => md.replace(/^(\s*#\s.*)$/m, `$1\n\n> [!WARNING]\n> ${notice}\n`);
 
 /**

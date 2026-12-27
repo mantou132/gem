@@ -13,7 +13,7 @@ export interface LazyOptions {
   on?: 'interaction' | 'load' | 'visible';
 }
 
-// Show delay view elements during user interaction, and re-trigger the loading event after loading is complete.
+// Show lazy view elements during user interaction, and re-trigger the loading event after loading is complete.
 const INTERACTION_EVENTS = ['pointerdown', 'click', 'focusin', 'keydown', 'input'];
 
 export const lazyElements = new Map<string, { load: () => Promise<unknown>; on: NonNullable<LazyOptions['on']> }>();
@@ -94,7 +94,7 @@ async function fillElement(ele: Element) {
 }
 
 async function fillContent(ele: Element) {
-  // Server-rendered content is already present, such as delayed view elements nested within fetched content.
+  // Server-rendered content is already present, such as lazy view elements nested within fetched content.
   if (ele.hasAttribute(SSR_SERVER)) return;
   const source = await loadServerElement(getServerElementParams(ele));
   // Fetches the element code loaded by user interaction during the period, already rendered on the client side.
@@ -120,10 +120,10 @@ function onMutation(records: MutationRecord[]) {
   }
 }
 
-// Observe only after the delayed view element is registered
+// Observe only after the lazy view element is registered
 let observer: MutationObserver | undefined;
 
-/** Observe delayed view elements created by clients within the container, such as newly created ShadowRoots and hydrated containers. */
+/** Observe lazy view elements created by clients within the container, such as newly created ShadowRoots and hydrated containers. */
 export function observeLazyRoot(root: Node) {
   observer?.observe(root, { childList: true, subtree: true });
 }
@@ -141,7 +141,7 @@ function init() {
 }
 
 /**
- * Register delayed view elements. During client construction, elements modules marked with `@lazy()` are rewritten to invoke this method, with `options` being the parameters of `@lazy()`.
+ * Register lazy view elements. During client construction, elements modules marked with `@lazy()` are rewritten to invoke this method, with `options` being the parameters of `@lazy()`.
  *
  * Load element code via the `on` option, with client-created elements first retrieving HTML from the server.
  */

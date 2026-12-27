@@ -213,7 +213,7 @@ export function getPagePaths(lang: string) {
 export const getRedirect = (lang: string, pagePath: string) =>
   scanLang(lang, getVersion(pagePath)).redirects.get(pagePath);
 
-/** The page corresponding to the old version page in the new version. If not exists, defaults to the homepage. */
+/** The page corresponding to the old version page in the new version. If it does not exist, defaults to the homepage. */
 function getOldVersion(lang: string, pagePath: string): Doc['oldVersion'] {
   const version = getVersion(pagePath);
   if (!version) return;

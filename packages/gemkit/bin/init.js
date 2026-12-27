@@ -27,7 +27,7 @@ const resolveOptions = (options = {}) =>
   );
 
 /**
- * Initialize project with `starter` template. If directory does not exist or is empty, remove the extension from the `.eta` file after rendering (npm publish will ignore `.gitignore`).
+ * Initialize the project with the `starter` template (the directory must not exist or must be empty). Strip the `.eta` extension after rendering (npm publish ignores `.gitignore`).
  * Render results that produce empty `.eta` files are skipped, used for generating optional files based on initialization parameters.
  */
 export function init(dir = '.', options = {}) {

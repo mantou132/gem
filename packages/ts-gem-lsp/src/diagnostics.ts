@@ -36,7 +36,7 @@ enum Severity {
   Hint = 4,
 }
 
-/** The `data` of diagnosis will be returned in the code operation request and is used to generate a fix. */
+/** Diagnostic `data` is echoed back in code action requests to generate a fix. */
 export type AttrFormatData = { replacement: string };
 
 const UNNECESSARY_TAG = 1;
@@ -140,7 +140,7 @@ async function getLiteralValues(type: Type) {
 
 type DiagnosticElementType = ElementType & { deprecated: boolean };
 
-/** Type and element information shared across a single diagnosis */
+/** Type and element information shared across a single diagnostic pass */
 class DiagnosticContext {
   readonly project: Project;
   readonly checker: Checker;

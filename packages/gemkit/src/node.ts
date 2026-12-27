@@ -227,7 +227,7 @@ async function indexFiles(dir: string) {
 }
 
 /**
- * Provide file from `dir`, returns `undefined` if not exists, prefer build-time minified file.
+ * Serve files from `dir` (returns `undefined` if missing), preferring precompressed files from build time.
  * Files with hash are cached long-term. Other files use ETag validation on each request.
  */
 async function createStaticHandler(dir: string) {

@@ -78,7 +78,7 @@ function renderCode(code: string, { lang = '', filename = '', status = '', highl
     lang,
     filename,
     status,
-    // The serial number of the displayed row
+    // 1-based index of the displayed line
     highlight: shown.flatMap((line, index) => (highlights.has(line) ? index + 1 : [])).join(','),
     linenumbers: range ? shown.map((line) => line || '').join(',') : '',
   };
@@ -111,7 +111,7 @@ function createRenderer({ lang, relFile }: MarkdownContext, headings: Heading[])
     return `<h${level} id="${id}">${text}<a class="anchor" aria-hidden="true" href="#${id}"></a></h${level}>`;
   };
 
-  // GitHub's prompt syntax `> [!NOTE]`
+  // GitHub alert syntax `> [!NOTE]`
   renderer.blockquote = (quote) => {
     let type = '';
     const content = quote.replace(/^<p>\[!(.*)\]/, (_, $1) => {

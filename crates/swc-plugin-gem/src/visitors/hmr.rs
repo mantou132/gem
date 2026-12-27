@@ -560,7 +560,7 @@ fn transform_fn(
             )
         }
         ClassMember::ClassProp(mut prop) => {
-            // Computation property name not supported
+            // Computed property names are not supported
             if let (Some(origin_ident), Some(v)) = (prop.key.as_ident(), prop.value.as_mut()) {
                 if let Some(func) = v.as_mut_arrow() {
                     let shadow_ident =
