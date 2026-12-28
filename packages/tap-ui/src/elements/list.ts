@@ -15,7 +15,6 @@ import {
   shadow,
   slot,
   state,
-  willMount,
 } from '@mantou/gem/lib/decorators';
 import type { TemplateResult } from '@mantou/gem/lib/element';
 import { createRef, createState, css, GemElement, html } from '@mantou/gem/lib/element';
@@ -126,10 +125,15 @@ export class TapListElement extends GemElement {
 
   #initState?: PersistentState;
 
-  @willMount()
-  #updateState = () => {
-    if (this.infinite) this.#setState({ ...this.#initState });
-  };
+  #canRestoreWindow(keys: Key[]) {
+    if (!keys.length) return false;
+    let node = this.#itemLinked.find(keys[0]);
+    for (const key of keys) {
+      if (node?.value !== key) return false;
+      node = node.next;
+    }
+    return true;
+  }
 
   @memo((i) => [i.#items, i.infinite])
   #initMap = () => {
@@ -148,6 +152,14 @@ export class TapListElement extends GemElement {
   @memo((i) => [i.#items])
   #updateItem = ([items]: any[], oldDeps?: any[]) => {
     if (!this.infinite) return;
+    // Restore after the key map is ready, before the initial layout resets the spacers.
+    if (!oldDeps && this.#initState) {
+      if (this.#canRestoreWindow(this.#initState.renderList)) {
+        this.#setState(this.#initState);
+        return;
+      }
+      this.#initState = undefined;
+    }
     if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
       // Append in order
       this.#appendItems(items!, oldDeps.at(0));
