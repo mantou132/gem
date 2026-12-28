@@ -79,7 +79,12 @@ pub fn process_transform(mut program: Program, data: TransformPluginProgramMetad
                 AutoImport::Gem(enabled) => enabled,
                 AutoImport::CustomContent(_) => true,
             },
-            visitor: import_transform(config.auto_import, config.auto_import_dts, filename.clone()),
+            visitor: import_transform(
+                data.unresolved_mark,
+                config.auto_import,
+                config.auto_import_dts,
+                filename.clone(),
+            ),
         },
         Optional {
             enabled: config.agent_tool,

@@ -10,15 +10,14 @@ use node_resolve::Resolver;
 use once_cell::sync::Lazy;
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use swc_common::{Spanned, SyntaxContext, DUMMY_SP};
+use swc_common::{Mark, Spanned, SyntaxContext, DUMMY_SP};
 use swc_core::{
     atoms::Atom,
     ecma::visit::{noop_visit_mut_type, VisitMut, VisitMutWith},
 };
 use swc_ecma_ast::{
-    Callee, Class, ClassDecl, ClassExpr, ExprOrSpread, FnDecl, FnExpr, Id, Ident, ImportDecl,
-    ImportNamedSpecifier, ImportSpecifier, Lit, ModuleDecl, ModuleExportName, ModuleItem, Str,
-    TaggedTpl, VarDeclarator,
+    Callee, Class, ExprOrSpread, Ident, ImportDecl, ImportNamedSpecifier, ImportSpecifier, Lit,
+    ModuleDecl, ModuleExportName, ModuleItem, Str, TaggedTpl,
 };
 
 static CUSTOM_ELEMENT_REGEX: Lazy<Regex> =
@@ -117,8 +116,8 @@ struct AutoImportConfig {
 struct TransformVisitor {
     config: AutoImportConfig,
     filename: Option<String>,
-    used_members: IndexSet<Id>,
-    defined_members: IndexSet<Id>,
+    used_members: IndexSet<Atom>,
+    unresolved_ctxt: SyntaxContext,
     used_elements: IndexSet<String>,
     defined_elements: IndexSet<String>,
 }
@@ -176,34 +175,20 @@ impl TransformVisitor {
             tracing::warn!("create dts error: {err}");
         }
     }
-
-    fn inset_used_member(&mut self, ident: &Ident) {
-        self.used_members.insert(ident.to_id());
-    }
-
-    fn normalize_auto_import_ctxt(&self, ident: &mut Ident) {
-        if self.config.member_map.contains_key(ident.sym.as_str())
-            && !self.defined_members.contains(&ident.to_id())
-        {
-            ident.ctxt = SyntaxContext::empty();
-        }
-    }
-
-    fn inset_defined_member(&mut self, ident: &Ident) {
-        self.defined_members.insert(ident.to_id());
-    }
 }
 
 impl VisitMut for TransformVisitor {
     noop_visit_mut_type!();
 
-    fn visit_mut_import_specifier(&mut self, node: &mut ImportSpecifier) {
-        self.inset_defined_member(node.local());
-    }
-
     fn visit_mut_ident(&mut self, node: &mut Ident) {
-        self.normalize_auto_import_ctxt(node);
-        self.inset_used_member(node);
+        // Check the resolver's context before normalizing decorator references.
+        // A local binding with the same name must keep its own context.
+        if node.ctxt == self.unresolved_ctxt
+            && self.config.member_map.contains_key(node.sym.as_str())
+        {
+            self.used_members.insert(node.sym.clone());
+            node.ctxt = SyntaxContext::empty();
+        }
     }
 
     fn visit_mut_tagged_tpl(&mut self, node: &mut TaggedTpl) {
@@ -238,42 +223,6 @@ impl VisitMut for TransformVisitor {
         }
     }
 
-    fn visit_mut_class_decl(&mut self, node: &mut ClassDecl) {
-        node.visit_mut_children_with(self);
-
-        self.inset_defined_member(&node.ident);
-    }
-
-    fn visit_mut_class_expr(&mut self, node: &mut ClassExpr) {
-        node.visit_mut_children_with(self);
-
-        if let Some(ident) = &node.ident {
-            self.inset_defined_member(ident);
-        }
-    }
-
-    fn visit_mut_fn_decl(&mut self, node: &mut FnDecl) {
-        node.visit_mut_children_with(self);
-
-        self.inset_defined_member(&node.ident);
-    }
-
-    fn visit_mut_fn_expr(&mut self, node: &mut FnExpr) {
-        node.visit_mut_children_with(self);
-
-        if let Some(ident) = &node.ident {
-            self.inset_defined_member(ident);
-        }
-    }
-
-    fn visit_mut_var_declarator(&mut self, node: &mut VarDeclarator) {
-        node.visit_mut_children_with(self);
-
-        if let Some(ident) = &node.name.as_ident() {
-            self.inset_defined_member(ident);
-        }
-    }
-
     // https://swc.rs/docs/plugin/ecmascript/cheatsheet#inserting-new-nodes
     // Process only modules
     fn visit_mut_module_items(&mut self, node: &mut Vec<ModuleItem>) {
@@ -290,13 +239,12 @@ impl VisitMut for TransformVisitor {
             is_file_excluded(self.filename.as_deref(), &self.config.exclude_element_files);
 
         if !is_file_members_excluded {
-            for id in &self.used_members {
-                if !self.defined_members.contains(id) {
-                    let res = self.config.member_map.get(id.0.as_str());
-                    if let Some((imported, pkg)) = res {
-                        let set = available_import.entry(pkg.into()).or_default();
-                        set.insert(&id.0, imported.as_ref());
-                    }
+            for name in &self.used_members {
+                if let Some((imported, pkg)) = self.config.member_map.get(name.as_str()) {
+                    available_import
+                        .entry(pkg.into())
+                        .or_default()
+                        .insert(name, imported.as_ref());
                 }
             }
 
@@ -360,11 +308,13 @@ impl VisitMut for TransformVisitor {
 }
 
 pub fn import_transform(
+    unresolved_mark: Mark,
     auto_import: AutoImport,
     gen_dts: AutoImportDts,
     filename: Option<String>,
 ) -> impl VisitMut {
     let visitor = TransformVisitor {
+        unresolved_ctxt: SyntaxContext::empty().apply_mark(unresolved_mark),
         config: get_config(auto_import),
         filename,
         ..Default::default()

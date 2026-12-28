@@ -1,5 +1,7 @@
 use std::path::PathBuf;
 
+use swc_common::Mark;
+use swc_core::ecma::transforms::base::resolver;
 use swc_core::ecma::transforms::testing::{test_fixture, FixtureTestConfig};
 use swc_ecma_parser::{Syntax, TsSyntax};
 use swc_ecma_visit::visit_mut_pass;
@@ -20,25 +22,30 @@ fn fixture_auto_import(input: PathBuf) {
     test_fixture(
         get_syntax(),
         &|_| {
-            visit_mut_pass(import_transform(
-                AutoImport::CustomContent(AutoImportContent {
-                    extends: Some("gem".to_string()),
-                    members: Some(
-                        vec![(
-                            "test".to_string(),
-                            vec![MemberOrMemberAs::MemberAs([
-                                "name".to_string(),
-                                "alias".to_string(),
-                            ])],
-                        )]
-                        .into_iter()
-                        .collect(),
-                    ),
-                    ..Default::default()
-                }),
-                AutoImportDts::Src(false),
-                None,
-            ))
+            let unresolved = Mark::new();
+            (
+                resolver(unresolved, Mark::new(), true),
+                visit_mut_pass(import_transform(
+                    unresolved,
+                    AutoImport::CustomContent(AutoImportContent {
+                        extends: Some("gem".to_string()),
+                        members: Some(
+                            vec![(
+                                "test".to_string(),
+                                vec![MemberOrMemberAs::MemberAs([
+                                    "name".to_string(),
+                                    "alias".to_string(),
+                                ])],
+                            )]
+                            .into_iter()
+                            .collect(),
+                        ),
+                        ..Default::default()
+                    }),
+                    AutoImportDts::Src(false),
+                    None,
+                )),
+            )
         },
         &input,
         &output,
