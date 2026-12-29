@@ -305,11 +305,10 @@ export class TapDialogElement extends GemElement {
     if (oldDeps) this.closing = !this.open;
   };
 
-  #onKeyDown = hotkeys({ esc: this.#close }, { stopPropagation: true });
-
   @effect((i) => [i.open])
   #listenKeys = () => {
-    if (this.open) return addListener(this, 'keydown', this.#onKeyDown);
+    if (!this.open) return;
+    return addListener(this, 'keydown', hotkeys({ esc: this.#close }, { stopPropagation: true }));
   };
 
   @effect((i) => [i.open])
