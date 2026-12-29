@@ -15,10 +15,11 @@ import {
   state,
 } from '@mantou/gem/lib/decorators';
 import { createRef, css, GemElement, html, TemplateResult } from '@mantou/gem/lib/element';
-import { styled } from '@mantou/gem/lib/utils';
+import { addListener, styled } from '@mantou/gem/lib/utils';
 
 import { commonAnimationOptions, fadeIn, fadeOut, slideInUp } from '../lib/animations';
 import { setBodyInert } from '../lib/element';
+import { hotkeys } from '../lib/hotkeys';
 import { locale } from '../lib/locale';
 import { theme } from '../lib/theme';
 import { DyPromise, ignoredPromiseReasonSet } from '../lib/utils';
@@ -302,6 +303,12 @@ export class TapDialogElement extends GemElement {
   @memo((i) => [i.open])
   #updateState = (_: [boolean], oldDeps?: [boolean]) => {
     if (oldDeps) this.closing = !this.open;
+  };
+
+  @effect((i) => [i.open])
+  #listenKeys = () => {
+    if (!this.open) return;
+    return addListener(this, 'keydown', hotkeys({ esc: this.#close }, { stopPropagation: true }));
   };
 
   @effect((i) => [i.open])
