@@ -24,7 +24,6 @@ import { DuoyunLinkElement } from './link';
 import { Toast } from './toast';
 
 import 'deep-query-selector';
-import './paragraph';
 
 const NATIVE_INTERACTIVE = 'input,textarea,button,select,area,summary,a[href]';
 
@@ -74,9 +73,15 @@ const style = css`
   }
   .key {
     position: absolute;
+    margin-inline: 0.2em;
+    padding: 0.15em 0.4em 0.1em;
+    font-family: ${theme.codeFont};
+    font-size: 0.9em;
     background: yellow;
     color: black;
-    border-color: #0002;
+    border: 1px solid #0002;
+    border-bottom-width: 2px;
+    border-radius: ${theme.smallRound};
     text-transform: uppercase;
   }
 `;
@@ -301,7 +306,7 @@ export class DuoyunKeyboardAccessElement extends GemElement {
     const { active, focusableElements, waiting } = this.#state;
     if (!active || !focusableElements) return html``;
     return html`
-      <dy-paragraph class="container">
+      <p class="container">
         ${focusableElements.map(
           ({ key, left, top }) => html`
             <kbd
@@ -317,7 +322,7 @@ export class DuoyunKeyboardAccessElement extends GemElement {
             </kbd>
           `,
         )}
-      </dy-paragraph>
+      </p>
     `;
   };
 }
