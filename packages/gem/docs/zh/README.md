@@ -10,17 +10,43 @@ hero:
       link: https://github.com/mantou132/gem
 features:
   - title: 基于标准
-    icon: 🧩
+    icon: /icons/standards.svg
     desc: 使用标准 JavaScript、HTML、CSS 创建自定义元素，无需学习额外概念
   - title: 声明式
-    icon: ✍️
+    icon: /icons/declarative.svg
     desc: 用装饰器声明属性和模板，配合 TypeScript 获得类型检查和元素诊断
   - title: 生态系统
-    icon: 🌐
+    icon: /icons/globe.svg
     desc: 内置国际化、文档生成、SSR/SSG（[gemkit](https://github.com/mantou132/gem/tree/main/packages/gemkit)）、自动导入和 HMR
 ---
 
-## 待办事项 App
+## 从一个元素开始
+
+```ts
+import { GemElement, createState, customElement, html, render, template } from '@mantou/gem';
+
+@customElement('my-counter')
+class MyCounterElement extends GemElement {
+  #state = createState({ count: 0 });
+
+  @template()
+  #content = () => html`
+    <button @click=${() => this.#state({ count: this.#state.count + 1 })}>
+      Count: ${this.#state.count}
+    </button>
+  `;
+}
+
+render(html`<my-counter></my-counter>`, document.body);
+```
+
+```sh
+npm install @mantou/gem
+```
+
+继续阅读[指南](./001-guide/)了解响应式、Store、路由与样式。
+
+## 在线体验：待办事项 App
 
 <style>
 [part=main] {
