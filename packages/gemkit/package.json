@@ -48,7 +48,6 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.13.8",
-    "@mantou/gem": "^2.4.0",
     "@mantou/gem-ssr": "^0.2.0",
     "commander": "^14.0.3",
     "eta": "^4.6.0",
@@ -56,10 +55,12 @@
     "unplugin-gem": "^0.3.3"
   },
   "peerDependencies": {
+    "@mantou/gem": "^2.4.0",
     "@rsbuild/core": "^2.0.0"
   },
   "devDependencies": {
     "@gemjs/config": "^2.1.4",
+    "@mantou/gem": "^2.4.0",
     "@rsbuild/core": "^2.0.15",
     "esbuild": "^0.24.0",
     "tsx": "^4.20.6"

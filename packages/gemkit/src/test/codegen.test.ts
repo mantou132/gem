@@ -23,6 +23,19 @@ function createFixture(files: (string | [file: string, content: string])[]) {
   return root;
 }
 
+test('init: the app provides the Gem runtime shared by Gemkit and SSR', ({ assert }) => {
+  const root = createFixture([]);
+  require('../../bin/init.js').init(root);
+  const app = require(path.join(root, 'package.json'));
+  const gem = app.dependencies['@mantou/gem'];
+  assert.equal(typeof gem, 'string');
+  // Separate Gem copies break the TemplateResult instanceof check during prerendering.
+  for (const pkg of [require('../../package.json'), require('../../../gem-ssr/package.json')]) {
+    assert.equal(pkg.dependencies?.['@mantou/gem'], undefined);
+    assert.equal(pkg.peerDependencies?.['@mantou/gem'], gem);
+  }
+});
+
 const pageFiles: (string | [string, string])[] = [
   'src/pages/_layout.ts',
   'src/pages/_error.ts',
