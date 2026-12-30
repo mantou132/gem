@@ -1,2 +1,25 @@
 title: 参考
 isNav: true
+
+groups:
+  - members:
+      - 002-api.md
+  - title: 项目
+    members:
+      - 001-config.md
+      - 003-cli.md
+  - title: 路由与数据
+    members:
+      - 004-routing.md
+      - 005-server-modules.md
+      - 006-request.md
+      - 007-actions.md
+      - 008-api-routes.md
+  - title: 客户端与渲染
+    members:
+      - 009-navigation.md
+      - 010-decorators.md
+  - title: 模块与工具
+    members:
+      - 011-generated.md
+      - 012-utilities.md

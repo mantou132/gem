@@ -76,7 +76,7 @@ const likes = await api.likes(slug).GET();
   can't be called through `apis`: they are left out of its type and the build prints a warning, but they can still be
   requested with `fetch`. Params (such as `[then]`) are not affected.
 - A JSON response is parsed, its type is the return value converted to JSON (see
-  [`Jsonify`](../reference/002-api.md#jsonify)), for example a `Date` is a string; it is `null` without a return
+  [`Jsonify`](../reference/012-utilities.md#jsonify)), for example a `Date` is a string; it is `null` without a return
   value. Other responses give the raw `Response`.
 - An `error()` response rejects with `HttpError`, which has `status`, `message` and the `issues` of schema
   validation.

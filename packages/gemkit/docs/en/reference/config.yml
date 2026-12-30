@@ -1,2 +1,25 @@
 title: Reference
 isNav: true
+
+groups:
+  - members:
+      - 002-api.md
+  - title: Project
+    members:
+      - 001-config.md
+      - 003-cli.md
+  - title: Routes and data
+    members:
+      - 004-routing.md
+      - 005-server-modules.md
+      - 006-request.md
+      - 007-actions.md
+      - 008-api-routes.md
+  - title: Client and rendering
+    members:
+      - 009-navigation.md
+      - 010-decorators.md
+  - title: Modules and utilities
+    members:
+      - 011-generated.md
+      - 012-utilities.md

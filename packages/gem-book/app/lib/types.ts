@@ -1,3 +1,5 @@
+import type { Feature } from './frontmatter';
+
 export interface LinkItem {
   title: string;
   link: string;
@@ -48,7 +50,7 @@ export interface Heading {
 /** In the home mode, the frontmatter description for the home page is HTML. */
 export interface Home {
   hero?: { title?: string; desc?: string; actions?: LinkItem[] };
-  features?: { icon?: string; title: string; desc: string }[];
+  features?: Feature[];
 }
 
 export interface Doc {

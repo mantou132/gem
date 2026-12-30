@@ -25,7 +25,7 @@
 
 ## 页面链接
 
-`gemkit sync` 和开发服务根据页面文件生成 `$gemkit/links`。输入路径时编辑器会提示可用页面，
+`gemkit sync` 和开发服务根据页面文件生成 [`$gemkit/links`](../reference/011-generated.md#$gemkit/links)。输入路径时编辑器会提示可用页面，
 改名或删除页面后，类型检查能找出失效的链接。导入链接不会加载目标页面。
 
 ```ts
@@ -161,7 +161,7 @@ export default class extends GemElement {
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `Params`        | 路由参数，来自文件路径，`[...path]` 也是 `string`；布局的不包括子路由的部分。                                                   |
 | `ServerContext` | `@mantou/gemkit` 的 `ServerContext<Params>`，`load`、`actions` 和 API 路由处理函数的参数。                                      |
-| `ServerData`    | 服务端 `load` 的结果转换成 JSON 后的类型（见 [`Jsonify`](../reference/002-api.md#jsonify)），没有时是 `undefined`。页面和布局。 |
+| `ServerData`    | 服务端 `load` 的结果转换成 JSON 后的类型（见 [`Jsonify`](../reference/012-utilities.md#jsonify)），没有时是 `undefined`。页面和布局。 |
 | `RouteContext`  | 页面和布局 `load` 的参数，等同于 `RouteContext<Params, ServerData>`。                                                           |
 | `Load`          | 服务端模块的 `load`。页面和布局。                                                                                               |
 | `Actions`       | 服务端模块的 `actions`。页面和布局。                                                                                            |
@@ -203,22 +203,7 @@ export const POST = endpoint(schema, ({ params }, { count }) =>
 
 ## 应用文件
 
-除了 `pages` 和 `locales`，这些可选文件用来配置应用：
-
-| 文件                | 用途                                                                                            |
-| ------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/app.ts`        | 在路由之前导入，用来设置全局样式、store 等。                                                    |
-| `src/app.server.ts` | 服务端请求的 `handle` 和 `handleError`。                                                        |
-| `src/app.client.ts` | 只在客户端执行，在 `src/app.ts` 之后导入，例如注册 service worker；客户端错误的 `handleError`。 |
-| `src/worker.ts`     | Cloudflare Worker 的其他导出，见[部署](./011-deploy.md#cloudflare)。                            |
-| `src/index.html`    | 自定义 HTML 模板。                                                                              |
-| `src/elements/*.ts` | 根据 `app-*` 标签自动导入的元素（见下文）。                                                     |
-
-Gemkit 自动更新或补充 `<head>` 中的 `<title>`，默认将页面插入 `</body>` 前。要指定插入位置，在模板中添加 `<!--gemkit-body-->`。
-
-`src/elements` 中的元素可以直接在模板中使用，不需要导入。`src/elements/counter.ts` 就是
-`app-counter` 元素，可以使用 [`gem.autoImport`](../reference/001-config.md#gem) 插件选项修改或者添加其他元素。
-这个功能由 [unplugin-gem](https://github.com/mantou132/gem/tree/main/packages/unplugin-gem) 实现。
+[项目结构](./000-project-structure.md#应用文件)列出了应用入口、HTML 模板和自动导入元素的目录。
 
 ## 语言
 

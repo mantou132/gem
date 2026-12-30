@@ -56,6 +56,8 @@ pluginGemkit({ nativeStreaming: true });
 此配置只影响请求时渲染的页面。要试用静态路由，可以在对应的 `*.server.ts` 中导出
 `export const prerender = false`。页面仍会等待 `load` 确定跳转、状态码和文档头。
 
+从 `@mantou/gemkit` 导入 [`stream`](../reference/010-decorators.md#stream)。
+
 在有异步任务的普通元素、`@server()` 元素或 `@lazy()` 元素上添加 `@stream()`。服务端先发送首次渲染的模板，
 再通过同一响应中的 `<template for>` 替换整个元素。占位内容应同步渲染、不可交互，并用 CSS 预留最终尺寸。
 `@lazy()` 的加载条件对替换后的元素生效。同名元素还有占位时，触发加载会等到 `DOMContentLoaded`，避免提前水合占位。

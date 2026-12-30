@@ -233,20 +233,23 @@ function getGitInfo(file: string): Pick<Doc, 'editUrl' | 'lastUpdated'> {
 
 /** Hero and features descriptions on the homepage are in Markdown format. */
 function getHome({ hero, features }: FrontMatter, ctx: MarkdownContext): Home {
+  const resolveLink = (link: string) => {
+    if (!link.startsWith('.')) return link;
+    const { pathname, search, hash } = new URL(link, `gbp:${ctx.relFile}`);
+    return toPagePath(pathname) + search + hash;
+  };
   return {
     hero: hero && {
       ...hero,
       desc: renderInline(hero.desc),
-      actions: hero.actions?.map(({ text, link }) => ({
-        title: text,
-        link: link.startsWith('.') ? toPagePath(new URL(link, `gbp:${ctx.relFile}`).pathname) : link,
-      })),
+      actions: hero.actions?.map(({ text, link }) => ({ title: text, link: resolveLink(link) })),
     },
-    features: features?.map(({ icon, title, desc }) => ({
+    features: features?.map(({ icon, title, desc, link }) => ({
       // Icons with fewer than 3 characters are emojis.
       icon: icon && [...icon].length > 3 ? toAssetUrl(icon, ctx) : icon,
       title,
       desc: renderInline(desc),
+      link: link && resolveLink(link),
     })),
   };
 }

@@ -1,34 +1,49 @@
 ---
 hero:
   title: Gemkit
-  desc: A Gem application framework built on Rsbuild — file-based routing, layouts, i18n, SSR and SSG.
+  desc: Build a Gem app with Rsbuild. Prerender pages at build time or render them on each request.
   actions:
     - text: Get started
       link: ./guide/README.md
-    - text: GitHub
-      link: https://github.com/mantou132/gem/tree/main/packages/gemkit
+    - text: API reference
+      link: ./reference/002-api.md
 features:
   - title: File-based routing
     icon: /icons/routing.svg
-    desc: A file in `src/pages` is a route, with nested layouts, dynamic segments and pages loaded on demand
+    desc: Turn files in `src/pages` into routes with typed parameters and nested layouts.
+    link: ./guide/001-routing.md
   - title: SSR and SSG
     icon: /icons/rendering.svg
-    desc: Pages render on the server and hydrate in the browser; pages that don't depend on the request are prerendered for static hosting
+    desc: Serve HTML on the first visit and navigate in the browser after hydration.
+    link: ./guide/010-rendering.md
   - title: Server elements
     icon: /icons/server.svg
-    desc: '`@server()` keeps code out of the client bundle and `@lazy()` loads it on interaction'
-  - title: Request-aware
+    desc: Keep code on the server or load it when someone interacts with an element.
+    link: ./guide/008-server-elements.md
+  - title: Forms and actions
     icon: /icons/request.svg
-    desc: Read cookies in `load`, handle forms with `actions`, guard paths with a request hook and write API routes as plain modules
+    desc: Validate form data on the server and show errors even with JavaScript disabled.
+    link: ./guide/005-actions.md
   - title: Internationalization
     icon: /icons/globe.svg
-    desc: Language packs in `src/locales` give you prefixed URLs, translated pages and language detection
-  - title: Rsbuild native
+    desc: Add language packs in `src/locales` and choose which URLs get a language prefix.
+    link: ./guide/009-i18n.md
+  - title: Rsbuild plugin
     icon: /icons/rsbuild.svg
-    desc: Gemkit is an Rsbuild plugin, so its dev server, configuration and plugins all work as usual
+    desc: Use your existing Rsbuild plugins and configure the browser and server builds.
+    link: ./reference/001-config.md
 ---
 
-## Start with a file
+## Quick start {#start-with-a-file}
+
+```sh
+npm create gemkit@latest my-app
+cd my-app
+npm install
+npm run dev
+```
+
+Replace the contents of `src/pages/index.ts` and open the URL printed by the dev server.
 
 ```ts
 // src/pages/index.ts
@@ -39,31 +54,20 @@ export default class extends GemElement {
 }
 ```
 
-That is a complete page. Gemkit generates the route, the client entry and the server entry.
-The same page is prerendered to `dist/web/index.html` and hydrated on the client.
+This file serves `/`. Gemkit imports the decorators and template helpers automatically.
+Run `npm run build` to prerender the page to `dist/web/index.html`.
 
-```sh
-npm create gemkit@latest my-app
-cd my-app
-pnpm dev
-```
-
-Continue with the [guide](./guide/README.md) to learn about data loading, layouts, forms,
-server elements and deployment.
+[Add a page and a shared layout](./guide/README.md#a-page) or [choose a deployment target](./guide/011-deploy.md).
 
 ## Benchmark
 
-The same [RealWorld](https://github.com/gothinkster/realworld) app (same API, same CSS) built with Gemkit,
-SvelteKit, Nuxt and Next.js. Gemkit passes 84 of 91 official e2e tests;
-the source, test failures and methodology are in the [realworld repo](https://github.com/mantou132/realworld/tree/framework-comparison/frameworks).
+How much JavaScript does the browser download for the same RealWorld app built with four different frameworks?
 
 ![Client JavaScript](https://raw.githubusercontent.com/mantou132/realworld/framework-comparison/frameworks/bench/results/charts/1-js.png)
-![SSR throughput](https://raw.githubusercontent.com/mantou132/realworld/framework-comparison/frameworks/bench/results/charts/2-ssr.png)
-![Lighthouse](https://raw.githubusercontent.com/mantou132/realworld/framework-comparison/frameworks/bench/results/charts/3-lighthouse.png)
-![Client navigation and code size](https://raw.githubusercontent.com/mantou132/realworld/framework-comparison/frameworks/bench/results/charts/4-dx.png)
+
+[See the full benchmark](./guide/015-benchmark.md) for SSR throughput, Lighthouse scores, navigation and test coverage.
 
 ## Packages
 
-Gemkit is built on [Gem](https://gemjs.org) and
-[gem-ssr](https://github.com/mantou132/gem/tree/main/packages/gem-ssr), and is used by
-[GemBook](https://book.gemjs.org) to build documentation websites.
+Gemkit builds on [Gem](https://gemjs.org) and [gem-ssr](https://github.com/mantou132/gem/tree/main/packages/gem-ssr).
+[GemBook](https://book.gemjs.org) uses Gemkit to build this site.

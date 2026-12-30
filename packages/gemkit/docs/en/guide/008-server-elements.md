@@ -64,6 +64,8 @@ This setting only affects request-time rendering. To try it on a static route, a
 `export const prerender = false` to its `*.server.ts` module. The page still waits for `load` to determine
 redirects, status and document head.
 
+Import [`stream`](../reference/010-decorators.md#stream) from `@mantou/gemkit`.
+
 Add `@stream()` to an async element, optionally alongside `@server()` or `@lazy()`. The server sends its first template as a placeholder,
 then replaces the entire element with a `<template for>` patch in the same response. Render the placeholder
 synchronously and reserve the final dimensions with CSS. Lazy loading applies to the completed element.

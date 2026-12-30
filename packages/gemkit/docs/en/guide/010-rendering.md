@@ -83,13 +83,13 @@ export const ssr = false;
 - **Layouts**: set in a `_layout.server.ts`, the layout and all pages below it render only on the client.
 - **Prerendering**: still works; it outputs the outer layouts and the data file. Paths that aren't
   prerendered (e.g. dynamic paths) use the shell page `200.html` on static hosting, see
-  [Deployment](./011-deploy.md#partially-client-only-apps).
+  [Deployment](./012-static-hosting.md#partially-client-only-apps).
 
 Set in the root layout `src/pages/_layout.server.ts`, the whole app is a single-page app:
 - `src/app.ts` also runs only on the client, and the server outputs only the HTML template.
 - The build writes `dist/web/200.html` (the same content as `404.html`) as the fallback page for every
   path, so no server is needed. On a static host, rewrite unmatched paths to it, see
-  [Deploy](./011-deploy.md#single-page-apps).
+  [Deploy](./012-static-hosting.md#single-page-apps).
 
 Client-only code (for example registering a service worker or listening to gamepads) goes in
 `src/app.client.ts`. It is imported after `src/app.ts` and before the routes, independent of `ssr`.

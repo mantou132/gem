@@ -64,7 +64,7 @@ export const actions = {
   field, so errors can be shown next to the fields.
 - Form values are strings (files are `File`), use the schema's conversions such as `z.coerce.number()`.
 - Fields with the same name (such as checkboxes) are arrays. To always get an array, even with a single checked
-  value, end the field name with `[]`, such as `name="tags[]"`, which gives the field `tags`. `formDataToObject(formData)`
+  value, end the field name with `[]`, such as `name="tags[]"`, which gives the field `tags`. [`formDataToObject(formData)`](../reference/007-actions.md#formdatatoobject)
   can also be used directly.
 
 ## Actions in layouts
@@ -138,7 +138,7 @@ The callback receives the action result and the form. The result is told apart b
 | `'redirect'` | `location`            | `redirect()`, already navigated to the location                     |
 | `'error'`    | `error`               | `error()` or a thrown error, the error page is already rendered     |
 
-`data` has the type after JSON conversion (see [`Jsonify`](../reference/002-api.md#jsonify)). For example, to clear
+`data` has the type after JSON conversion (see [`Jsonify`](../reference/012-utilities.md#jsonify)). For example, to clear
 the inputs unless the action failed: `login((result, form) => result.type !== 'failure' && form.reset())`.
 
 `FormActions` includes the actions of the parent layouts, so a page can submit to layout actions too. Inner actions

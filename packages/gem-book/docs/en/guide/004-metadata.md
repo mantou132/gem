@@ -24,9 +24,14 @@ redirect: ./new.md
 
 ## Homepage {#home}
 
-The homepage of [`homeMode`](../002-cli.md#homemode) also supports `hero` and `features`, for example:
+With [`homeMode`](../002-cli.md#homemode) enabled, GemBook renders the root `index.md` or `README.md` as the homepage.
+Use `hero` for the title, description and actions, and `features` for the cards.
 
-<gbp-raw src="docs/en/README.md" range="1-17"></gbp-raw>
+Set a feature's `link` to make the whole card clickable. Like `hero.actions`, it accepts a Markdown path
+relative to the homepage, a site path or an external URL. Relative paths support heading anchors and
+keep the current version and language. Omit `link` for a card that only displays content.
+
+<gbp-raw src="docs/en/README.md" range="1-21"></gbp-raw>
 
 ## Folder {#dir}
 

@@ -9,13 +9,14 @@ src/pages/blog/[slug].server.ts
 
 ## `load`
 
+Gemkit 根据文件路径推导[参数类型](./001-routing.md#参数类型)。例如，`[slug].ts` 对应的参数是 `params.slug`。
+
 ```ts
 // src/pages/blog/[slug].server.ts
 import { readFile } from 'node:fs/promises';
 
 import type { ServerContext } from './[slug].$types';
 
-// `params` 的类型来自文件路径，见[参数类型](./001-routing.md#参数类型)
 export async function load({ params }: ServerContext) {
   return { markdown: await readFile(`content/${params.slug}.md`, 'utf8') };
 }

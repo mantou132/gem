@@ -60,7 +60,7 @@ export const actions = {
 - 校验失败时返回 `fail(400, { issues })`，`issues` 是校验的问题，`path` 是出错的字段，可以在字段旁边显示错误。
 - 表单的值都是字符串（文件是 `File`），需要转换类型时使用 schema 的转换，例如 `z.coerce.number()`。
 - 同名的字段（例如多选框）是数组；只选中一个时也需要数组，字段名以 `[]` 结尾，例如 `name="tags[]"`，
-  得到的字段是 `tags`。也可以直接使用 `formDataToObject(formData)`。
+  得到的字段是 `tags`。也可以直接使用 [`formDataToObject(formData)`](../reference/007-actions.md#formdatatoobject)。
 
 ## 布局中的 action
 
@@ -130,7 +130,7 @@ export default class LoginPage extends GemElement {
 | `'redirect'` | `location`            | `redirect()`，已经导航到这个地址                    |
 | `'error'`    | `error`               | `error()` 或者抛出的错误，已经渲染错误页面          |
 
-`data` 是转换成 JSON 后的类型（见 [`Jsonify`](../reference/002-api.md#jsonify)）。
+`data` 是转换成 JSON 后的类型（见 [`Jsonify`](../reference/012-utilities.md#jsonify)）。
 例如没有失败时用 `form.reset()` 清空输入：`login((result, form) => result.type !== 'failure' && form.reset())`。
 
 `FormActions` 包括上层布局的 actions，所以页面也可以提交到布局的 action，内层同名的覆盖外层的，和提交时的查找顺序一致：

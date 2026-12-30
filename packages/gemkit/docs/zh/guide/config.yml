@@ -1,2 +1,31 @@
 title: 指南
 isNav: true
+
+groups:
+  - title: 开始
+    members:
+      - README.md
+      - 000-project-structure.md
+  - title: 基础
+    members:
+      - 001-routing.md
+      - 002-pages.md
+      - 003-layouts.md
+  - title: 数据与请求
+    members:
+      - 004-server-data.md
+      - 005-actions.md
+      - 006-api-routes.md
+      - 007-request.md
+  - title: 进阶
+    members:
+      - 008-server-elements.md
+      - 009-i18n.md
+      - 010-rendering.md
+      - 015-benchmark.md
+  - title: 部署
+    members:
+      - 011-deploy.md
+      - 012-static-hosting.md
+      - 013-node.md
+      - 014-platforms.md

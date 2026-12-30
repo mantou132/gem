@@ -5,7 +5,7 @@ layouts, i18n, SSR and SSG.
 
 ![Client JavaScript](https://raw.githubusercontent.com/mantou132/realworld/framework-comparison/frameworks/bench/results/charts/1-js.png)
 
-See the [benchmark](https://gemkit.gemjs.org/en#benchmark) for SSR throughput, Lighthouse and navigation results.
+See the [benchmark](https://gemkit.gemjs.org/en/guide/benchmark) for SSR throughput, Lighthouse and navigation results.
 
 ## Quick start
 

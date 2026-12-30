@@ -29,7 +29,7 @@ Dynamic segments and catch-all routes are only prerendered when their paths are 
 
 ## Page links
 
-`gemkit sync` and the dev server generate `$gemkit/links` from page files. Editors can suggest available
+`gemkit sync` and the dev server generate [`$gemkit/links`](../reference/011-generated.md#$gemkit/links) from page files. Editors can suggest available
 pages and TypeScript can flag stale links after a rename or deletion. Importing links does not load the target pages.
 
 ```ts
@@ -168,7 +168,7 @@ export default class extends GemElement {
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Params`        | Route params from the file path, `[...path]` is a `string` too; a layout's don't include the parts of its child routes.                           |
 | `ServerContext` | `ServerContext<Params>` from `@mantou/gemkit`, the parameter of `load`, `actions` and API route handlers.                                         |
-| `ServerData`    | The result of the server `load` converted to JSON (see [`Jsonify`](../reference/002-api.md#jsonify)), `undefined` without one. Pages and layouts. |
+| `ServerData`    | The result of the server `load` converted to JSON (see [`Jsonify`](../reference/012-utilities.md#jsonify)), `undefined` without one. Pages and layouts. |
 | `RouteContext`  | Input to a page or layout `load`, equivalent to `RouteContext<Params, ServerData>`.                                                               |
 | `Load`          | `load` of the server module. Pages and layouts.                                                                                                   |
 | `Actions`       | `actions` of the server module. Pages and layouts.                                                                                                |
@@ -212,24 +212,7 @@ The type files are generated in `.gemkit/types` and merged with the source direc
 
 ## App files
 
-Besides `pages` and `locales`, these optional files configure the app:
-
-| File                | Purpose                                                                                                                          |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `src/app.ts`        | Imported before routes, for global styles, stores and other setup.                                                               |
-| `src/app.server.ts` | `handle` and `handleError` for server requests.                                                                                  |
-| `src/app.client.ts` | Runs only on the client, imported after `src/app.ts`, for example to register a service worker; `handleError` for client errors. |
-| `src/worker.ts`     | Other Cloudflare Worker exports, see [Deploy](./011-deploy.md#cloudflare).                                                       |
-| `src/index.html`    | Custom HTML template.                                                                                                            |
-| `src/elements/*.ts` | Elements imported automatically from `app-*` tags (see below).                                                                   |
-
-Gemkit updates or adds `<title>` in `<head>` and inserts the page before `</body>` by default.
-Use `<!--gemkit-body-->` in the template to choose a different insertion point.
-
-Elements in `src/elements` can be used in templates without importing them. `src/elements/counter.ts`
-is the element `app-counter`; change it or add other elements with the
-[`gem.autoImport`](../reference/001-config.md#gem) plugin option. This is implemented by
-[unplugin-gem](https://github.com/mantou132/gem/tree/main/packages/unplugin-gem).
+See [Project structure](./000-project-structure.md#app-files) for entry points, the HTML template and element auto-imports.
 
 ## Languages
 

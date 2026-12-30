@@ -221,22 +221,39 @@ const style = css`
     }
   }
   .feature {
+    position: relative;
     padding: 1.75rem;
     border: 1px solid ${theme.borderColor};
     border-radius: ${theme.normalRound};
     background: rgb(from ${theme.textColor} r g b / 0.02);
     transition: border-color 0.2s;
-    &:hover {
+    &:has(.feature-link):is(:hover, :focus-within) {
       border-color: rgb(from ${theme.primaryColor} r g b / 0.6);
     }
     dt {
       font-size: 1.1rem;
       font-weight: 600;
     }
+    dt:has(.feature-link) {
+      padding-inline-end: 1.5rem;
+    }
     dd {
       margin: 0.75rem 0 0;
       color: rgb(from ${theme.textColor} r g b / 0.6);
     }
+    /* Keep inline Markdown links above the card link. */
+    dd a {
+      position: relative;
+    }
+  }
+  .feature-link::part(link)::after {
+    content: '→' / '';
+    position: absolute;
+    inset: 0;
+    padding: 1.5rem;
+    text-align: end;
+    font-size: 1.25rem;
+    opacity: 0.4;
   }
   .feature-icon {
     display: grid;
@@ -281,10 +298,11 @@ const style = css`
 `;
 
 /** Internal links use `path` and can include a language prefix. */
-const renderLink = (cls: string, link: string, content: unknown) =>
-  link.startsWith('/')
-    ? html`<gem-link class=${cls} path=${link}>${content}</gem-link>`
-    : html`<gem-link class=${cls} href=${link}>${content}</gem-link>`;
+const renderLink = (cls: string, link: string, content: unknown) => {
+  if (!link.startsWith('/')) return html`<gem-link class=${cls} href=${link}>${content}</gem-link>`;
+  const { pathname, search, hash } = new URL(link, 'gbp:/');
+  return html`<gem-link class=${cls} path=${pathname} query=${search} hash=${hash}>${content}</gem-link>`;
+};
 
 const formatDate = (date: string) =>
   new Intl.DateTimeFormat(i18n.currentLanguage, { dateStyle: 'medium' }).format(new Date(date));
@@ -327,9 +345,9 @@ export default class DocPage extends GemElement {
       </div>
       ${__GEM_BOOK_CONFIG__.icon ? html`<img class="hero-image" src=${__GEM_BOOK_CONFIG__.icon} alt="" />` : ''}
     </section>
-    <dl v-if=${!!features.length} class="features" data-columns=${features.length % 4 === 0 ? 4 : 3}>
+    <dl v-if=${!!features.length} class="features" data-columns=${features.length % 4 === 0 ? '4' : '3'}>
       ${features.map(
-        ({ icon, title, desc }) => html`
+        ({ icon, title, desc, link }) => html`
           <div class="feature">
             ${
               // SSR includes hidden v-if branches, so browsers would still fetch images inside them.
@@ -339,7 +357,7 @@ export default class DocPage extends GemElement {
                   ? html`<span class="feature-icon">${icon}</span>`
                   : html`<img class="feature-icon" src=${icon} alt="" />`
             }
-            <dt>${title}</dt>
+            <dt>${link ? renderLink('feature-link', link, title) : title}</dt>
             <dd>${htmlTemplate(desc)}</dd>
           </div>
         `,

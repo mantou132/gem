@@ -24,10 +24,13 @@ redirect: ./new.md # 如果文档移动或者重命名，可以使用重定向�
 
 ## 首页 {#home}
 
-启用 [`homeMode`](../002-cli.md#homemode) 时，GemBook 将文档根目录的 `index.md` 或者 `readme.md` 渲染成首页，
-首页还支持 `hero` `features`，例如：
+启用 [`homeMode`](../002-cli.md#homemode) 后，GemBook 将文档根目录的 `index.md` 或 `README.md` 渲染成首页。
+`hero` 设置标题、简介和操作按钮，`features` 设置功能卡片。
 
-<gbp-raw src="docs/zh/README.md" range="1-17"></gbp-raw>
+为卡片设置 `link` 后，点击整张卡片都能跳转。和 `hero.actions` 一样，`link` 可以是相对首页的 Markdown 路径、
+站内路径或外部 URL。相对路径支持锚点，并保留当前文档版本和语言。省略 `link` 时卡片只展示内容。
+
+<gbp-raw src="docs/zh/README.md" range="1-21"></gbp-raw>
 
 ## 文件夹设置 {#dir}
 

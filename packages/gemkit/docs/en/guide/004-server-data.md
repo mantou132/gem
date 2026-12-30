@@ -10,13 +10,14 @@ src/pages/blog/[slug].server.ts
 
 ## `load`
 
+Gemkit infers the [type of `params`](./001-routing.md#param-types) from the file path. Here, `[slug].ts` gives you `params.slug`.
+
 ```ts
 // src/pages/blog/[slug].server.ts
 import { readFile } from 'node:fs/promises';
 
 import type { ServerContext } from './[slug].$types';
 
-// The type of `params` comes from the file path, see [Param types](./001-routing.md#param-types)
 export async function load({ params }: ServerContext) {
   return { markdown: await readFile(`content/${params.slug}.md`, 'utf8') };
 }

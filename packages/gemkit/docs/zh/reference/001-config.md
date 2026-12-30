@@ -47,6 +47,15 @@ export default defineConfig({
 
 默认语言默认没有 URL 前缀，除非开启 `prefixDefaultLanguage`。默认语言必须有语言文件。
 
+### `localeFile`
+
+- 类型：`string`
+- 默认值：`undefined`
+
+默认从 `src/locales/<lang>.json` 读取语言包。每种语言使用一个目录时，
+设置 `localeFile: 'basic.json'` 让 Gemkit 读取 `src/locales/<lang>/basic.json`。
+只有包含该文件的目录才会被识别为语言。见[国际化](../guide/009-i18n.md#配置)。
+
 ### `prefixDefaultLanguage`
 
 - 类型：`boolean`
@@ -54,6 +63,25 @@ export default defineConfig({
 
 默认语言也使用路径前缀，例如 `/en/about`。除 `localePrefix = false` 的页面外，没有前缀的路径跳转到用户上次使用的语言、浏览器偏好的语言或者默认语言，
 静态托管时也一样，见[国际化](../guide/009-i18n.md#没有前缀的路径)。
+
+### `site`
+
+- 类型：`string`
+- 默认值：`undefined`
+
+设置网站的公开地址，例如 `site: 'https://example.com'`。Gemkit 为状态码为 200 的页面生成
+`<link rel="canonical">`。同一路径有多个语言版本时，还会为可用的语言生成带 `hreflang` 的
+`alternate` 链接。多种语言共享同一 URL 的页面只生成 `canonical` 链接。
+
+### `sitemap`
+
+- 类型：`boolean`
+- 默认值：`true`
+
+设置 [`site`](#site) 后，构建会把可索引的预渲染页面写入 `dist/web/sitemap.xml`。
+只收录状态码为 200 且未标记 `noindex` 的页面。没有符合条件的页面时不生成文件。
+已有 `sitemap.xml` 文件或[自定义站点地图路由](./012-utilities.md#sitemap)时，Gemkit 会保留它。
+设置 `sitemap: false` 可单独关闭自动生成。
 
 ### `prerender`
 
@@ -78,7 +106,7 @@ export default defineConfig({
 - 类型：`GemkitAdapter | false`
 - 默认值：根据构建环境识别
 
-部署平台，构建时输出平台需要的文件，见[部署平台](../guide/011-deploy.md#部署平台)。
+部署平台，构建时输出平台需要的文件，见[部署平台](../guide/014-platforms.md)。
 内置的 `vercel()`、`netlify()`、`cloudflare()` 从 `@mantou/gemkit/plugin` 导入：
 
 ```ts
@@ -97,11 +125,13 @@ Wrangler 配置的 `main` 是 `dist/cloudflare/index.js` 时使用 `cloudflare()
 - 默认值：`undefined`
 
 传递给 [unplugin-gem](https://github.com/mantou132/gem/tree/main/packages/unplugin-gem) 的选项。
-Gemkit 会设置包含路径、Gem API、常用的 `@mantou/gemkit` API（`HttpError`、`formatTitle` 和类型除外）、`i18n`、
-`apis` 和 `<srcDir>/elements` 元素的自动导入、样式和 HTML 压缩、选择器兼容、preload、`agentTool` 和 SSR，
-开发时启用 HMR。这里的选项会覆盖这些默认值，`hmr` 仍然可以单独覆盖。
+Gemkit 设置包含路径，启用样式和 HTML 压缩、选择器兼容、preload、`agentTool` 和 SSR，开发时启用 HMR。
+这里的选项可以覆盖默认值。
 
-`autoImport` 则和 Gemkit 的默认值合并，键是包名或者别名，不是文件路径。
+默认自动导入 Gem API、常用的 [Gemkit API](./002-api.md)、`i18n`、`apis` 和 `<srcDir>/elements` 下的元素。
+各主题的参考页说明了哪些成员需要手动导入。当前项目的完整列表见 `.gemkit/auto-import.d.ts`。
+
+`autoImport` 和 Gemkit 的默认值合并，键是包名或者别名，不是文件路径。
 `src` 是 `<srcDir>` 的别名（打包工具和 `.gemkit/tsconfig.json` 中都有），默认 `<app-foo>` 会导入
 `src/elements/foo`，设置 `elements.src` 会替换这个默认值：
 
@@ -164,6 +194,7 @@ Gemkit 在 `.gemkit` 中生成：
 | `server.ts`        | 服务端入口，SSR 构建和预渲染使用。                                                |
 | `handler.ts`       | 部署平台的函数入口，使用 `adapter` 时生成。                                       |
 | `routes.ts`        | 路由表。                                                                          |
+| `links.ts`         | `$gemkit/links`，见[页面链接](../guide/001-routing.md#页面链接)。                 |
 | `i18n.ts`          | `$gemkit/i18n`，见[国际化](../guide/009-i18n.md)。                                |
 | `api.ts`           | `$gemkit/api`，见 [API 路由](../guide/006-api-routes.md)。                        |
 | `env.d.ts`         | 资源模块和 `@rsbuild/core/types` 的类型声明。                                     |
@@ -185,7 +216,8 @@ Gemkit 在 `.gemkit` 中生成：
 `rsbuild dev` 和 `rsbuild build` 启动时生成，只做类型检查时运行 `gemkit sync`，不需要构建。
 模板的 `prepare` 脚本在安装依赖后运行它，`check` 脚本先运行它再执行 `tsc`。
 
-生成的文件在每次构建时覆盖。除了 `$gemkit/i18n`、`$gemkit/api` 和路由的 `./<名称>.$types`，不要直接导入它们。
+每次构建都会覆盖这些文件。应用可导入[公开模块](./011-generated.md) `$gemkit/links`、`$gemkit/i18n`、
+`$gemkit/api` 和路由类型 `./<名称>.$types`。其余文件供 Gemkit 内部使用。
 
 ## 构建产物
 
@@ -200,9 +232,4 @@ Gemkit 在 `.gemkit` 中生成：
 
 ## 环境变量
 
-| 变量               | 说明                                                                   |
-| ------------------ | ---------------------------------------------------------------------- |
-| `PORT`             | `gemkit start` 的端口，默认 `3000`。                                   |
-| `HOST`             | `gemkit start` 监听的地址，默认监听所有地址。                          |
-| `ORIGIN`           | `gemkit start` 的公开地址，`url`、`Secure` cookie 和同源检查使用。     |
-| `GEMKIT_PRERENDER` | 构建时设置。`'false'` 表示没有预渲染，客户端会跳过 `__elements.json`。 |
+`PORT`、`HOST`、`ORIGIN` 和 `GEMKIT_PRERENDER` 见[命令行的环境变量](./003-cli.md#环境变量)。
