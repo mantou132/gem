@@ -20,12 +20,13 @@
     "example": "tsx src/example",
     "example:watch": "nodemon --watch src -e .ts --exec \"pnpm run example\""
   },
-  "dependencies": {
+  "peerDependencies": {
     "@mantou/gem": "^2.4.0"
   },
   "devDependencies": {
     "@gemjs/config": "^2.1.4",
     "@hono/node-server": "^1.13.8",
+    "@mantou/gem": "^2.4.0",
     "@types/jsdom": "^21.1.7",
     "esbuild": "^0.24.0",
     "hono": "^4.7.4",

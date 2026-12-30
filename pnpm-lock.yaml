@@ -256,10 +256,6 @@ importers:
         version: link:../config
 
   packages/gem-ssr:
-    dependencies:
-      '@mantou/gem':
-        specifier: ^2.4.0
-        version: link:../gem
     devDependencies:
       '@gemjs/config':
         specifier: ^2.1.4
@@ -267,6 +263,9 @@ importers:
       '@hono/node-server':
         specifier: ^1.13.8
         version: 1.19.5(hono@4.10.1)
+      '@mantou/gem':
+        specifier: ^2.4.0
+        version: link:../gem
       '@types/jsdom':
         specifier: ^21.1.7
         version: 21.1.7
@@ -291,9 +290,6 @@ importers:
       '@hono/node-server':
         specifier: ^1.13.8
         version: 1.19.5(hono@4.10.1)
-      '@mantou/gem':
-        specifier: ^2.4.0
-        version: link:../gem
       '@mantou/gem-ssr':
         specifier: ^0.2.0
         version: link:../gem-ssr
@@ -313,6 +309,9 @@ importers:
       '@gemjs/config':
         specifier: ^2.1.4
         version: link:../config
+      '@mantou/gem':
+        specifier: ^2.4.0
+        version: link:../gem
       '@rsbuild/core':
         specifier: ^2.0.15
         version: 2.0.15(core-js@3.29.0)

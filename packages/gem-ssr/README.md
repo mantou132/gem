@@ -11,6 +11,8 @@ For file-based routing, layouts, page data and prerendering, use [gemkit](https:
 
 ## Setup
 
+Install `@mantou/gem` alongside `@mantou/gem-ssr`. The app and the renderer must use the same copy of Gem to recognize template instances.
+
 Server entry, import `@mantou/gem-ssr` before any Gem module, it provides the minimal DOM that Gem needs:
 
 ```js

@@ -16,7 +16,11 @@ npm install
 npm run dev
 ```
 
-Or add Gemkit to an existing Rsbuild project:
+For an existing Rsbuild project, install Gem alongside Gemkit so the app and the server renderer share one Gem runtime.
+
+```sh
+npm install @mantou/gem @mantou/gemkit
+```
 
 ```ts
 // rsbuild.config.ts
