@@ -17,6 +17,9 @@ Similar to `<a>`, support route.
 
 ## `<gem-active-link>`
 
+When the URL or `pattern` matches, the link exposes `:state(active)` and announces the current page
+with `aria-current="page"`. An explicit `aria-current` attribute overrides this default.
+
 <gbp-api name="gem-active-link" src="/src/elements/base/link.ts"></gbp-api>
 
 ## `<gem-route>`
