@@ -185,6 +185,8 @@ export class GemActiveLinkElement extends GemLinkElement {
   #updateState = () => {
     const { path, query, hash } = history.getParams();
     const isMatchPattern = this.pattern && matchPath(this.pattern, path);
-    this.active = !!isMatchPattern || path + query + hash === this._getLocationString();
+    const active = !!isMatchPattern || path + query + hash === this._getLocationString();
+    this.active = active;
+    this.internals.ariaCurrent = active ? 'page' : null;
   };
 }

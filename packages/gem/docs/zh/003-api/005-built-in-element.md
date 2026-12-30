@@ -17,6 +17,9 @@ html`<gem-link path="/page"></gem-link>`;
 
 ## `<gem-active-link>`
 
+当 URL 或 `pattern` 匹配时，链接会进入 `:state(active)` 状态，并通过 `aria-current="page"`
+向辅助技术标识当前页面。显式设置 `aria-current` 属性可以覆盖这一默认值。
+
 <gbp-api name="gem-active-link" src="/src/elements/base/link.ts"></gbp-api>
 
 ## `<gem-route>`
