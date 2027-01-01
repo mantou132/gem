@@ -298,6 +298,12 @@ export class TapListElement extends GemElement {
     return changed;
   }
 
+  #getAnchor(top: number) {
+    if (!this.#keys.length || top < 0 || top >= this.#rows.size) return;
+    const row = this.#rows.rowAt(top);
+    return { key: this.#keys[row * this.#columns], offset: top - this.#rows.offset(row) };
+  }
+
   #sync() {
     if (!this.isConnected || !this.infinite || !this.#beforeItemRef.value || !this.#listRef.value) return;
     const root = this.scrollContainer;
@@ -308,12 +314,7 @@ export class TapListElement extends GemElement {
     // with layout, not by reading each item on every scroll.
     const origin = this.#beforeItemRef.value.getBoundingClientRect().top + this.#leadingOffset;
     let top = rootTop - origin;
-    const anchor = this.#keys.length
-      ? {
-          key: this.#keys[this.#rows.rowAt(top) * this.#columns],
-          offset: top - this.#rows.offset(this.#rows.rowAt(top)),
-        }
-      : undefined;
+    const anchor = this.#getAnchor(top);
     const oldColumns = this.#columns;
     let rebuild = false;
     if (this.#layoutDirty) {
@@ -345,12 +346,7 @@ export class TapListElement extends GemElement {
       top = nextTop;
     }
     this.#lastTop = top;
-    this.#anchor = this.#keys.length
-      ? {
-          key: this.#keys[this.#rows.rowAt(top) * this.#columns],
-          offset: top - this.#rows.offset(this.#rows.rowAt(top)),
-        }
-      : undefined;
+    this.#anchor = this.#getAnchor(top);
     const range = this.#rows.window(top, height || this.#estimate * 6);
     this.#setWindow(range.start, range.end, range.beforeHeight, range.afterHeight);
     if (adjustment) queueMicrotask(() => root.scrollBy({ top: adjustment, behavior: 'instant' }));
@@ -358,7 +354,8 @@ export class TapListElement extends GemElement {
 
     // Infinite loading is a separate concern from rendering the window.
     const before = this.#keys.length > 0 && top + height >= 0 && top <= 1;
-    const after = top + height >= this.#rows.size - this.#gap;
+    const bottom = Math.max(0, this.#rows.size - this.#gap);
+    const after = top <= bottom + 1 && top + height >= bottom;
     if (before && !this.#startReached) this.forward(null);
     if (after && !this.#endReached) this.backward(null);
     this.#startReached = before;
