@@ -1,6 +1,7 @@
-import { expect, nextFrame } from '@mantou/gem/test/utils';
+import { html } from '@mantou/gem/lib/element';
+import { expect, nextFrame, waitUntil } from '@mantou/gem/test/utils';
 
-import { TapListElement } from './list';
+import { TapListElement, type TapListItemElement } from './list';
 
 describe('tap-list persistentState', () => {
   const saved = { beforeHeight: 600, renderList: [30, 31, 32], afterHeight: 400, scrollTop: 610 };
@@ -72,4 +73,41 @@ describe('tap-list persistentState', () => {
       expect(list.persistentState.renderList).to.eql(data);
     });
   }
+});
+
+describe('tap-list virtual window trimming', () => {
+  it('does not remove visible leading rows on a stale after-sentinel notification', async () => {
+    const host = document.createElement('div');
+    host.style.cssText = 'height: 320px; width: 800px; overflow: auto';
+    const style = document.createElement('style');
+    style.textContent = 'tap-list::part(list) { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }';
+    const list = new TapListElement();
+    list.infinite = true;
+    list.getKey = (item) => item;
+    list.renderItem = (item) => html`<div style="height: 120px">Game ${item}</div>`;
+    list.items = Array.from({ length: 84 }, (_, i) => i + 1);
+    host.append(style, list);
+    document.body.append(host);
+    try {
+      await waitUntil(() => {
+        const rendered = [...list.shadowRoot!.querySelectorAll<TapListItemElement>('tap-list-item')];
+        return (
+          rendered.length > 8 &&
+          rendered[0].visible &&
+          !rendered.at(-1)!.visible &&
+          rendered[0].getBoundingClientRect().bottom > host.getBoundingClientRect().top &&
+          rendered.at(-1)!.getBoundingClientRect().top >= host.getBoundingClientRect().bottom
+        );
+      });
+      expect(list.persistentState.beforeHeight).to.equal(0);
+      // A previous intersection notification can arrive after the list grew below the viewport.
+      list.shadowRoot!.querySelector('[part=after-outside]')!.dispatchEvent(new CustomEvent('show'));
+      await nextFrame();
+      await nextFrame();
+      expect(list.persistentState.beforeHeight).to.equal(0);
+      expect(list.persistentState.renderList[0]).to.equal(1);
+    } finally {
+      host.remove();
+    }
+  });
 });
