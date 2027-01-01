@@ -1,6 +1,6 @@
 # WebMCP
 
-Register page tools directly from Gem components with the optional `@mantou/gem/lib/webmcp` module. GemKit continues to expose the same decorator for existing applications.
+Register page tools directly from Gem components with the optional `@mantou/gem/lib/webmcp` module.
 
 ```ts
 import { GemElement } from '@mantou/gem';

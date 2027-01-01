@@ -1,6 +1,6 @@
 # WebMCP
 
-通过可选模块 `@mantou/gem/lib/webmcp`，直接从 Gem 组件注册页面工具。GemKit 仍然提供相同的装饰器，已有应用无需改动导入。
+通过可选模块 `@mantou/gem/lib/webmcp`，直接从 Gem 组件注册页面工具。
 
 ```ts
 import { GemElement } from '@mantou/gem';

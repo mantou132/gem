@@ -1,4 +1,4 @@
-import { agentTool } from '@mantou/gemkit';
+import { agentTool } from '@mantou/gem/lib/webmcp';
 
 class App {
   /**

@@ -96,6 +96,34 @@ describe('WebMCP tools', () => {
     expect(tools.get('wait')).not.to.equal(tool);
   });
 
+  it('manually registers and unregisters a tool', () => {
+    const dispose = registerAgentTool({
+      name: 'manual',
+      description: '',
+      inputSchema,
+      execute: (_input, context) => context!.signal,
+    });
+    const tool = tools.get('manual')!;
+    const signal = tool.execute({}) as AbortSignal;
+    expect(signal).to.be.instanceOf(AbortSignal);
+    expect(signal.aborted).to.equal(false);
+    dispose();
+    expect(tools.has('manual')).to.equal(false);
+    expect(signal.aborted).to.equal(true);
+  });
+
+  it('skips manual registration when WebMCP is unavailable', () => {
+    Object.defineProperty(document, 'modelContext', { configurable: true, value: undefined });
+    const dispose = registerAgentTool({
+      name: 'unsupported',
+      description: '',
+      inputSchema,
+      execute: () => null,
+    });
+    dispose();
+    expect(tools.size).to.equal(0);
+  });
+
   it('handles a native registration promise rejection and aborts that lifetime', async () => {
     let registrationSignal: AbortSignal | undefined;
     const oldWarn = console.warn;
