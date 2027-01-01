@@ -546,7 +546,12 @@ export class TapListElement extends GemElement {
 
   // Already waiting for new value to be checked
   @effect((i) => [i.#items])
-  #check = () => this.infinite && this.#reCheck();
+  #check = (_: any[], oldDeps?: any[]) => {
+    if (!this.infinite) return;
+    // After repopulating an empty list, intersection flags still describe the empty layout.
+    if (oldDeps && !oldDeps.at(0)?.length) this.#reLayout();
+    else this.#reCheck();
+  };
 
   render = () => {
     const { beforeHeight, afterHeight, renderList } = this.#state;
