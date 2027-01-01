@@ -320,20 +320,6 @@ export class TapListElement extends GemElement {
     }
   };
 
-  #getScrollBounds() {
-    const container = this.scrollContainer;
-    const top =
-      container === document.scrollingElement ? 0 : container.getBoundingClientRect().top + container.clientTop;
-    return { top, bottom: top + container.clientHeight };
-  }
-
-  #getWindowHeight(keys: Key[]) {
-    return keys.reduce<number>(
-      (height, key, index) => height + (this.#isLeftItem(index) ? this.#getRowHeight(this.#getElement(key)) : 0),
-      0,
-    );
-  }
-
   #onBeforeItemVisible = () => {
     this.#log('onBeforeItemVisible');
 
@@ -343,20 +329,22 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // Trim only consecutive rows wholly below the scroll viewport. IntersectionObserver flags may be stale.
-    const { renderList, afterHeight } = this.#state;
-    const { bottom } = this.#getScrollBounds();
-    let len = renderList.length;
-    while (len > 0) {
-      const ele = this.#getElement(renderList[len - 1]);
-      if (!ele.isConnected || ele.getBoundingClientRect().top < bottom) break;
-      len--;
+    // Hide the invisible ones behind
+    let afterHeight = 0;
+    let len = this.#state.renderList.length;
+    let count = 0;
+    for (let i = len - 1; i >= 0; i--) {
+      const ele = this.#getElement(this.#state.renderList[i]);
+      if (!ele.visible) {
+        if (this.#isLeftItem(count)) afterHeight += this.#getRowHeight(ele);
+        len--;
+      }
+      count++;
     }
-    // Keep the entire row if any of its items are still in view.
-    const keep = Math.min(renderList.length, Math.ceil(len / this.#itemColumnCount) * this.#itemColumnCount);
     this.#setState({
-      renderList: renderList.slice(0, keep),
-      afterHeight: afterHeight + this.#getWindowHeight(renderList.slice(keep)),
+      // Visible values might differ on the same line, but the height has already been calculated.
+      renderList: this.#state.renderList.splice(0, len - (len % this.#itemColumnCount)),
+      afterHeight: this.#state.afterHeight + afterHeight,
     });
 
     const newRenderedFirstKey = this.#state.renderList.at(0);
@@ -419,20 +407,24 @@ export class TapListElement extends GemElement {
       return;
     }
 
-    // Trim only consecutive rows wholly above the scroll viewport, never invisible items below it.
-    const { renderList, beforeHeight } = this.#state;
-    const { top } = this.#getScrollBounds();
+    // Hide the invisible ones at the front
     let len = 0;
-    for (const key of renderList) {
+    let beforeHeight = 0;
+    let count = 0;
+    for (const key of this.#state.renderList) {
       const ele = this.#getElement(key);
-      if (!ele.isConnected || ele.getBoundingClientRect().bottom > top) break;
-      len++;
+      if (!ele.visible) {
+        len++;
+        if (this.#isLeftItem(count)) beforeHeight += this.#getRowHeight(ele);
+      }
+      count++;
     }
-    // Never round up and remove a partially visible row.
-    const trim = len - (len % this.#itemColumnCount);
+    // Visible values might differ on the same line, but the height has already been calculated.
+    const mod = len % this.#itemColumnCount;
+    const difference = mod ? this.#itemColumnCount - mod : 0;
     this.#setState({
-      renderList: renderList.slice(trim),
-      beforeHeight: beforeHeight + this.#getWindowHeight(renderList.slice(0, trim)),
+      renderList: this.#state.renderList.splice(len + difference),
+      beforeHeight: this.#state.beforeHeight + beforeHeight,
     });
 
     const newRenderedLastKey = this.#state.renderList.at(-1);
