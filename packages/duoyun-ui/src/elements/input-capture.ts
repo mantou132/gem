@@ -3,12 +3,10 @@ import { adoptedStyle, customElement, mounted, part, shadow } from '@mantou/gem/
 import { createState, css, GemElement, html } from '@mantou/gem/lib/element';
 import { addListener } from '@mantou/gem/lib/utils';
 
+import { isInputElement } from '../lib/element';
 import { getDisplayKey } from '../lib/hotkeys';
 import { contentsContainer } from '../lib/styles';
 import { theme } from '../lib/theme';
-import { throttle } from '../lib/timer';
-
-import './paragraph';
 
 const elementTheme = createDecoratorTheme({ left: '', top: '' });
 
@@ -20,23 +18,33 @@ const style = css`
     pointer-events: none;
   }
   .container {
-    font-size: 4em;
-    left: 0;
-    right: 0;
-    bottom: 2em;
+    inset-inline: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 2em);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15em 0.5em;
+    padding: 0.2em 0.5em;
+    background: rgba(0, 0, 0, 0.68);
+    color: white;
+    font-size: clamp(1.8rem, 5.5vw, 4rem);
+    line-height: 1.5;
     text-align: center;
-    white-space: nowrap;
-    background: rgba(0, 0, 0, calc(${theme.maskAlpha} + 0.4));
-    line-height: 2;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+    user-select: none;
   }
   .kbd {
-    background: transparent;
-    color: white;
+    font: 600 1em/1.2 system-ui, sans-serif;
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   .circle {
-    border: 2px solid red;
-    border-radius: 10em;
-    width: 2.5em;
+    box-sizing: border-box;
+    border: 2px solid white;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px rgba(17, 20, 27, 0.9);
+    width: 2rem;
     aspect-ratio: 1;
     transform: translate(-50%, -50%);
     left: ${elementTheme.left};
@@ -46,7 +54,7 @@ const style = css`
 
 type State = {
   keys: string[];
-  mousePosition: number[] | null;
+  mousePosition: [number, number] | null;
 };
 
 @customElement('dy-input-capture')
@@ -56,54 +64,106 @@ type State = {
 export class DuoyunInputCaptureElement extends GemElement {
   @part static container: string;
   @part static kbd: string;
+  @part static pointer: string;
 
   #state = createState<State>({
     keys: [],
     mousePosition: null,
   });
 
-  #onClear = throttle(() => {
-    this.#state({ keys: [] });
-  }, 1000);
+  #clearTimer?: number;
+  #pointerId?: number;
 
-  #onKeydown = (evt: KeyboardEvent) => {
-    this.#state({ keys: [...this.#state.keys.slice(-5), getDisplayKey(evt.code)] });
-    this.#onClear();
+  #clearKeys = () => {
+    window.clearTimeout(this.#clearTimer);
+    this.#clearTimer = undefined;
+    if (this.#state.keys.length) this.#state({ keys: [] });
   };
 
-  #onPointerdown = (evt: PointerEvent) => this.#state({ mousePosition: [evt.clientX, evt.clientY] });
-  #onPointermove = (evt: PointerEvent) => this.#state.mousePosition && this.#onPointerdown(evt);
-  #onPointerup = () => this.#state({ mousePosition: null });
+  #isEditing = (evt: Event) => {
+    return evt.composedPath().some((target) => target instanceof HTMLElement && isInputElement(target));
+  };
+
+  #onKeydown = (evt: KeyboardEvent) => {
+    if (evt.isComposing || this.#isEditing(evt)) return;
+    if (!evt.repeat) {
+      this.#state({ keys: [...this.#state.keys.slice(-5), evt.code ? getDisplayKey(evt.code) : evt.key] });
+    } else if (!this.#state.keys.length) {
+      return;
+    }
+    window.clearTimeout(this.#clearTimer);
+    this.#clearTimer = window.setTimeout(this.#clearKeys, 1000);
+  };
+
+  #onFocus = (evt: FocusEvent) => {
+    if (this.#isEditing(evt)) this.#clearKeys();
+  };
+
+  #clearPointer = () => {
+    this.#pointerId = undefined;
+    if (this.#state.mousePosition) this.#state({ mousePosition: null });
+  };
+
+  #onPointerdown = (evt: PointerEvent) => {
+    if (this.#pointerId !== undefined) return;
+    this.#pointerId = evt.pointerId;
+    this.#state({ mousePosition: [evt.clientX, evt.clientY] });
+  };
+
+  #onPointermove = (evt: PointerEvent) => {
+    if (this.#pointerId === evt.pointerId) {
+      this.#state({ mousePosition: [evt.clientX, evt.clientY] });
+    }
+  };
+
+  #onPointerup = (evt: PointerEvent) => {
+    if (this.#pointerId === evt.pointerId) this.#clearPointer();
+  };
+
+  #onBlur = () => {
+    this.#clearKeys();
+    this.#clearPointer();
+  };
 
   @mounted()
   #init = () => {
-    const removeKeydownListener = addListener(window, 'keydown', this.#onKeydown, { capture: true });
-    const removePointerdownListener = addListener(window, 'pointerdown', this.#onPointerdown, { capture: true });
-    const removePointermoveListener = addListener(window, 'pointermove', this.#onPointermove, { capture: true });
-    const removePointerupListener = addListener(window, 'pointerup', this.#onPointerup, { capture: true });
-    const removePointercancelListener = addListener(window, 'pointercancel', this.#onPointerup, { capture: true });
-    () => {
-      removeKeydownListener();
-      removePointerdownListener();
-      removePointermoveListener();
-      removePointerupListener();
-      removePointercancelListener();
+    const options = { capture: true };
+    const removers = [
+      addListener(window, 'keydown', this.#onKeydown, options),
+      addListener(window, 'focusin', this.#onFocus, options),
+      addListener(window, 'pointerdown', this.#onPointerdown, options),
+      addListener(window, 'pointermove', this.#onPointermove, options),
+      addListener(window, 'pointerup', this.#onPointerup, options),
+      addListener(window, 'pointercancel', this.#onPointerup, options),
+      addListener(window, 'blur', this.#onBlur),
+      addListener(document, 'visibilitychange', () => {
+        if (document.hidden) this.#onBlur();
+      }),
+    ];
+    return () => {
+      removers.forEach((remove) => remove());
+      this.#onBlur();
     };
   };
 
   @elementTheme()
   #theme = () => {
     const { mousePosition } = this.#state;
-    return { left: `${mousePosition?.at(0)}px`, top: `${mousePosition?.at(1)}px` };
+    return { left: `${mousePosition?.[0] || 0}px`, top: `${mousePosition?.[1] || 0}px` };
   };
 
   render = () => {
     const { keys, mousePosition } = this.#state;
     return html`
-      <dy-paragraph v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container">
+      <div v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container" aria-hidden="true">
         ${keys.map((key) => html`<kbd part=${DuoyunInputCaptureElement.kbd} class="kbd">${key}</kbd>`)}
-      </dy-paragraph>
-      <div v-if=${!!mousePosition} class="circle"></div>
+      </div>
+      <div
+        v-if=${!!mousePosition}
+        part=${DuoyunInputCaptureElement.pointer}
+        class="circle"
+        aria-hidden="true"
+      ></div>
     `;
   };
 }

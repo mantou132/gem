@@ -1,6 +1,7 @@
 {
   "extends": "@gemjs/config/tsconfig",
   "compilerOptions": {
+    "types": ["mocha"],
     "rootDir": "./src",
     "outDir": "./"
   },
