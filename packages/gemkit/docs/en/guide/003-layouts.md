@@ -161,7 +161,8 @@ export default class extends GemElement {
 ```
 
 With the `transition` attribute, a navigation that re-renders the content of that `<gemkit-outlet>` uses a
-[view transition](https://developer.mozilla.org/docs/Web/API/View_Transition_API). There is only one
+[view transition](https://developer.mozilla.org/docs/Web/API/View_Transition_API). Query-only navigations do not
+start a page transition. There is only one
 transition per navigation: the old view is the whole previous page and the new view is rendered after all
 layouts and the page, including layout content rendered from `routeStore`. Use the CSS `view-transition-name`
 to animate only some elements.

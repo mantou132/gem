@@ -149,6 +149,6 @@ export default class extends GemElement {
 ```
 
 添加 `transition` 属性后，导航中这个 `<gemkit-outlet>` 的内容重新渲染时使用
-[视图过渡](https://developer.mozilla.org/docs/Web/API/View_Transition_API)。一次导航只有一个过渡，
+[视图过渡](https://developer.mozilla.org/docs/Web/API/View_Transition_API)。仅 query 变化时不执行页面视图过渡。一次导航只有一个过渡，
 旧的画面是原来的整个页面，新的画面是所有布局和页面渲染后的，布局中根据 `routeStore` 渲染的内容也包括在内。
 只想让部分元素产生动画时，使用 CSS 的 `view-transition-name`。

@@ -18,6 +18,12 @@ Gem 导出 `history` 对象，在 [History API](https://developer.mozilla.org/en
 
 `params` 使用 `UpdateHistoryParams`，包括 `path`、`query`、`hash`、`title`、`data` 和可选的 modal 处理函数（`open`、`close`、`shouldClose`）。
 
+## 事件
+
+`beforechange` 在 Gem 切换当前历史记录之前触发。`CustomEvent.detail` 为 `HistoryNavigationType`：
+`push`、`replace` 或 `traverse`（前进/后退）。Gem 和原生 History API 调用都会报告导航类型。
+此时 `history.currentKey` 仍指向即将离开的历史记录。
+
 ## 相关导出
 
 | 名称            | 描述                             |

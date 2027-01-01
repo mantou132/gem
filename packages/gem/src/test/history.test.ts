@@ -1,4 +1,4 @@
-import { createHistoryParams, history } from '../lib/history';
+import { createHistoryParams, type HistoryNavigationType, history } from '../lib/history';
 import { aTimeout, expect, nextFrame, waitForPopState } from './utils';
 
 describe('History', () => {
@@ -57,6 +57,30 @@ describe('History', () => {
     expect(() => history.replace({ data: { $hasOpenHandle: 'adf' } })).to.throw();
     expect(() => history.replace({ data: { $hasShouldCloseHandle: 'adf' } })).to.throw();
   });
+  it('reports the navigation type before switching history entries', async () => {
+    const events: { type: HistoryNavigationType; key: string }[] = [];
+    const listener = (event: Event) =>
+      events.push({ type: (event as CustomEvent<HistoryNavigationType>).detail, key: history.currentKey });
+    history.addEventListener('beforechange', listener);
+    try {
+      const initial = history.currentKey;
+      history.push({ path: '/a' });
+      const pushed = history.currentKey;
+      window.history.replaceState({}, '', '/a?tab=one');
+      const replaced = history.currentKey;
+      await waitForPopState(() => history.back());
+      await waitForPopState(() => history.forward());
+      expect(events).to.deep.equal([
+        { type: 'push', key: initial },
+        { type: 'replace', key: pushed },
+        { type: 'traverse', key: replaced },
+        { type: 'traverse', key: initial },
+      ]);
+    } finally {
+      history.removeEventListener('beforechange', listener);
+    }
+  });
+
   it('getParams/updateParams', async () => {
     const historyLength = window.history.length;
     history.replace({ title: '123' });
