@@ -1,6 +1,6 @@
 //! Populate `@agentTool()` options from JSDoc and parameter types.
 //!
-//! The decorator runs in `@mantou/gemkit`. This transform only reads syntax.
+//! The decorator runs in `@mantou/gem/lib/agent`. This transform only reads syntax.
 //! - JSDoc summary → `description`
 //! - `@param` text → parameter schema description
 //! - Parameter types → `inputSchema` and `parameters`
@@ -80,9 +80,22 @@ impl<C: Comments> AgentToolVisitor<C> {
             return;
         };
         let spans = [function.span, key_span, function.decorators[index].span];
-        let doc = self.get_jsdoc(&spans);
-        let generated = build_generated(&function.params, doc.as_ref());
-        fill_decorator(&mut function.decorators[index], generated);
+        let mut doc = self.get_jsdoc(&spans);
+        let signal = signal_enabled(&function.decorators[index]);
+        let mut params = function.params.as_slice();
+        if signal {
+            if let Some((last, input_params)) = params.split_last() {
+                if let Some(doc) = &mut doc {
+                    doc.params.shift_remove(&param_info(&last.pat, input_params.len()).name);
+                }
+                params = input_params;
+            }
+        }
+        let mut generated = build_generated(params, doc.as_ref());
+        if signal && params.is_empty() {
+            generated.parameters = Some(Vec::new());
+        }
+        fill_decorator(&mut function.decorators[index], generated, signal);
     }
 }
 
@@ -597,7 +610,33 @@ fn jsdoc_type_schema(type_text: &str) -> Option<Expr> {
     }
 }
 
-fn fill_decorator(decorator: &mut Decorator, generated: Generated) {
+fn signal_enabled(decorator: &Decorator) -> bool {
+    let Expr::Call(call) = &*decorator.expr else {
+        return false;
+    };
+    let Some(arg) = call.args.first() else {
+        return false;
+    };
+    let Expr::Object(object) = &*arg.expr else {
+        return false;
+    };
+    object.props.iter().any(|prop| {
+        let PropOrSpread::Prop(prop) = prop else {
+            return false;
+        };
+        let Prop::KeyValue(pair) = &**prop else {
+            return false;
+        };
+        let is_signal = match &pair.key {
+            PropName::Ident(ident) => ident.sym == "signal",
+            PropName::Str(value) => value.value.as_str() == Some("signal"),
+            _ => false,
+        };
+        is_signal && matches!(&*pair.value, Expr::Lit(Lit::Bool(value)) if value.value)
+    })
+}
+
+fn fill_decorator(decorator: &mut Decorator, generated: Generated, signal: bool) {
     let Expr::Call(call) = &mut *decorator.expr else {
         return;
     };
@@ -617,17 +656,18 @@ fn fill_decorator(decorator: &mut Decorator, generated: Generated) {
             props.push(prop("description", str_expr(&description)));
         }
     }
+    let generate_parameters = signal || !has_key(&props, "inputSchema");
     if !has_key(&props, "inputSchema") {
         if let Some(schema) = generated.schema {
             props.push(prop("inputSchema", schema));
         }
+    }
+    if generate_parameters && !has_key(&props, "parameters") {
         if let Some(parameters) = generated.parameters {
-            if !has_key(&props, "parameters") {
-                props.push(prop(
-                    "parameters",
-                    array(parameters.iter().map(|name| str_expr(name)).collect()),
-                ));
-            }
+            props.push(prop(
+                "parameters",
+                array(parameters.iter().map(|name| str_expr(name)).collect()),
+            ));
         }
     }
 

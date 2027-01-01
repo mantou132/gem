@@ -117,8 +117,8 @@ function detectAdapter(rootPath: string): GemkitAdapter | undefined {
 }
 
 const AUTO_IMPORT_MEMBERS = {
+  '@mantou/gem/lib/agent': ['agentTool'],
   '@mantou/gemkit': [
-    'agentTool',
     'page',
     'layout',
     'server',
