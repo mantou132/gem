@@ -161,7 +161,8 @@ fresh content.
    If a lazy element's code has already been loaded, it is a normal element and renders on the client
    without fetching HTML. After a lazy element gets its server content, the code loads by the `on` option
    as on the first load.
-8. **Scroll**: scroll to the top, unless the URL has a hash, which is left to the anchor.
+8. **Scroll**: scroll to the top when the path changes. When only the query changes, keep the current scroll
+   position (for example, when filtering a list). If the URL has a hash, leave scrolling to the anchor.
 
 ## Back and forward
 

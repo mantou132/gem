@@ -517,10 +517,14 @@ async function run(nav: Navigation) {
   try {
     const routes = await settleHeads(await loadRoutes(nav));
     if (!isCurrent()) return;
+    // A new query on the displayed page (e.g., filtering a list) should not reset its scroll.
+    // History traversal still restores the position saved for the target entry.
+    const keepScroll =
+      nav.keepScroll || (pushed && nav.path === committed.path && String(nav.query) !== String(routeStore.query));
     await render(nav, routes);
     if (!isCurrent()) return;
     if (!isServer) {
-      if (nav.keepScroll) scrolledKey = nav.key;
+      if (keepScroll) scrolledKey = nav.key;
       else restoreScrollPosition(nav);
       navigationStore({ pending: false });
     }

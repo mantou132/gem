@@ -160,10 +160,13 @@ export class TapListElement extends GemElement {
       }
       this.#initState = undefined;
     }
-    if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
+    const oldItems = oldDeps?.at(0);
+    // An empty list has no rendering window to preserve.
+    const reuseWindow = items?.length && oldItems?.length;
+    if (reuseWindow && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
       // Append in order
-      this.#appendItems(items!, oldDeps.at(0));
-    } else if (oldDeps && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
+      this.#appendItems(items!, oldItems);
+    } else if (reuseWindow && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
       // Delete by same order
       this.#removeItems();
     } else {
