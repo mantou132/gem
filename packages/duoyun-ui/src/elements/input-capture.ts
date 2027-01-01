@@ -85,8 +85,12 @@ export class DuoyunInputCaptureElement extends GemElement {
   };
 
   #onKeydown = (evt: KeyboardEvent) => {
-    if (evt.repeat || evt.isComposing || this.#isEditing(evt)) return;
-    this.#state({ keys: [...this.#state.keys.slice(-5), evt.code ? getDisplayKey(evt.code) : evt.key] });
+    if (evt.isComposing || this.#isEditing(evt)) return;
+    if (!evt.repeat) {
+      this.#state({ keys: [...this.#state.keys.slice(-5), evt.code ? getDisplayKey(evt.code) : evt.key] });
+    } else if (!this.#state.keys.length) {
+      return;
+    }
     window.clearTimeout(this.#clearTimer);
     this.#clearTimer = window.setTimeout(this.#clearKeys, 1000);
   };

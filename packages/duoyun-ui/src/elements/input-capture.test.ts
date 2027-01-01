@@ -1,4 +1,4 @@
-import { aTimeout, expect, nextFrame } from '@mantou/gem/test/utils';
+import { aTimeout, createFakeTimers, expect, nextFrame } from '@mantou/gem/test/utils';
 
 import { DuoyunInputCaptureElement } from './input-capture';
 
@@ -44,6 +44,32 @@ describe('dy-input-capture', () => {
     expect(labels()).to.eql(['A', 'B']);
     await aTimeout(500);
     expect(labels()).to.eql([]);
+  });
+
+  it('keeps the sequence during auto-repeat and clears one second after the last repeat', async () => {
+    const timers = createFakeTimers();
+    timers.install();
+    try {
+      keyboard('keydown', 'KeyA');
+      timers.tick(600);
+      keyboard('keydown', 'KeyA', { repeat: true });
+      timers.tick(600);
+      await nextFrame();
+      expect(labels()).to.eql(['A']);
+      keyboard('keydown', 'KeyA', { repeat: true });
+      timers.tick(999);
+      await nextFrame();
+      expect(labels()).to.eql(['A']);
+      timers.tick(1);
+      await nextFrame();
+      expect(labels()).to.eql([]);
+
+      keyboard('keydown', 'KeyA', { repeat: true });
+      await nextFrame();
+      expect(labels()).to.eql([]);
+    } finally {
+      timers.uninstall();
+    }
   });
 
   it('limits the sequence to the most recent six taps', async () => {
