@@ -6,14 +6,13 @@ describe('dy-input-capture', () => {
   let capture: DuoyunInputCaptureElement;
 
   const labels = () => [...capture.shadowRoot!.querySelectorAll('kbd')].map((key) => key.textContent);
-  const pressed = () => [...capture.shadowRoot!.querySelectorAll('kbd[data-pressed]')].map((key) => key.textContent);
   const pointer = () => capture.shadowRoot!.querySelector('.circle');
 
   const keyboard = (type: string, code: string, options = {}) => {
     window.dispatchEvent(new KeyboardEvent(type, { code, ...options }));
   };
-  const pointerEvent = (type: string, pointerId = 1) => {
-    window.dispatchEvent(new PointerEvent(type, { pointerId, clientX: 20, clientY: 30 }));
+  const pointerEvent = (type: string, pointerId = 1, clientX = 20) => {
+    window.dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY: 30 }));
   };
 
   beforeEach(async () => {
@@ -24,106 +23,51 @@ describe('dy-input-capture', () => {
 
   afterEach(() => capture.remove());
 
-  it('shows held keys and ignores repeat events; briefly retains released labels', async () => {
-    capture.releaseDelay = 500;
+  it('retains chronological tap sequence, including repeated distinct taps', async () => {
     keyboard('keydown', 'ArrowUp');
+    keyboard('keyup', 'ArrowUp');
     keyboard('keydown', 'KeyA');
     keyboard('keydown', 'KeyA', { repeat: true });
-    await aTimeout(600);
-    expect(labels()).to.eql(['↑', 'A']);
-    expect(pressed()).to.eql(['↑', 'A']);
-
-    keyboard('keyup', 'ArrowUp');
+    keyboard('keyup', 'KeyA');
+    keyboard('keydown', 'KeyA');
+    keyboard('keyup', 'KeyA');
     await nextFrame();
-    expect(labels()).to.eql(['↑', 'A']);
-    expect(pressed()).to.eql(['A']);
-    await aTimeout(600);
-    expect(labels()).to.eql(['A']);
+    expect(labels()).to.eql(['↑', 'A', 'A']);
   });
 
-  it('renders a compact non-interactive overlay and distinguishes held labels', async () => {
+  it('retains the complete sequence until one second of inactivity', async () => {
     keyboard('keydown', 'KeyA');
-    keyboard('keydown', 'KeyB');
     keyboard('keyup', 'KeyA');
+    await aTimeout(600);
+    keyboard('keydown', 'KeyB');
+    await aTimeout(600);
+    expect(labels()).to.eql(['A', 'B']);
+    await aTimeout(500);
+    expect(labels()).to.eql([]);
+  });
+
+  it('limits the sequence to the most recent six taps', async () => {
+    for (const code of ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyH']) {
+      keyboard('keydown', code);
+      keyboard('keyup', code);
+    }
+    await nextFrame();
+    expect(labels()).to.eql(['C', 'D', 'E', 'F', 'G', 'H']);
+  });
+
+  it('renders a compact non-interactive overlay with equal treatment for all sequence keys', async () => {
+    keyboard('keydown', 'KeyA');
+    keyboard('keyup', 'KeyA');
+    keyboard('keydown', 'KeyB');
     await nextFrame();
     const container = capture.shadowRoot!.querySelector<HTMLElement>('.container')!;
     const keys = [...container.querySelectorAll('kbd')];
     expect(container.getBoundingClientRect().width < window.innerWidth).to.equal(true);
     expect(getComputedStyle(container).pointerEvents).to.equal('none');
-    expect(getComputedStyle(keys[0]).backgroundColor).not.to.equal(getComputedStyle(keys[1]).backgroundColor);
-    expect(getComputedStyle(keys[0]).color).not.to.equal(getComputedStyle(keys[1]).color);
+    expect(getComputedStyle(keys[0]).backgroundColor).to.equal(getComputedStyle(keys[1]).backgroundColor);
   });
 
-  it('retains short taps for one second by default', async () => {
-    expect(capture.releaseDelay).to.equal(1000);
-    keyboard('keydown', 'KeyA');
-    keyboard('keyup', 'KeyA');
-    await aTimeout(700);
-    expect(labels()).to.eql(['A']);
-    expect(pressed()).to.eql([]);
-    await aTimeout(400);
-    expect(labels()).to.eql([]);
-  });
-
-  it('supports longer release delays and exposes the pressed styling part', async () => {
-    capture.releaseDelay = 1500;
-    keyboard('keydown', 'KeyA');
-    await nextFrame();
-    expect(capture.shadowRoot!.querySelector('kbd')!.part.contains('pressed')).to.equal(true);
-    keyboard('keyup', 'KeyA');
-    await aTimeout(1000);
-    expect(labels()).to.eql(['A']);
-    expect(capture.shadowRoot!.querySelector('kbd')!.part.contains('pressed')).to.equal(false);
-    await aTimeout(600);
-    expect(labels()).to.eql([]);
-  });
-
-  it('limits recently released labels without removing held keys', async () => {
-    keyboard('keydown', 'ArrowUp');
-    for (const code of ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyI', 'KeyJ']) {
-      keyboard('keydown', code);
-      keyboard('keyup', code);
-    }
-    await nextFrame();
-    expect(labels()).to.eql(['↑', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
-    expect(pressed()).to.eql(['↑']);
-  });
-
-  it('cancels an old release timer when the same key is pressed again', async () => {
-    capture.releaseDelay = 500;
-    keyboard('keydown', 'KeyA');
-    keyboard('keyup', 'KeyA');
-    await aTimeout(200);
-    keyboard('keydown', 'KeyA');
-    await aTimeout(450);
-    expect(pressed()).to.eql(['A']);
-  });
-
-  it('displays external labels instead of raw keyboard input and returns to native capture', async () => {
-    capture.releaseDelay = 500;
-    capture.keys = ['P1 ↑', 'P2 A'];
-    await nextFrame();
-    await nextFrame();
-    keyboard('keydown', 'KeyW');
-    await aTimeout(600);
-    expect(pressed()).to.eql(['P1 ↑', 'P2 A']);
-
-    capture.keys = ['P2 A'];
-    await nextFrame();
-    await nextFrame();
-    expect(labels()).to.eql(['P1 ↑', 'P2 A']);
-    expect(pressed()).to.eql(['P2 A']);
-    await aTimeout(600);
-    expect(labels()).to.eql(['P2 A']);
-
-    capture.keys = undefined;
-    await nextFrame();
-    keyboard('keydown', 'KeyW');
-    await nextFrame();
-    expect(pressed()).to.eql(['W']);
-  });
-
-  it('clears held keys on blur and does not capture editing input', async () => {
+  it('clears the sequence on blur and does not capture editing input', async () => {
     keyboard('keydown', 'KeyA');
     await nextFrame();
     window.dispatchEvent(new Event('blur'));
@@ -144,41 +88,26 @@ describe('dy-input-capture', () => {
     }
   });
 
-  it('tracks the pointer independently and immediately hides it when disabled', async () => {
+  it('tracks the pointer by ID and clears it on cancel', async () => {
     pointerEvent('pointerdown');
     await nextFrame();
     expect(pointer()).not.to.equal(null);
+    const left = getComputedStyle(pointer()!).left;
+    pointerEvent('pointermove', 2, 60);
     pointerEvent('pointerup', 2);
     await nextFrame();
     expect(pointer()).not.to.equal(null);
-
-    capture.pointerDisabled = true;
+    expect(getComputedStyle(pointer()!).left).to.equal(left);
+    pointerEvent('pointermove', 1, 80);
     await nextFrame();
-    expect(pointer()).to.equal(null);
-    capture.pointerDisabled = false;
-    await nextFrame();
-    expect(pointer()).to.equal(null);
-    pointerEvent('pointerdown');
-    await nextFrame();
-    expect(pointer()).not.to.equal(null);
+    expect(getComputedStyle(pointer()!).left).to.equal('80px');
     pointerEvent('pointercancel');
     await nextFrame();
     expect(pointer()).to.equal(null);
   });
 
-  it('restores controlled labels when reconnecting with unchanged keys', async () => {
-    capture.keys = ['A'];
-    await nextFrame();
-    await nextFrame();
-    expect(pressed()).to.eql(['A']);
-    capture.remove();
-    document.body.append(capture);
-    await nextFrame();
-    await nextFrame();
-    expect(pressed()).to.eql(['A']);
-  });
-
-  it('removes input listeners on disconnect and can reconnect', async () => {
+  it('removes input listeners and pending sequence timer on disconnect', async () => {
+    keyboard('keydown', 'KeyA');
     capture.remove();
     keyboard('keydown', 'KeyX');
     pointerEvent('pointerdown');
@@ -186,8 +115,9 @@ describe('dy-input-capture', () => {
     await nextFrame();
     expect(labels()).to.eql([]);
     expect(pointer()).to.equal(null);
+    await aTimeout(600);
     keyboard('keydown', 'KeyA');
-    await nextFrame();
-    expect(pressed()).to.eql(['A']);
+    await aTimeout(500);
+    expect(labels()).to.eql(['A']);
   });
 });

@@ -1,16 +1,7 @@
 import { createDecoratorTheme } from '@mantou/gem/helper/theme';
-import {
-  adoptedStyle,
-  boolattribute,
-  customElement,
-  effect,
-  mounted,
-  part,
-  property,
-  shadow,
-} from '@mantou/gem/lib/decorators';
+import { adoptedStyle, customElement, mounted, part, shadow } from '@mantou/gem/lib/decorators';
 import { createState, css, GemElement, html } from '@mantou/gem/lib/element';
-import { addListener, partMap } from '@mantou/gem/lib/utils';
+import { addListener } from '@mantou/gem/lib/utils';
 
 import { isInputElement } from '../lib/element';
 import { getDisplayKey } from '../lib/hotkeys';
@@ -60,12 +51,6 @@ const style = css`
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  .kbd[data-pressed] {
-    background: #f5f7fa;
-    border-color: #f5f7fa;
-    color: #171a21;
-    box-shadow: inset 0 -0.12em 0 rgba(0, 0, 0, 0.2);
-  }
   .circle {
     box-sizing: border-box;
     border: 2px solid white;
@@ -79,19 +64,10 @@ const style = css`
   }
 `;
 
-type CapturedKey = {
-  id: string;
-  label: string;
-  pressed: boolean;
-};
-
 type State = {
-  keys: CapturedKey[];
+  keys: string[];
   mousePosition: [number, number] | null;
 };
-
-const defaultReleaseDelay = 1000;
-const maxReleasedKeys = 8;
 
 @customElement('dy-input-capture')
 @adoptedStyle(style)
@@ -100,80 +76,20 @@ const maxReleasedKeys = 8;
 export class DuoyunInputCaptureElement extends GemElement {
   @part static container: string;
   @part static kbd: string;
-  @part static pressed: string;
   @part static pointer: string;
-
-  /** Currently pressed labels supplied by an external input source. Undefined captures the keyboard. */
-  @property keys?: readonly string[];
-  /** Time in milliseconds for which a released label remains visible. */
-  @property releaseDelay = defaultReleaseDelay;
-  /** Disable the pointer indicator independently of keyboard capture. */
-  @boolattribute pointerDisabled: boolean;
 
   #state = createState<State>({
     keys: [],
     mousePosition: null,
   });
 
-  #controlled = false;
-  #releaseTimers = new Map<string, number>();
+  #clearTimer?: number;
   #pointerId?: number;
 
   #clearKeys = () => {
-    this.#releaseTimers.forEach((timer) => window.clearTimeout(timer));
-    this.#releaseTimers.clear();
+    window.clearTimeout(this.#clearTimer);
+    this.#clearTimer = undefined;
     if (this.#state.keys.length) this.#state({ keys: [] });
-  };
-
-  #pressKey = (id: string, label: string) => {
-    const timer = this.#releaseTimers.get(id);
-    if (timer !== undefined) {
-      window.clearTimeout(timer);
-      this.#releaseTimers.delete(id);
-    }
-    const keys = this.#state.keys;
-    const index = keys.findIndex((key) => key.id === id);
-    const key = { id, label, pressed: true };
-    if (index === -1) {
-      this.#state({ keys: [...keys, key] });
-    } else if (!keys[index].pressed || keys[index].label !== label) {
-      this.#state({ keys: keys.map((oldKey, i) => (i === index ? key : oldKey)) });
-    }
-  };
-
-  #releaseKey = (id: string) => {
-    if (!this.#state.keys.some((key) => key.id === id && key.pressed)) return;
-    this.#state({ keys: this.#state.keys.map((key) => (key.id === id ? { ...key, pressed: false } : key)) });
-    const delay = Number.isFinite(this.releaseDelay) ? Math.max(0, this.releaseDelay) : defaultReleaseDelay;
-    this.#releaseTimers.set(
-      id,
-      window.setTimeout(() => {
-        this.#releaseTimers.delete(id);
-        this.#state({ keys: this.#state.keys.filter((key) => key.id !== id) });
-      }, delay),
-    );
-    // Keep rapid key sequences readable without discarding any held key.
-    if (this.#releaseTimers.size > maxReleasedKeys) {
-      const oldest = this.#releaseTimers.keys().next().value!;
-      window.clearTimeout(this.#releaseTimers.get(oldest));
-      this.#releaseTimers.delete(oldest);
-      this.#state({ keys: this.#state.keys.filter((key) => key.id !== oldest) });
-    }
-  };
-
-  @effect((i) => [i.keys])
-  #syncKeys = () => {
-    const keys = this.keys;
-    if (this.#controlled !== (keys !== undefined)) {
-      this.#clearKeys();
-      this.#controlled = keys !== undefined;
-    }
-    if (!keys) return;
-    const pressed = new Set(keys);
-    this.#state.keys.forEach((key) => {
-      if (!pressed.has(key.id)) this.#releaseKey(key.id);
-    });
-    pressed.forEach((label) => this.#pressKey(label, label));
   };
 
   #isEditing = (evt: Event) => {
@@ -181,17 +97,14 @@ export class DuoyunInputCaptureElement extends GemElement {
   };
 
   #onKeydown = (evt: KeyboardEvent) => {
-    if (this.keys !== undefined || evt.repeat || evt.isComposing || this.#isEditing(evt)) return;
-    const id = evt.code || evt.key;
-    this.#pressKey(id, evt.code ? getDisplayKey(evt.code) : evt.key);
-  };
-
-  #onKeyup = (evt: KeyboardEvent) => {
-    if (this.keys === undefined) this.#releaseKey(evt.code || evt.key);
+    if (evt.repeat || evt.isComposing || this.#isEditing(evt)) return;
+    this.#state({ keys: [...this.#state.keys.slice(-5), evt.code ? getDisplayKey(evt.code) : evt.key] });
+    window.clearTimeout(this.#clearTimer);
+    this.#clearTimer = window.setTimeout(this.#clearKeys, 1000);
   };
 
   #onFocus = (evt: FocusEvent) => {
-    if (this.keys === undefined && this.#isEditing(evt)) this.#clearKeys();
+    if (this.#isEditing(evt)) this.#clearKeys();
   };
 
   #clearPointer = () => {
@@ -200,26 +113,23 @@ export class DuoyunInputCaptureElement extends GemElement {
   };
 
   #onPointerdown = (evt: PointerEvent) => {
-    if (this.pointerDisabled || this.#pointerId !== undefined) return;
+    if (this.#pointerId !== undefined) return;
     this.#pointerId = evt.pointerId;
     this.#state({ mousePosition: [evt.clientX, evt.clientY] });
   };
+
   #onPointermove = (evt: PointerEvent) => {
-    if (!this.pointerDisabled && this.#pointerId === evt.pointerId) {
+    if (this.#pointerId === evt.pointerId) {
       this.#state({ mousePosition: [evt.clientX, evt.clientY] });
     }
   };
+
   #onPointerup = (evt: PointerEvent) => {
     if (this.#pointerId === evt.pointerId) this.#clearPointer();
   };
 
-  @effect((i) => [i.pointerDisabled])
-  #syncPointer = () => {
-    if (this.pointerDisabled) this.#clearPointer();
-  };
-
   #onBlur = () => {
-    if (this.keys === undefined) this.#clearKeys();
+    this.#clearKeys();
     this.#clearPointer();
   };
 
@@ -228,7 +138,6 @@ export class DuoyunInputCaptureElement extends GemElement {
     const options = { capture: true };
     const removers = [
       addListener(window, 'keydown', this.#onKeydown, options),
-      addListener(window, 'keyup', this.#onKeyup, options),
       addListener(window, 'focusin', this.#onFocus, options),
       addListener(window, 'pointerdown', this.#onPointerdown, options),
       addListener(window, 'pointermove', this.#onPointermove, options),
@@ -241,8 +150,7 @@ export class DuoyunInputCaptureElement extends GemElement {
     ];
     return () => {
       removers.forEach((remove) => remove());
-      this.#clearKeys();
-      this.#clearPointer();
+      this.#onBlur();
     };
   };
 
@@ -256,17 +164,10 @@ export class DuoyunInputCaptureElement extends GemElement {
     const { keys, mousePosition } = this.#state;
     return html`
       <div v-if=${!!keys.length} part=${DuoyunInputCaptureElement.container} class="container" aria-hidden="true">
-        ${keys.map(
-          ({ label, pressed }) =>
-            html`<kbd
-              part=${partMap({ [DuoyunInputCaptureElement.kbd]: true, [DuoyunInputCaptureElement.pressed]: pressed })}
-              class="kbd"
-              ?data-pressed=${pressed}
-            >${label}</kbd>`,
-        )}
+        ${keys.map((key) => html`<kbd part=${DuoyunInputCaptureElement.kbd} class="kbd">${key}</kbd>`)}
       </div>
       <div
-        v-if=${!!mousePosition && !this.pointerDisabled}
+        v-if=${!!mousePosition}
         part=${DuoyunInputCaptureElement.pointer}
         class="circle"
         aria-hidden="true"
