@@ -102,6 +102,12 @@ export class TapVisibleBaseElement extends GemElement implements VisibleBaseElem
   @boolattribute trackVisibility: boolean;
   @numattribute delay: number;
 
-  @effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.trackVisibility, i.delay])
-  #observer = () => visibilityObserver(this);
+  protected get observeOwnVisibility() {
+    return true;
+  }
+
+  @effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.trackVisibility, i.delay, i.observeOwnVisibility])
+  #observer = () => {
+    if (this.observeOwnVisibility) return visibilityObserver(this);
+  };
 }

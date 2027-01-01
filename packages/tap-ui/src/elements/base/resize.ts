@@ -9,19 +9,21 @@ export type ResizeDetail = {
   borderBoxSize: TapResizeBaseElement['borderBoxSize'];
 };
 
+export function updateResizeEntry(ele: TapResizeBaseElement, entry: ResizeObserverEntry) {
+  const oldDetail = { contentRect: ele.contentRect, borderBoxSize: ele.borderBoxSize };
+  const { x, y, width, height } = entry.contentRect;
+  const { blockSize, inlineSize } = entry.borderBoxSize[0];
+  ele.contentRect = { x, y, width, height };
+  ele.borderBoxSize = { blockSize, inlineSize };
+  ele.update();
+  ele.resize(oldDetail);
+}
+
 export function resizeObserver(ele: TapResizeBaseElement) {
   const { resizeThrottle = true, resizeBox } = ele;
   const callback = (entryList: ResizeObserverEntry[]) => {
     entryList.forEach((entry) => {
-      const oldDetail = { contentRect: ele.contentRect, borderBoxSize: ele.borderBoxSize };
-      const { x, y, width, height } = entry.contentRect;
-      // Supports only one
-      // https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserverEntry/borderBoxSize
-      const { blockSize, inlineSize } = entry.borderBoxSize[0];
-      ele.contentRect = { x, y, width, height };
-      ele.borderBoxSize = { blockSize, inlineSize };
-      ele.update();
-      ele.resize(oldDetail);
+      updateResizeEntry(ele, entry);
     });
   };
   const throttleCallback = resizeThrottle ? throttle(callback, 300, { leading: true }) : callback;
@@ -36,8 +38,14 @@ export class TapResizeBaseElement extends GemElement {
   /**Box that triggers resize, `content-box` by default */
   @property resizeBox?: ResizeObserverBoxOptions;
 
+  protected get observeOwnResize() {
+    return true;
+  }
+
   @effect((i) => [i.resizeThrottle, i.resizeBox])
-  #observer = () => resizeObserver(this);
+  #observer = () => {
+    if (this.observeOwnResize) return resizeObserver(this);
+  };
 
   borderBoxSize = {
     blockSize: 0,
