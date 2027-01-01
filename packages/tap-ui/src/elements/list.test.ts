@@ -1,7 +1,7 @@
 import { html } from '@mantou/gem/lib/element';
 import { expect, nextFrame, waitUntil } from '@mantou/gem/test/utils';
 
-import { TapListElement, type TapListItemElement } from './list';
+import { TapListElement, TapListItemElement, TapOutsideElement } from './list';
 
 describe('tap-list persistentState', () => {
   const saved = { beforeHeight: 600, renderList: [30, 31, 32], afterHeight: 400, scrollTop: 610 };
@@ -183,12 +183,17 @@ describe('tap-list virtual rows', () => {
     list.items = items(100);
     document.body.append(host);
     await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length === 100);
+    const sentinel = list.shadowRoot!.querySelector<TapOutsideElement>('tap-list-outside[part=after-outside]')!;
+    expect(sentinel.visibilityObserverDisabled).to.be.false;
     list.infinite = true;
     await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length < 15);
+    expect(sentinel.visibilityObserverDisabled).to.be.true;
     host.scrollTop = 1500;
     await waitUntil(() => visibleKeys()[0] === 15);
     list.infinite = false;
     await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length === 100);
+    expect(list.shadowRoot!.querySelector('tap-list-outside[part=after-outside]')).to.equal(sentinel);
+    expect(sentinel.visibilityObserverDisabled).to.be.false;
     expect(visibleKeys()[0]).to.equal(15);
   });
 
@@ -208,5 +213,82 @@ describe('tap-list virtual rows', () => {
     host.scrollTop = 0;
     await waitUntil(() => forward > 1);
     expect(visibleKeys()[0]).to.equal(0);
+  });
+});
+
+describe('automatic observer opt-out', () => {
+  it('disables and reenables visibility observation on the same element', async () => {
+    const element = new TapOutsideElement();
+    element.style.cssText = 'position: fixed; left: 0; top: 0; width: 100px; height: 100px';
+    element.setAttribute('visibility-observer-disabled', '');
+    const events: string[] = [];
+    element.addEventListener('show', () => events.push('show'));
+    element.addEventListener('hide', () => events.push('hide'));
+    document.body.append(element);
+    try {
+      await nextFrame();
+      await nextFrame();
+      expect(element.visibilityObserverDisabled).to.be.true;
+      expect(events).to.eql([]);
+
+      element.removeAttribute('visibility-observer-disabled');
+      await waitUntil(() => element.visible);
+      expect(events).to.eql(['show']);
+
+      element.visibilityObserverDisabled = true;
+      expect(element.hasAttribute('visibility-observer-disabled')).to.be.true;
+      await nextFrame();
+      element.style.left = '-200px';
+      await nextFrame();
+      await nextFrame();
+      expect(events).to.eql(['show']);
+
+      element.visibilityObserverDisabled = false;
+      await waitUntil(() => !element.visible);
+      expect(events).to.eql(['show', 'hide']);
+    } finally {
+      element.remove();
+    }
+  });
+
+  it('controls resize and visibility independently, including a pending throttled resize', async () => {
+    const element = new TapListItemElement();
+    element.style.cssText = 'position: fixed; left: 0; top: 0; width: 100px; height: 100px';
+    element.setAttribute('resize-observer-disabled', '');
+    element.setAttribute('visibility-observer-disabled', '');
+    let resizes = 0;
+    element.addEventListener('resize', () => resizes++);
+    document.body.append(element);
+    try {
+      await nextFrame();
+      await nextFrame();
+      expect(element.borderBoxSize.blockSize).to.equal(0);
+      expect(resizes).to.equal(0);
+      element.removeAttribute('visibility-observer-disabled');
+      await waitUntil(() => element.visible);
+      expect(resizes).to.equal(0);
+
+      element.removeAttribute('resize-observer-disabled');
+      await waitUntil(() => element.borderBoxSize.blockSize === 100);
+      expect(resizes).to.equal(1);
+      element.style.height = '120px';
+      await nextFrame();
+      await nextFrame();
+      element.resizeObserverDisabled = true;
+      await nextFrame();
+      const previous = resizes;
+      element.style.height = '200px';
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      expect(resizes).to.equal(previous);
+      expect(element.visible).to.be.true;
+      expect(element.hasAttribute('resize-observer-disabled')).to.be.true;
+
+      element.resizeObserverDisabled = false;
+      await waitUntil(() => element.borderBoxSize.blockSize === 200);
+      expect(element.hasAttribute('resize-observer-disabled')).to.be.false;
+      expect(resizes).to.equal(previous + 1);
+    } finally {
+      element.remove();
+    }
   });
 });

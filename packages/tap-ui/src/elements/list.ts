@@ -41,14 +41,7 @@ export type PersistentState = State & {
 
 @customElement('tap-list-outside')
 @adoptedStyle(blockContainer)
-export class TapOutsideElement extends TapVisibleBaseElement {
-  /** @internal */
-  @property managed = false;
-
-  protected get observeOwnVisibility() {
-    return !this.managed;
-  }
-}
+export class TapOutsideElement extends TapVisibleBaseElement {}
 
 const styles = css`
   :host([infinite]),
@@ -366,7 +359,8 @@ export class TapListElement extends GemElement {
     let ele = this.#elements.get(key);
     if (!ele) {
       ele = new TapListItemElement();
-      ele.managed = true;
+      ele.visibilityObserverDisabled = true;
+      ele.resizeObserverDisabled = true;
       ele.setAttribute('part', TapListElement.item);
       ele.intersectionRoot = this.scrollContainer;
       this.#elements.set(key, ele);
@@ -510,7 +504,7 @@ export class TapListElement extends GemElement {
         v-if=${this.infinite}
         part=${TapListElement.beforeOutside}
         .intersectionRoot=${this.scrollContainer}
-        .managed=${this.infinite}
+        ?visibility-observer-disabled=${this.infinite}
         @show=${this.#onBeforeVisible}
         style=${styleMap({ height: `${beforeHeight}px` })}
       ></tap-list-outside>
@@ -534,7 +528,7 @@ export class TapListElement extends GemElement {
         ${this.#afterItemRef}
         part=${TapListElement.afterOutside}
         .intersectionRoot=${this.scrollContainer}
-        .managed=${this.infinite}
+        ?visibility-observer-disabled=${this.infinite}
         @show=${this.#onAfterVisible}
         style=${styleMap({ height: `${afterHeight}px` })}
       >
@@ -578,16 +572,12 @@ export class TapListItemElement extends TapResizeBaseElement implements VisibleB
   @property renderItem?: (item: any) => TemplateResult;
   @property key?: any; // Provide an alternative way to update
 
-  /** @internal A virtual list owns one pair of observers for its rendered window. */
-  managed = false;
+  /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
+  @boolattribute visibilityObserverDisabled: boolean;
 
-  protected get observeOwnResize() {
-    return !this.managed;
-  }
-
-  @effect((i) => [i.intersectionRoot])
+  @effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.visibilityObserverDisabled])
   #observer1 = () => {
-    if (!this.managed) return visibilityObserver(this);
+    if (!this.visibilityObserverDisabled) return visibilityObserver(this);
   };
 
   render = () => {

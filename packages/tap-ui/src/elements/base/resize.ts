@@ -1,5 +1,5 @@
 import type { Emitter } from '@mantou/gem/lib/decorators';
-import { effect, emitter, property } from '@mantou/gem/lib/decorators';
+import { boolattribute, effect, emitter, property } from '@mantou/gem/lib/decorators';
 import { GemElement } from '@mantou/gem/lib/element';
 
 import { throttle } from '../../lib/timer';
@@ -21,7 +21,9 @@ export function updateResizeEntry(ele: TapResizeBaseElement, entry: ResizeObserv
 
 export function resizeObserver(ele: TapResizeBaseElement) {
   const { resizeThrottle = true, resizeBox } = ele;
+  let active = true;
   const callback = (entryList: ResizeObserverEntry[]) => {
+    if (!active) return;
     entryList.forEach((entry) => {
       updateResizeEntry(ele, entry);
     });
@@ -29,7 +31,10 @@ export function resizeObserver(ele: TapResizeBaseElement) {
   const throttleCallback = resizeThrottle ? throttle(callback, 300, { leading: true }) : callback;
   const ro = new ResizeObserver(throttleCallback);
   ro.observe(ele, { box: resizeBox });
-  return () => ro.disconnect();
+  return () => {
+    active = false;
+    ro.disconnect();
+  };
 }
 
 export class TapResizeBaseElement extends GemElement {
@@ -38,13 +43,12 @@ export class TapResizeBaseElement extends GemElement {
   /**Box that triggers resize, `content-box` by default */
   @property resizeBox?: ResizeObserverBoxOptions;
 
-  protected get observeOwnResize() {
-    return true;
-  }
+  /** Disable automatic resize observation, e.g. when a parent uses a shared observer. */
+  @boolattribute resizeObserverDisabled: boolean;
 
-  @effect((i) => [i.resizeThrottle, i.resizeBox])
+  @effect((i) => [i.resizeThrottle, i.resizeBox, i.resizeObserverDisabled])
   #observer = () => {
-    if (this.observeOwnResize) return resizeObserver(this);
+    if (!this.resizeObserverDisabled) return resizeObserver(this);
   };
 
   borderBoxSize = {
