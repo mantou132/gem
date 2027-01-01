@@ -3,7 +3,14 @@ import '@mantou/gem-ssr';
 
 import test from 'node:test';
 
+import { agentTool as gemAgentTool, registerAgentTool as gemRegisterAgentTool } from '@mantou/gem/lib/webmcp';
+
 import { type AgentTool, agentTool, registerAgentTool } from '../agent';
+
+test('agentTool: GemKit retains the same WebMCP exports from Gem', ({ assert }) => {
+  assert.equal(agentTool, gemAgentTool);
+  assert.equal(registerAgentTool, gemRegisterAgentTool);
+});
 
 function createTool(name: string, description = name): AgentTool {
   return {

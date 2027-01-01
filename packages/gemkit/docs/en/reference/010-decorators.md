@@ -43,6 +43,8 @@ hydration. The module is replaced with an empty module in the server build.
 
 ## agentTool
 
+GemKit re-exports the decorator from Gem's optional `@mantou/gem/lib/webmcp` module.
+
 ```ts
 agentTool(options?: AgentToolOptions): MethodDecorator
 ```
@@ -53,7 +55,9 @@ mounts and unregisters it via `AbortSignal` on unmount (no-op when WebMCP is una
 `name` defaults to the kebab-case method name, `description` defaults to the method's JSDoc summary (filled
 at build time by `swc-plugin-gem`, falling back to `name`), and `inputSchema` is generated from parameter
 types (falling back to `{ type: 'object', properties: {} }`). When the method takes a single object parameter,
-it receives the tool input directly; otherwise positional arguments are mapped by parameter name.
+it receives the tool input directly; otherwise positional arguments are mapped by parameter name. Pass
+`{ signal: true }` with a trailing `AbortSignal` parameter to cancel long-running work, and use
+`annotations` for native WebMCP hints.
 
 ```ts
 class SettingsElement extends GemElement {

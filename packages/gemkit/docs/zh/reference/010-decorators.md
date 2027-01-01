@@ -40,6 +40,8 @@ client(): ClassDecorator
 
 ## agentTool
 
+GemKit 从 Gem 的可选模块 `@mantou/gem/lib/webmcp` 重新导出此装饰器。使用 `{ signal: true }` 和最后一个 `AbortSignal` 参数可以取消长耗时操作，`annotations` 用于声明 WebMCP 原生提示。
+
 ```ts
 agentTool(options?: AgentToolOptions): MethodDecorator
 ```

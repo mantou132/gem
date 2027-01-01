@@ -32,7 +32,7 @@ struct PluginConfig {
     pub html_minify: bool,
     /// e.g: https://github.com/mantou132/gem/blob/main/crates/swc-plugin-gem/README.md#example
     pub auto_import: AutoImport,
-    /// Fill `@agentTool` from JSDoc and parameter types (gemkit)
+    /// Fill `@agentTool` from JSDoc and parameter types
     pub agent_tool: bool,
     /// Generate .d.ts file, use src/auto-import.d.ts when true
     pub auto_import_dts: AutoImportDts,
