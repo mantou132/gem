@@ -41,6 +41,19 @@ describe('dy-input-capture', () => {
     expect(labels()).to.eql(['A']);
   });
 
+  it('renders a compact non-interactive overlay and distinguishes held labels', async () => {
+    keyboard('keydown', 'KeyA');
+    keyboard('keydown', 'KeyB');
+    keyboard('keyup', 'KeyA');
+    await nextFrame();
+    const container = capture.shadowRoot!.querySelector<HTMLElement>('.container')!;
+    const keys = [...container.querySelectorAll('kbd')];
+    expect(container.getBoundingClientRect().width < window.innerWidth).to.equal(true);
+    expect(getComputedStyle(container).pointerEvents).to.equal('none');
+    expect(getComputedStyle(keys[0]).backgroundColor).not.to.equal(getComputedStyle(keys[1]).backgroundColor);
+    expect(getComputedStyle(keys[0]).color).not.to.equal(getComputedStyle(keys[1]).color);
+  });
+
   it('retains short taps for one second by default', async () => {
     expect(capture.releaseDelay).to.equal(1000);
     keyboard('keydown', 'KeyA');
