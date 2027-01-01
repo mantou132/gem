@@ -58,6 +58,8 @@ A list component that supports both basic list rendering and infinite scrolling.
 
 </gbp-example>
 
+With virtualization enabled, the list renders a continuous window of rows with overscan above and below the viewport. Both uniform and variable-height items are supported, including regular CSS grids with one cell per item. Unmeasured rows use an estimated height; as measurements arrive, the list adjusts the spacers while preserving the visible item when possible. The `forward` and `backward` events request data at the boundaries, independently of the rendered window.
+
 ## API
 
 <gbp-api name="tap-list" src="/src/elements/list.ts"></gbp-api>

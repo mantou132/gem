@@ -13,6 +13,7 @@ export abstract class VisibleBaseElement extends GemElement {
   intersectionRootMargin?: string;
   trackVisibility?: boolean;
   delay?: number;
+  visibilityObserverDisabled?: boolean;
 }
 
 interface ExtendedIntersectionObserverInit extends IntersectionObserverInit {
@@ -25,11 +26,13 @@ interface ExtendedIntersectionObserverEntry extends IntersectionObserverEntry {
 }
 
 export function visibilityObserver(ele: VisibleBaseElement) {
+  let active = true;
   let inViewport = false;
   let fullInViewport = false;
   let nativeTrackVisibility = false;
 
   const update = () => {
+    if (!active) return;
     let visible = !document.hidden && inViewport;
     if (visible && ele.trackVisibility && !nativeTrackVisibility && typeof ele.checkVisibility === 'function') {
       try {
@@ -79,6 +82,7 @@ export function visibilityObserver(ele: VisibleBaseElement) {
   io.observe(ele);
   const unlisten = addListener(document, 'visibilitychange', update);
   return () => {
+    active = false;
     io.disconnect();
     unlisten();
   };
@@ -102,6 +106,17 @@ export class TapVisibleBaseElement extends GemElement implements VisibleBaseElem
   @boolattribute trackVisibility: boolean;
   @numattribute delay: number;
 
-  @effect((i) => [i.intersectionRoot, i.intersectionRootMargin, i.trackVisibility, i.delay])
-  #observer = () => visibilityObserver(this);
+  /** Disable automatic visibility observation, e.g. when a parent uses a shared observer. */
+  @boolattribute visibilityObserverDisabled: boolean;
+
+  @effect((i) => [
+    i.intersectionRoot,
+    i.intersectionRootMargin,
+    i.trackVisibility,
+    i.delay,
+    i.visibilityObserverDisabled,
+  ])
+  #observer = () => {
+    if (!this.visibilityObserverDisabled) return visibilityObserver(this);
+  };
 }
