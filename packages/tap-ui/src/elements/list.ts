@@ -124,6 +124,7 @@ export class TapListElement extends GemElement {
   #keyItemMap = new Map<Key, any>();
 
   #initState?: PersistentState;
+  #needsLayout = false;
 
   #canRestoreWindow(keys: Key[]) {
     if (!keys.length) return false;
@@ -171,6 +172,7 @@ export class TapListElement extends GemElement {
       this.#removeItems();
     } else {
       // The list has been updated, requiring a reorganization.
+      this.#needsLayout = !!oldDeps;
       this.#setState({ beforeHeight: 0, renderList: [], afterHeight: 0 });
       this.#reLayout();
     }
@@ -220,7 +222,10 @@ export class TapListElement extends GemElement {
       });
     }
 
-    if (!nextRenderList.length) this.#reLayout();
+    if (!nextRenderList.length) {
+      this.#needsLayout = true;
+      this.#reLayout();
+    }
   };
 
   // Re-layout before rendering when switching infinite to use the correct scrollTop
@@ -546,11 +551,15 @@ export class TapListElement extends GemElement {
 
   // Already waiting for new value to be checked
   @effect((i) => [i.#items])
-  #check = (_: any[], oldDeps?: any[]) => {
+  #check = () => {
     if (!this.infinite) return;
-    // After repopulating an empty list, intersection flags still describe the empty layout.
-    if (oldDeps && !oldDeps.at(0)?.length) this.#reLayout();
-    else this.#reCheck();
+    // A rebuilt window needs fresh geometry, not visibility flags from the previous items.
+    if (this.#needsLayout) {
+      this.#needsLayout = false;
+      this.#reLayout();
+    } else {
+      this.#reCheck();
+    }
   };
 
   render = () => {

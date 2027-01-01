@@ -1,4 +1,4 @@
-import { expect } from '@mantou/gem/test/utils';
+import { expect, nextFrame } from '@mantou/gem/test/utils';
 
 import { TapListElement } from './list';
 
@@ -43,6 +43,21 @@ describe('tap-list persistentState', () => {
     await Promise.resolve();
     expect(list.persistentState.renderList).to.eql([80, 81, 82]);
     expect(list.persistentState.beforeHeight).to.equal(0);
+  });
+
+  it('rebuilds the first visible items after inserting gaps into a filtered list', async () => {
+    list.persistentState = undefined;
+    list.items = [1, 4, 7];
+    document.body.append(list);
+    await nextFrame();
+    await nextFrame();
+
+    list.items = Array.from({ length: 14 }, (_, i) => i + 1);
+    await nextFrame();
+    await nextFrame();
+
+    expect(list.persistentState.beforeHeight).to.equal(0);
+    expect(list.persistentState.renderList[0]).to.equal(1);
   });
 
   for (const data of [
