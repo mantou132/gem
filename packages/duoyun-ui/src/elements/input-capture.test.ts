@@ -25,6 +25,7 @@ describe('dy-input-capture', () => {
   afterEach(() => capture.remove());
 
   it('shows held keys and ignores repeat events; briefly retains released labels', async () => {
+    capture.releaseDelay = 500;
     keyboard('keydown', 'ArrowUp');
     keyboard('keydown', 'KeyA');
     keyboard('keydown', 'KeyA', { repeat: true });
@@ -40,7 +41,43 @@ describe('dy-input-capture', () => {
     expect(labels()).to.eql(['A']);
   });
 
+  it('retains short taps for one second by default', async () => {
+    expect(capture.releaseDelay).to.equal(1000);
+    keyboard('keydown', 'KeyA');
+    keyboard('keyup', 'KeyA');
+    await aTimeout(700);
+    expect(labels()).to.eql(['A']);
+    expect(pressed()).to.eql([]);
+    await aTimeout(400);
+    expect(labels()).to.eql([]);
+  });
+
+  it('supports longer release delays and exposes the pressed styling part', async () => {
+    capture.releaseDelay = 1500;
+    keyboard('keydown', 'KeyA');
+    await nextFrame();
+    expect(capture.shadowRoot!.querySelector('kbd')!.part.contains('pressed')).to.equal(true);
+    keyboard('keyup', 'KeyA');
+    await aTimeout(1000);
+    expect(labels()).to.eql(['A']);
+    expect(capture.shadowRoot!.querySelector('kbd')!.part.contains('pressed')).to.equal(false);
+    await aTimeout(600);
+    expect(labels()).to.eql([]);
+  });
+
+  it('limits recently released labels without removing held keys', async () => {
+    keyboard('keydown', 'ArrowUp');
+    for (const code of ['KeyA', 'KeyB', 'KeyC', 'KeyD', 'KeyE', 'KeyF', 'KeyG', 'KeyH', 'KeyI', 'KeyJ']) {
+      keyboard('keydown', code);
+      keyboard('keyup', code);
+    }
+    await nextFrame();
+    expect(labels()).to.eql(['↑', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']);
+    expect(pressed()).to.eql(['↑']);
+  });
+
   it('cancels an old release timer when the same key is pressed again', async () => {
+    capture.releaseDelay = 500;
     keyboard('keydown', 'KeyA');
     keyboard('keyup', 'KeyA');
     await aTimeout(200);
@@ -50,6 +87,7 @@ describe('dy-input-capture', () => {
   });
 
   it('displays external labels instead of raw keyboard input and returns to native capture', async () => {
+    capture.releaseDelay = 500;
     capture.keys = ['P1 ↑', 'P2 A'];
     await nextFrame();
     await nextFrame();

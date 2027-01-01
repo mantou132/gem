@@ -1,6 +1,6 @@
 # `<dy-input-capture>`
 
-Shows keyboard presses and pointer interaction in a small, non-interactive overlay for screen recordings. Held keys are highlighted, and released keys remain visible for a moment so short taps are readable in a video. Text editing input is not captured.
+Shows keyboard presses and pointer interaction in a non-interactive overlay for screen recordings. Held keys remain visible until released, and released labels remain visible for one second by default so short taps are readable in a video. Set the `releaseDelay` property (milliseconds) to customize this duration. Up to eight released labels remain visible; held keys are not limited. Text editing input is not captured.
 
 ## Example
 
@@ -19,7 +19,7 @@ capture.pointerDisabled = true;
 capture.keys = ['A'];
 ```
 
-The overlay ignores pointer events and exposes the `container`, `kbd`, and `pointer` CSS parts for styling.
+The overlay ignores pointer events and exposes the `container`, `kbd`, `pressed` (only held keys, in addition to `kbd`), and `pointer` CSS parts for application styling. The default appearance is unchanged.
 
 ## API
 
