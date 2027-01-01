@@ -160,10 +160,13 @@ export class TapListElement extends GemElement {
       }
       this.#initState = undefined;
     }
-    if (oldDeps && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
+    const oldItems = oldDeps?.at(0);
+    // An empty list has no rendering window to preserve.
+    const reuseWindow = items?.length && oldItems?.length;
+    if (reuseWindow && this.#itemLinked.isSuperLinkOf(this.#prevItemLinked)) {
       // Append in order
-      this.#appendItems(items!, oldDeps.at(0));
-    } else if (oldDeps && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
+      this.#appendItems(items!, oldItems);
+    } else if (reuseWindow && this.#prevItemLinked.isSuperLinkOf(this.#itemLinked, true)) {
       // Delete by same order
       this.#removeItems();
     } else {
@@ -543,7 +546,12 @@ export class TapListElement extends GemElement {
 
   // Already waiting for new value to be checked
   @effect((i) => [i.#items])
-  #check = () => this.infinite && this.#reCheck();
+  #check = (_: any[], oldDeps?: any[]) => {
+    if (!this.infinite) return;
+    // After repopulating an empty list, intersection flags still describe the empty layout.
+    if (oldDeps && !oldDeps.at(0)?.length) this.#reLayout();
+    else this.#reCheck();
+  };
 
   render = () => {
     const { beforeHeight, afterHeight, renderList } = this.#state;

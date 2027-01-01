@@ -28,6 +28,23 @@ describe('tap-list persistentState', () => {
     expect(list.persistentState.renderList).to.eql([80, 81, 82]);
   });
 
+  it('clears the virtual window and spacers when items become empty', async () => {
+    list.items = items;
+    document.body.append(list);
+    await Promise.resolve();
+
+    list.items = [];
+    await Promise.resolve();
+    expect(list.persistentState.beforeHeight).to.equal(0);
+    expect(list.persistentState.afterHeight).to.equal(0);
+    expect(list.persistentState.renderList).to.eql([]);
+
+    list.items = [80, 81, 82];
+    await Promise.resolve();
+    expect(list.persistentState.renderList).to.eql([80, 81, 82]);
+    expect(list.persistentState.beforeHeight).to.equal(0);
+  });
+
   for (const data of [
     [30, 32],
     [32, 31, 30],
