@@ -55,15 +55,16 @@ describe('dy-input-capture', () => {
     expect(labels()).to.eql(['C', 'D', 'E', 'F', 'G', 'H']);
   });
 
-  it('renders a compact non-interactive overlay with equal treatment for all sequence keys', async () => {
+  it('renders large readable sequence text without interactive boxes', async () => {
     keyboard('keydown', 'KeyA');
     keyboard('keyup', 'KeyA');
     keyboard('keydown', 'KeyB');
     await nextFrame();
     const container = capture.shadowRoot!.querySelector<HTMLElement>('.container')!;
     const keys = [...container.querySelectorAll('kbd')];
-    expect(container.getBoundingClientRect().width < window.innerWidth).to.equal(true);
+    expect(parseFloat(getComputedStyle(keys[0]).fontSize) >= 28).to.equal(true);
     expect(getComputedStyle(container).pointerEvents).to.equal('none');
+    expect(getComputedStyle(keys[0]).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
     expect(getComputedStyle(keys[0]).backgroundColor).to.equal(getComputedStyle(keys[1]).backgroundColor);
   });
 

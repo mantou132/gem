@@ -18,36 +18,24 @@ const style = css`
     pointer-events: none;
   }
   .container {
-    left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem);
-    transform: translateX(-50%);
-    box-sizing: border-box;
+    inset-inline: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 2em);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 0.35em;
-    width: max-content;
-    max-width: calc(100vw - 2rem);
-    padding: 0.35em;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 0.6em;
-    background: rgba(17, 20, 27, 0.88);
-    box-shadow: 0 0.2em 0.6em rgba(0, 0, 0, 0.25);
-    font-size: clamp(1rem, 2.4vw, 1.5rem);
-    line-height: 1.2;
+    gap: 0.15em 0.5em;
+    padding: 0.2em 0.5em;
+    background: rgba(0, 0, 0, 0.68);
+    color: white;
+    font-size: clamp(1.8rem, 5.5vw, 4rem);
+    line-height: 1.5;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     user-select: none;
   }
   .kbd {
-    box-sizing: border-box;
-    min-width: 1.8em;
-    padding: 0.25em 0.5em;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 0.35em;
-    background: #303641;
-    color: white;
     font: 600 1em/1.2 system-ui, sans-serif;
-    text-align: center;
     max-width: 100%;
     overflow-wrap: anywhere;
   }
