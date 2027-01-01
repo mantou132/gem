@@ -18,6 +18,12 @@ Gem exports a `history` object for app navigation on top of the [History API](ht
 
 The `params` argument uses `UpdateHistoryParams`, including `path`, `query`, `hash`, `title`, `data`, and optional modal handlers (`open`, `close`, and `shouldClose`).
 
+## Events
+
+`beforechange` fires before Gem switches the current history entry. Its `CustomEvent.detail` is a
+`HistoryNavigationType`: `push`, `replace`, or `traverse` (back/forward). Both Gem and native History API calls
+report their navigation type. At this point `history.currentKey` still refers to the entry being left.
+
 ## Related exports
 
 | name            | description                         |

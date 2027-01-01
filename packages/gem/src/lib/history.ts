@@ -84,9 +84,11 @@ export function getInternalPath(pathname: string) {
   return paths.transform?.decode(path) ?? path;
 }
 
+export type HistoryNavigationType = 'push' | 'replace' | 'traverse';
+
 // Switch to the new history state
-function changeState(state: HistoryState) {
-  gemHistory.dispatchEvent(new CustomEvent('beforechange'));
+function changeState(state: HistoryState, type: HistoryNavigationType) {
+  gemHistory.dispatchEvent(new CustomEvent('beforechange', { detail: type }));
   cleanObject(store);
   store(state);
 }
@@ -124,7 +126,7 @@ function updateHistory(p: UpdateHistoryParams, native: typeof nativeHistory.push
     ...data,
   };
   getParamsMap().set(state.$key, params);
-  changeState(state);
+  changeState(state, native === nativeReplaceState ? 'replace' : 'push');
   const url = getUrlBarPath(path) + new QueryString(query) + hash;
   const prevHash = decodeURIComponent(location.hash);
   native(state, title, url);
@@ -321,7 +323,7 @@ if (!globalThis._GEMHISTORY) {
       }
     }
 
-    changeState(newState);
+    changeState(newState, 'traverse');
   });
 }
 
