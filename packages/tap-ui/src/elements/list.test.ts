@@ -177,6 +177,21 @@ describe('tap-list virtual rows', () => {
     expect(host.scrollTop).to.equal(1580);
   });
 
+  it('switches between basic and virtual rendering without changing the list API', async () => {
+    list.infinite = false;
+    list.renderItem = (item) => html`<div style="height: 100px">${item}</div>`;
+    list.items = items(100);
+    document.body.append(host);
+    await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length === 100);
+    list.infinite = true;
+    await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length < 15);
+    host.scrollTop = 1500;
+    await waitUntil(() => visibleKeys()[0] === 15);
+    list.infinite = false;
+    await waitUntil(() => list.shadowRoot!.querySelectorAll('tap-list-item').length === 100);
+    expect(visibleKeys()[0]).to.equal(15);
+  });
+
   it('emits both loading events at the data boundaries without trimming the visible rows', async () => {
     list.renderItem = (item) => html`<div style="height: 100px">${item}</div>`;
     list.items = items(100);
