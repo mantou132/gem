@@ -1,6 +1,6 @@
 import { customElement } from '../lib/decorators';
 import { GemElement } from '../lib/element';
-import { type AgentTool, agentTool, registerAgentTool } from '../lib/webmcp';
+import { type AgentTool, agentTool, registerAgentTool } from '../lib/agent';
 import { expect, nextFrame } from './utils';
 
 const tools = new Map<string, AgentTool>();

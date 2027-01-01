@@ -1,10 +1,10 @@
 # WebMCP
 
-Register page tools directly from Gem components with the optional `@mantou/gem/lib/webmcp` module.
+Register page tools directly from Gem components with the optional `@mantou/gem/lib/agent` module.
 
 ```ts
 import { GemElement } from '@mantou/gem';
-import { agentTool } from '@mantou/gem/lib/webmcp';
+import { agentTool } from '@mantou/gem/lib/agent';
 
 class SettingsElement extends GemElement {
   /** Open the settings panel on a specific tab */

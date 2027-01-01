@@ -1,10 +1,10 @@
 # WebMCP
 
-通过可选模块 `@mantou/gem/lib/webmcp`，直接从 Gem 组件注册页面工具。
+通过可选模块 `@mantou/gem/lib/agent`，直接从 Gem 组件注册页面工具。
 
 ```ts
 import { GemElement } from '@mantou/gem';
-import { agentTool } from '@mantou/gem/lib/webmcp';
+import { agentTool } from '@mantou/gem/lib/agent';
 
 class SettingsElement extends GemElement {
   /** 打开指定的设置面板 */

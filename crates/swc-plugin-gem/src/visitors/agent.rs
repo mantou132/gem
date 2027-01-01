@@ -1,6 +1,6 @@
 //! Populate `@agentTool()` options from JSDoc and parameter types.
 //!
-//! The decorator runs in `@mantou/gem/lib/webmcp`. This transform only reads syntax.
+//! The decorator runs in `@mantou/gem/lib/agent`. This transform only reads syntax.
 //! - JSDoc summary → `description`
 //! - `@param` text → parameter schema description
 //! - Parameter types → `inputSchema` and `parameters`

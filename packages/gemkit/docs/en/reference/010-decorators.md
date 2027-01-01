@@ -1,7 +1,7 @@
 # Element decorators
 
 Gemkit auto-imports `server`, `lazy` and `client`. Import `stream` from `@mantou/gemkit`.
-Gem's WebMCP `agentTool` decorator is auto-imported directly from `@mantou/gem/lib/webmcp`.
+Gem's WebMCP `agentTool` decorator is auto-imported directly from `@mantou/gem/lib/agent`.
 
 ## server
 

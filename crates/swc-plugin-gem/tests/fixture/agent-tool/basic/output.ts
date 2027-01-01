@@ -1,4 +1,4 @@
-import { agentTool } from '@mantou/gem/lib/webmcp';
+import { agentTool } from '@mantou/gem/lib/agent';
 class App {
     /**
    * Open settings

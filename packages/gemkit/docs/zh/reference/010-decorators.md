@@ -1,7 +1,7 @@
 # 元素装饰器
 
 Gemkit 自动导入 `server`、`lazy` 和 `client`。`stream` 需要从 `@mantou/gemkit` 导入。
-Gem 的 WebMCP 装饰器 `agentTool` 直接从 `@mantou/gem/lib/webmcp` 自动导入。
+Gem 的 WebMCP 装饰器 `agentTool` 直接从 `@mantou/gem/lib/agent` 自动导入。
 
 ## server
 
