@@ -58,8 +58,9 @@ pluginGemkit({ nativeStreaming: true });
 
 从 `@mantou/gemkit` 导入 [`stream`](../reference/010-decorators.md#stream)。
 
-在有异步任务的普通元素、`@server()` 元素或 `@lazy()` 元素上添加 `@stream()`。服务端先发送首次渲染的模板，
-再通过同一响应中的 `<template for>` 替换整个元素。占位内容应同步渲染、不可交互，并用 CSS 预留最终尺寸。
+在含有 `@server()` 异步成员的元素类上添加 `@stream()`。类上的 `@server()` 或 `@lazy()` 是可选的。
+`@stream()` 不会注册或等待任意异步任务；没有 SSR 追踪的任务时，元素正常渲染，不产生补丁。
+服务端先发送首次渲染的模板，再通过同一响应中的 `<template for>` 替换整个元素。占位内容应同步渲染、不可交互，并用 CSS 预留最终尺寸。
 `@lazy()` 的加载条件对替换后的元素生效。同名元素还有占位时，触发加载会等到 `DOMContentLoaded`，避免提前水合占位。
 
 普通元素须在文档解析完成后注册，例如使用不带 `async` 的 `<script type="module">`。

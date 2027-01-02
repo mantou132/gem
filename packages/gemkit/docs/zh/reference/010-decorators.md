@@ -28,7 +28,9 @@ lazy(options?: { on?: 'interaction' | 'load' | 'visible' }): ClassDecorator
 stream(): ClassDecorator
 ```
 
-可单独使用，也可与类装饰器 `@server()` 或 `@lazy()` 组合。普通元素须在文档解析完成后注册。开启 `nativeStreaming` 后，用首次渲染的模板占位，异步任务完成后替换整个元素。
+标记含有 `@server()` 异步成员的元素类，可选搭配类装饰器 `@server()` 或 `@lazy()`。
+没有 SSR 追踪的任务时，元素正常渲染。普通元素须在文档解析完成后注册。
+开启 `nativeStreaming` 后，用首次渲染的模板占位，异步任务完成后替换整个元素。
 参见[服务端元素](../guide/008-server-elements.md)。
 
 ## client

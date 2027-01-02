@@ -66,8 +66,10 @@ redirects, status and document head.
 
 Import [`stream`](../reference/010-decorators.md#stream) from `@mantou/gemkit`.
 
-Add `@stream()` to an async element, optionally alongside `@server()` or `@lazy()`. The server sends its first template as a placeholder,
-then replaces the entire element with a `<template for>` patch in the same response. Render the placeholder
+Add `@stream()` to an element class with an asynchronous member decorated with `@server()`.
+The class-level `@server()` or `@lazy()` decorator is optional. `@stream()` does not register or await arbitrary async work;
+without a task tracked by SSR, the element renders normally without a patch.
+The server sends its first template as a placeholder, then replaces the entire element with a `<template for>` patch in the same response. Render the placeholder
 synchronously and reserve the final dimensions with CSS. Lazy loading applies to the completed element.
 When another placeholder of the same tag is pending, loading waits for `DOMContentLoaded` to avoid upgrading it.
 

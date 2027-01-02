@@ -30,8 +30,9 @@ Keeps the server HTML until the client loads the element code and hydrates. `on`
 stream(): ClassDecorator
 ```
 
-Use alone or alongside `@server()` or `@lazy()`. Register ordinary elements after parsing. With `nativeStreaming` enabled, the initial template holds the place
-of the async element until its replacement arrives. See [server elements](../guide/008-server-elements.md).
+Mark a class with an asynchronous `@server()` member; class-level `@server()` or `@lazy()` is optional.
+Without an SSR-tracked task, the element renders normally. Register ordinary elements after parsing.
+With `nativeStreaming` enabled, the initial template holds the place of the async element until its replacement arrives. See [server elements](../guide/008-server-elements.md).
 
 ## client
 
