@@ -1,6 +1,6 @@
 import { adoptedStyle, createState, css, customElement, GemElement, html, template } from '@mantou/gem';
 
-import { server } from '../../decorators';
+import { ssr } from '../../decorators';
 
 const style = css`
   :scope {
@@ -15,7 +15,7 @@ export class GemSsrQuoteElement extends GemElement {
   #state = createState({ quote: '' });
 
   // Executed on the server side. Client restores state and no longer executes.
-  @server()
+  @ssr()
   #load = async () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     this.#state({ quote: `Quote #${Math.random().toString().slice(2, 8)}` });

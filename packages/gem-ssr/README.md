@@ -5,7 +5,7 @@ Server-side rendering and hydration for Gem elements:
 - The client takes over the server-rendered DOM without re-rendering it
 - Streaming: the content before pending async elements is sent first
 - Concurrent requests: stores, `history`, `location` and the `I18n` language are isolated per request
-- Server data: `@server()` methods and stores are rendered on the server and restored on the client
+- Server data: `@ssr()` methods and stores are rendered on the server and restored on the client
 
 For file-based routing, layouts, page data and prerendering, use [gemkit](https://github.com/mantou132/gem/tree/main/packages/gemkit), which is built on this package.
 
@@ -44,7 +44,7 @@ unpluginGem({ ssr: true });
 ## Rendering
 
 `renderToString` returns the HTML when everything is rendered. `render` returns an async iterable,
-the content before pending async elements (routes, `@server()` methods) is output first,
+the content before pending async elements (routes, `@ssr()` methods) is output first,
 independent async elements are awaited in parallel:
 
 ```js
@@ -71,23 +71,23 @@ same values as the server, see [Server data](#server-data).
 Data read during rendering must be available on the client when it hydrates, otherwise the client renders different
 content and overwrites the server output. There are two ways to send data to the client.
 
-### Element state: `@server()`
+### Element state: `@ssr()`
 
-The method marked with `@server()` is executed on the server and awaited before the element is output, the element state
+The method marked with `@ssr()` is executed on the server and awaited before the element is output, the element state
 after execution is output to the page (JSON values only) and restored before the element renders on the client.
 
 When it runs on the client is decided by other decorators, such as `@mounted()` and `@effect()`.
 The restored element skips it in the first round of effects, so it does not load the data again:
 
 ```ts
-import { server } from '@mantou/gem-ssr/decorators';
+import { ssr } from '@mantou/gem-ssr/decorators';
 
 @customElement('app-comments')
 class AppCommentsElement extends GemElement {
   #state = createState({ comments: [] as Comment[] });
 
   // Server: awaited before output; client: runs when mounted by client navigation
-  @server()
+  @ssr()
   @mounted()
   #load = async () => this.#state({ comments: await fetchComments() });
 
@@ -96,7 +96,7 @@ class AppCommentsElement extends GemElement {
 }
 ```
 
-- The method also runs on the client (unless only `@server()` is used), so it must use isomorphic APIs such as `fetch`
+- The method can also run on the client (if called or scheduled by another decorator), so it must use isomorphic APIs such as `fetch`
 - The template must handle the state before loading, the element created on the client starts from it
 
 ### Store
@@ -114,7 +114,7 @@ export const userStore = createStore({ nickname: 'guest' }, 'user');
 ```
 
 Set per-request values with `runInRequest` (see [Concurrent requests](#concurrent-requests)), or update the store in
-`@server()` methods:
+`@ssr()` methods:
 
 ```js
 const html = await runInRequest(() => {
@@ -125,14 +125,14 @@ const html = await runInRequest(() => {
 
 ### Where should data live
 
-|                     | Element state + `@server()`                        | Store                           | Route data (e.g. gemkit `load`)            |
+|                     | Element state + `@ssr()`                           | Store                           | Route data (e.g. gemkit `load`)            |
 | ------------------- | -------------------------------------------------- | ------------------------------- | ------------------------------------------ |
 | Scope               | One element, any element                           | Shared by elements and pages    | A route (page or layout)                   |
 | Lifetime            | The element                                        | The app, kept across navigation | The route, reloaded on navigation          |
 | Blocks the document | No, streamed when ready                            | No                              | Yes, it can decide the title and status    |
 | Client navigation   | Shows the page, then loads (needs a loading state) | Not reloaded automatically      | Waits for the data, then switches the page |
 - Data that decides whether and how the page is shown (main content, title, 404): route data
-- Data owned by a component that can arrive later (comments, recommendations): element state + `@server()`
+- Data owned by a component that can arrive later (comments, recommendations): element state + `@ssr()`
 - Data shared by many elements or kept across navigation (current user, theme, cart): store
 
 They can be combined, e.g. route data writes the current user into a store that the navigation bar reads.
@@ -206,11 +206,11 @@ The `on` option of `@lazy()` sets when the code is loaded, interacting before it
 - `visible`: when the element enters the viewport (`IntersectionObserver`)
 
 Use `load` or `visible` when the element needs client-side code without interaction, e.g. `@mounted()` fetching
-the latest data in a prerendered page (`@server()` methods are not run again for the restored state).
+the latest data in a prerendered page (`@ssr()` methods are not run again for the restored state).
 
 ```ts
 import { readFile } from 'node:fs/promises';
-import { lazy, server } from '@mantou/gem-ssr/decorators';
+import { lazy, server, ssr } from '@mantou/gem-ssr/decorators';
 import { marked } from 'marked';
 
 @customElement('app-markdown')
@@ -221,7 +221,7 @@ class AppMarkdownElement extends GemElement {
 
   #state = createState({ html: '' });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ html: await marked.parse(await readFile(this.src, 'utf8')) });
 
   @template()
@@ -329,7 +329,7 @@ Compare ordered rendering with empty and skeleton placeholders. Select slow mode
 600 ms and 100 ms waits to 2400 ms and 400 ms. Watch the footer and the layout shift score (CLS).
 The terminal reports server writes and the browser console reports Element Timing paints in milliseconds.
 
-Add `@stream()` to an async element and call `render(template, { nativeStreaming: true })`
+Add `@stream()` to an element with an asynchronous `@ssr()` member and call `render(template, { nativeStreaming: true })`
 only for browsers supporting [declarative partial updates](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/out-of-order-html-streaming).
 The first synchronous template becomes the placeholder. When the element's async work finishes, a
 `<template for>` replaces the entire element. Keep placeholders non-interactive and reserve the final dimensions
@@ -337,7 +337,7 @@ in CSS. See the [server-only example](src/example/stream.ts) and the [lazy view]
 The second card downloads its module on the first click. Its counter should increment once and survive the slow patch.
 
 ```ts
-import { lazy, server, stream } from '@mantou/gem-ssr/decorators';
+import { lazy, ssr, stream } from '@mantou/gem-ssr/decorators';
 
 @customElement('app-comments')
 @lazy({ on: 'visible' })
@@ -345,7 +345,7 @@ import { lazy, server, stream } from '@mantou/gem-ssr/decorators';
 class AppCommentsElement extends GemElement {
   #state = createState({ count: undefined as number | undefined });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ count: await getCommentCount() });
 
   @template()

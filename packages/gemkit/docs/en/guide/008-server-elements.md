@@ -24,9 +24,27 @@ There is no client-side behavior after it is rendered. Use it for content that n
 browser and is expensive to send to every user. Because the module is replaced with a minimal
 `GemServerElement` shell in the client build, it can't contain other exports or elements.
 
-`@server()` can also decorate a method or field. It runs during server rendering and its state is
+## `@ssr()`
+
+A method or field marked with `@ssr()` runs during server rendering and is awaited. The element state is
 serialized with the element, so hydration can use the result and skip the first execution. The value
 must be JSON-serializable.
+
+On the client, use a lifecycle decorator such as `@mounted()` to run the member when the element is created during navigation. The first effect pass skips it if SSR state was restored.
+
+```ts
+@customElement('app-news')
+class AppNewsElement extends GemElement {
+  #state = createState({ news: [] as { title: string }[] });
+
+  @ssr()
+  @mounted()
+  #load = async () => this.#state({ news: await fetchNews() });
+
+  @template()
+  #content = () => html`${this.#state.news.map((item) => html`<p>${item.title}</p>`)}`;
+}
+```
 
 ## `@lazy()`
 
@@ -66,7 +84,7 @@ redirects, status and document head.
 
 Import [`stream`](../reference/010-decorators.md#stream) from `@mantou/gemkit`.
 
-Add `@stream()` to an element class with an asynchronous member decorated with `@server()`.
+Add `@stream()` to an element class with an asynchronous member decorated with `@ssr()`.
 The class-level `@server()` or `@lazy()` decorator is optional. `@stream()` does not register or await arbitrary async work;
 without a task tracked by SSR, the element renders normally without a patch.
 The server sends its first template as a placeholder, then replaces the entire element with a `<template for>` patch in the same response. Render the placeholder

@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { stream as streamResponse } from 'hono/streaming';
 
 import { render } from '..';
-import { server, stream } from '../decorators';
+import { server, ssr, stream } from '../decorators';
 
 import './elements/stream';
 import './elements/stream-counter';
@@ -18,7 +18,7 @@ import './elements/stream-lazy';
 export class GemStreamResultElement extends GemElement {
   #state = createState({ loaded: false });
 
-  @server()
+  @ssr()
   #load = async () => {
     const speed = new URLSearchParams(location.search).has('demo') ? 4 : 1;
     await new Promise((resolve) => setTimeout(resolve, 600 * speed));

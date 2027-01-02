@@ -20,12 +20,13 @@ import {
 } from '@mantou/gem';
 import { I18n } from '@mantou/gem/helper/i18n';
 import { runInRequest } from '@mantou/gem-ssr';
-import { getServerElementKey, server, stream } from '@mantou/gem-ssr/decorators';
+import { getServerElementKey } from '@mantou/gem-ssr/decorators';
 
 import { createHandler as createCloudflareHandler } from '../adapters/cloudflare/runtime';
 import { CLIENT_HEADER, DATA_SCRIPT_ID, REDIRECT_HEADER } from '../constants';
 import { ActionFailure, type ErrorData, error, fail, localizeLocation, notFound, redirect } from '../error';
 import { createFetchHandler, prerenderPage } from '../handler';
+import { server, ssr, stream } from '../index';
 import { type ActionResultOf, actionStore, formActions } from '../navigation';
 import { createFsStore, createRequestHandler } from '../node';
 import { setOutlets } from '../outlet';
@@ -49,7 +50,7 @@ class ServerNoteElement extends GemElement {
 
   #state = createState({ ready: false });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ ready: true });
 
   @template()
@@ -93,7 +94,7 @@ class DocsPage extends GemElement {
 class SlowPage extends GemElement {
   #state = createState({ text: 'loading' });
 
-  @server()
+  @ssr()
   @mounted()
   #load = async () => {
     await new Promise((resolve) => setTimeout(resolve, 20));

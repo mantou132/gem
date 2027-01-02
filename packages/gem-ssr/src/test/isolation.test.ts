@@ -15,7 +15,7 @@ import {
 import { I18n } from '@mantou/gem/helper/i18n';
 
 import { renderToString, runInRequest } from '..';
-import { server } from '../decorators';
+import { ssr } from '../decorators';
 import { theme, themed } from './fixtures/themes';
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -27,7 +27,7 @@ const userStore = createStore({ name: 'guest' });
 export class IsoUserElement extends GemElement {
   #state = createState({ path: '' });
 
-  @server()
+  @ssr()
   #load = async () => {
     await delay(Number(userStore.name.length) * 5);
     this.#state({ path: history.getParams().path });
@@ -40,7 +40,7 @@ export class IsoUserElement extends GemElement {
 // Other requests modify the store during waiting period
 @customElement('iso-writer')
 export class IsoWriterElement extends GemElement {
-  @server()
+  @ssr()
   #load = async () => {
     await delay(1);
     userStore({ name: 'writer' });
@@ -54,7 +54,7 @@ const i18n = new I18n({
 
 @customElement('iso-i18n')
 export class IsoI18nElement extends GemElement {
-  @server()
+  @ssr()
   #load = () => delay(i18n.currentLanguage === 'en' ? 10 : 1);
 
   @template()

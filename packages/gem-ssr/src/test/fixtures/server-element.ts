@@ -10,7 +10,7 @@ import {
   template,
 } from '@mantou/gem';
 
-import { lazy, server, stream } from '../../decorators';
+import { lazy, server, ssr, stream } from '../../decorators';
 
 import './props';
 
@@ -27,7 +27,7 @@ export class DemoServerElement extends GemElement {
 
   #state = createState({ loaded: '' });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ loaded: 'loaded' });
 
   @template()
@@ -49,7 +49,7 @@ export class DemoLazyElement extends GemElement {
 
   #state = createState({ loaded: '' });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ loaded: 'loaded' });
 
   @template()

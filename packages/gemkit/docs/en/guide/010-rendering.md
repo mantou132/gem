@@ -51,7 +51,7 @@ Prerendering runs the same render for every path at build time and writes the fi
    - The status code (404, error) and `<title>` and `<meta>` are in the document head, so they must be
      known first.
    - A redirect in `load` outputs nothing and responds with the redirect.
-4. **Stream the rest**: later async content, such as `@server()` methods, streams without blocking the
+4. **Stream the rest**: later async content, such as `@ssr()` methods, streams without blocking the
    content before it.
 5. **Output the data**: layout and page data (`<script type="application/json">`) and stores updated on
    the server are output at the end. Hydration uses them without a request.
@@ -103,7 +103,7 @@ Client-only code (for example registering a service worker or listening to gamep
    - A route that failed on the server renders the error page, matching the server result.
    - The first load data is also written to the history cache, see [Back and forward](#back-and-forward).
 3. **Hydrate elements**: normal elements reuse the server nodes and bind events.
-   - Elements with restored server state skip `@server()` methods in the first effects, because they
+   - Elements with restored server state skip `@ssr()` methods in the first effects, because they
      already ran on the server.
 4. **Server elements**: keep the server content and don't hydrate.
 5. **Lazy elements**: keep the server content and don't load the code yet. Load and hydrate by the `on`

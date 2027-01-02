@@ -129,6 +129,6 @@ query and serves the prerendered file. Such pages need a server, or should keep 
 
 ## Server stores
 
-Module-level stores updated on the server, for example in a `@server()` method, are sent to the client
+Module-level stores updated on the server, for example in a `@ssr()` method, are sent to the client
 automatically. Hydration uses the server values, so the first render matches the HTML. Only JSON values
 are supported.

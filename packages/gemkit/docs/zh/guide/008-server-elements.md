@@ -20,8 +20,26 @@ class AppStarsElement extends GemElement {
 
 渲染之后没有客户端行为。适合在浏览器中不会改变，并且发送给每个用户成本较高的内容。客户端构建时这个模块会被替换成只保留 `@customElement` 的空壳，所以其中不能有其他导出或者元素。
 
-`@server()` 也可以标记方法或者字段。它在服务端渲染时执行，执行后的状态随元素一起输出，
+## `@ssr()`
+
+用 `@ssr()` 标记的方法或者字段在服务端渲染时执行并等待完成，执行后的元素状态随元素一起输出，
 水合时直接使用，并跳过第一次执行。值必须可以序列化成 JSON。
+
+在客户端，可以搭配 `@mounted()` 等生命周期装饰器，让元素在客户端导航创建时也执行该成员。恢复了 SSR 状态的元素在首轮副作用中跳过执行。
+
+```ts
+@customElement('app-news')
+class AppNewsElement extends GemElement {
+  #state = createState({ news: [] as { title: string }[] });
+
+  @ssr()
+  @mounted()
+  #load = async () => this.#state({ news: await fetchNews() });
+
+  @template()
+  #content = () => html`${this.#state.news.map((item) => html`<p>${item.title}</p>`)}`;
+}
+```
 
 ## `@lazy()`
 
@@ -58,7 +76,7 @@ pluginGemkit({ nativeStreaming: true });
 
 从 `@mantou/gemkit` 导入 [`stream`](../reference/010-decorators.md#stream)。
 
-在含有 `@server()` 异步成员的元素类上添加 `@stream()`。类上的 `@server()` 或 `@lazy()` 是可选的。
+在含有 `@ssr()` 异步成员的元素类上添加 `@stream()`。类上的 `@server()` 或 `@lazy()` 是可选的。
 `@stream()` 不会注册或等待任意异步任务；没有 SSR 追踪的任务时，元素正常渲染，不产生补丁。
 服务端先发送首次渲染的模板，再通过同一响应中的 `<template for>` 替换整个元素。占位内容应同步渲染、不可交互，并用 CSS 预留最终尺寸。
 `@lazy()` 的加载条件对替换后的元素生效。同名元素还有占位时，触发加载会等到 `DOMContentLoaded`，避免提前水合占位。

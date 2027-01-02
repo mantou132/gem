@@ -21,7 +21,7 @@ import { GemUseElement } from '@mantou/gem/elements/use';
 import { createDecoratorTheme } from '@mantou/gem/helper/theme';
 
 import { render, renderServerElement, renderToString } from '..';
-import { getServerElementKey, server, ssrContext, stream } from '../decorators';
+import { getServerElementKey, server, ssr, ssrContext, stream } from '../decorators';
 import { clientElement } from './fixtures/client-element';
 import { lazyElement, serverElement } from './fixtures/server-element';
 
@@ -46,7 +46,7 @@ let calls = 0;
 export class DemoServerInnerElement extends GemElement {
   #state = createState({ text: '' });
 
-  @server()
+  @ssr()
   @mounted()
   #load = async () => {
     calls++;
@@ -61,7 +61,7 @@ export class DemoServerInnerElement extends GemElement {
 export class DemoServerOuterElement extends GemElement {
   #state = createState({ loaded: false, text: '' });
 
-  @server()
+  @ssr()
   @mounted()
   #load = async () => {
     calls++;
@@ -76,7 +76,7 @@ export class DemoServerOuterElement extends GemElement {
   `;
 }
 
-test('@server: waits for newly rendered elements before serializing state', async ({ assert }) => {
+test('@ssr: waits for newly rendered elements before serializing state', async ({ assert }) => {
   calls = 0;
   const result = await renderToString(html`<app-server-outer></app-server-outer>`);
   assert.equal(calls, 2);
@@ -92,7 +92,7 @@ test('@server: waits for newly rendered elements before serializing state', asyn
   );
 });
 
-test('@server: omits state for elements without server methods', async ({ assert }) => {
+test('@ssr: omits state for elements without server methods', async ({ assert }) => {
   const result = await renderToString(html`<app-server-inner></app-server-inner><p></p>`);
   assert.doesNotMatch(result.replace('<app-server-inner ssr-state', ''), /ssr-state/);
 });
@@ -103,7 +103,7 @@ let resolveSlow: (v: string) => void;
 export class DemoServerSlowElement extends GemElement {
   #state = createState({ text: '' });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ text: await new Promise<string>((resolve) => (resolveSlow = resolve)) });
 
   @template()
@@ -125,7 +125,7 @@ test('streams preceding content before asynchronous elements resolve', async ({ 
 
 @customElement('app-server-delay')
 export class DemoServerDelayElement extends GemElement {
-  @server()
+  @ssr()
   #load = () => new Promise((resolve) => setTimeout(resolve, 50));
 }
 
@@ -139,7 +139,7 @@ test('waits for asynchronous elements in parallel', async ({ assert }) => {
 export class DemoServerErrorElement extends GemElement {
   #state = createState({ text: 'loading' });
 
-  @server()
+  @ssr()
   #load = () => Promise.reject(new Error('load failed'));
 
   @template()
@@ -148,14 +148,14 @@ export class DemoServerErrorElement extends GemElement {
 
 @customElement('app-server-error-fallback')
 export class DemoServerErrorFallbackElement extends GemElement {
-  @server()
+  @ssr()
   #load = () => Promise.reject(new Error('load failed'));
 
   @fallback()
   #fallback = (err: Error) => html`<b>${err.message}</b>`;
 }
 
-test('skips state serialization and lets the client retry failed `@server` methods', async ({ assert, mock }) => {
+test('skips state serialization and lets the client retry failed `@ssr` methods', async ({ assert, mock }) => {
   const error = mock.method(console, 'error', () => {});
   const result = await renderToString(
     html`<app-server-delay></app-server-delay><app-server-error></app-server-error><p>after</p>`,
@@ -167,7 +167,7 @@ test('skips state serialization and lets the client retry failed `@server` metho
   assert.equal(error.mock.callCount(), 1);
 });
 
-test('renders `@fallback` content when an `@server` method fails', async ({ assert, mock }) => {
+test('renders `@fallback` content when an `@ssr` method fails', async ({ assert, mock }) => {
   const error = mock.method(console, 'error', () => {});
   const result = await renderToString(html`<app-server-error-fallback></app-server-error-fallback><p>after</p>`);
   assert.match(result, /<b><!--[^>]*-->load failed<\/b><\/app-server-error-fallback><p>after<\/p>/);
@@ -298,7 +298,7 @@ class StreamItemElement extends GemElement {
 
   #state = createState({ ready: false });
 
-  @server()
+  @ssr()
   #load = async () => {
     await this.wait;
     this.#state({ ready: true });
@@ -361,7 +361,7 @@ test('streamed lazy views only serialize state on the completed host', async ({ 
 export class StreamCountElement extends GemElement {
   #state = createState({ count: 0 });
 
-  @server()
+  @ssr()
   #load = async () => this.#state({ count: await Promise.resolve(7) });
 
   @template()

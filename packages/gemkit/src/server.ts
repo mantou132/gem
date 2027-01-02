@@ -276,7 +276,7 @@ export function createRenderer({
 
   /**
    * Insert the page at `<!--gemkit-body-->` or before the closing body tag.
-   * Output data and title only after they are determined. Stream asynchronous content (e.g. `@server`) thereafter.
+   * Output data and title only after they are determined. Stream asynchronous content (e.g. `@ssr`) thereafter.
    * `error` is a route that renders an error page. During prerendering, it uses `serverElements` to collect HTML for server-only elements.
    */
   const renderPage = async (

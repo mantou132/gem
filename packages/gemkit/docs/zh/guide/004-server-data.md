@@ -121,5 +121,5 @@ export function load({ cookies }: ServerContext) {
 
 ## 服务端 store
 
-在服务端更新的模块级 store（例如在 `@server()` 方法中）会自动发送给客户端，水合时使用服务端的值，
+在服务端更新的模块级 store（例如在 `@ssr()` 方法中）会自动发送给客户端，水合时使用服务端的值，
 所以首屏和 HTML 一致。只支持 JSON 值。

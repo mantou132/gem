@@ -15,9 +15,9 @@ export const SSR_STATE = 'ssr-state';
 export const ssrContext = {
   // Elements that stream their initial template.
   streaming: new WeakSet<CustomElementConstructor>(),
-  // Server-side method to be executed during rendering
+  // Member to be executed during server rendering
   tasks: new WeakMap<GemElement, (() => Promise<unknown>)[]>(),
-  // Elements that have executed a server-side method need to output their status.
+  // Elements that have executed an SSR member need to output their status.
   stateElements: new WeakSet<GemElement>(),
   // Elements that just restored SSR state have this flag removed after the first effect pass.
   restoredElements: new WeakSet<GemElement>(),
@@ -49,48 +49,47 @@ type MemberContext<T, V extends (this: T, ...args: any) => any> =
   | ClassMethodDecoratorContext<T, V>;
 
 /**
- * Used on methods or fields: executed and awaited during server-side rendering. The resulting state is output to the page (supports only JSON values)
+ * Execute a method or field during server-side rendering and await its completion.
+ * The element's resulting state is output to the page (supports only JSON values).
  *
  * When the client executes is determined by other decorators, such as `@mounted()`, `@effect()`.
  * Elements restored to SSR state are skipped during execution in the first effect.
  *
- * Used on element classes: server-only elements, output only HTML. Client does not load the element code or hydrate it.
- * Code can be executed solely on the server side (e.g. `node:fs`).
- * Requires `unplugin-gem` (or `swc-plugin-gem`) SSR option to rewrite element modules during client build
- *
  * @example
  * ```ts
- * @server()
+ * @ssr()
  * @mounted()
  * #init = async () => this.#state({ list: await fetchList() });
  * ```
  */
-type ServerDecorator = {
-  <T extends GemElement, V extends (this: T, ...args: any[]) => any>(
+export function ssr() {
+  return <T extends GemElement, V extends (this: T, ...args: any[]) => any>(
     value: V | undefined,
     context: MemberContext<T, V>,
-  ): any;
-  (value: abstract new (...args: any[]) => GemElement, context: ClassDecoratorContext): void;
-};
-
-export function server(): ServerDecorator {
-  return (value: any, context: MemberContext<GemElement, any> | ClassDecoratorContext): any => {
-    if (context.kind === 'class') {
-      context.metadata[SERVER_ELEMENT] = 'server' satisfies ServerElementKind;
-      return;
-    }
-    context.addInitializer(function (this: GemElement) {
+  ): any => {
+    context.addInitializer(function (this: T) {
       if (!isServer) return;
       const fn = async () => context.access.get.call(this, this).call(this);
       ssrContext.tasks.set(this, [...(ssrContext.tasks.get(this) || []), fn]);
     });
     const wrap = (fn: (...args: any[]) => any) =>
-      function (this: GemElement, ...args: any[]) {
+      function (this: T, ...args: any[]) {
         // The state has been restored based on the result after the server-side execution.
         if (!isServer && ssrContext.restoredElements.has(this)) return;
         return fn.apply(this, args);
       };
-    return context.kind === 'method' ? wrap(value) : wrap;
+    return context.kind === 'method' ? wrap(value!) : wrap;
+  };
+}
+
+/**
+ * Server-only element: output only HTML. Client does not load the element code or hydrate it.
+ * Code can be executed solely on the server side (e.g. `node:fs`).
+ * Requires `unplugin-gem` (or `swc-plugin-gem`) SSR option to rewrite element modules during client build.
+ */
+export function server() {
+  return (_value: abstract new (...args: any[]) => GemElement, context: ClassDecoratorContext) => {
+    context.metadata[SERVER_ELEMENT] = 'server' satisfies ServerElementKind;
   };
 }
 
