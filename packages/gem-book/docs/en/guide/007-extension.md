@@ -158,7 +158,7 @@ export class MyPageInfoElement extends GemElement {
 import fs from 'node:fs';
 
 import { createState, customElement, GemElement, html, mounted, template } from '@mantou/gem';
-import { server } from '@mantou/gemkit';
+import { server, ssr } from '@mantou/gemkit';
 import { htmlTemplate } from 'gem-book/plugin';
 import { renderMarkdown, resolveSrc } from 'gem-book/plugin/server';
 
@@ -168,7 +168,7 @@ import { renderMarkdown, resolveSrc } from 'gem-book/plugin/server';
 export class MyChangelogElement extends GemElement {
   #state = createState({ html: '' });
 
-  @server()
+  @ssr()
   @mounted()
   #init = async () => {
     const resolved = resolveSrc(this.getAttribute('src') || '');

@@ -41,7 +41,7 @@ test('theme: emits instance styles on the first render', async ({ assert }) => {
   assert.deepEqual(html.match(/--bg-button:[^;]*;/g), ['--bg-button:red;', '--bg-button:blue;']);
 });
 
-test('@server: restores state and reuses DOM nodes on the client', async ({ assert }) => {
+test('@ssr: restores state and reuses DOM nodes on the client', async ({ assert }) => {
   const html = await ssr('server.ts', 'outer');
   counter.calls = 0;
   const container = document.createElement('div');
@@ -61,7 +61,7 @@ test('@server: restores state and reuses DOM nodes on the client', async ({ asse
   assert.equal(ssrContext.restoredElements.has(outer as GemElement), false);
 });
 
-test('@server: skips execution before the first effect after state restoration', async ({ assert }) => {
+test('@ssr: skips execution before the first effect after state restoration', async ({ assert }) => {
   const container = mount(await ssr('server.ts', 'method'));
   counter.methodCalls = 0;
   const restored = container.querySelector<DemoServerMethodElement>('app-server-method')!;

@@ -1,19 +1,21 @@
 # Element decorators
 
-Gemkit auto-imports `server`, `lazy` and `client`. Import `stream` from `@mantou/gemkit`.
+Gemkit auto-imports `server`, `ssr`, `lazy` and `client`. Import `stream` from `@mantou/gemkit`.
 Gem's WebMCP `agentTool` decorator is auto-imported directly from `@mantou/gem/lib/agent`.
 
 ## server
 
-Marks a class as a server-only element, or a method or field to run during server rendering.
+Marks a class as a server-only element.
 
 ```ts
 @server()
 class ServerOnly extends GemElement {}
 ```
 
-`@server()` on a member runs it during server rendering and serializes its state. The result must be
-JSON-serializable.
+## ssr
+
+Marks a method or field to run and be awaited during server rendering. The element state after execution is
+serialized (JSON values only), and the first client effect pass skips the member when that state is restored.
 
 ## lazy
 
@@ -30,7 +32,7 @@ Keeps the server HTML until the client loads the element code and hydrates. `on`
 stream(): ClassDecorator
 ```
 
-Mark a class with an asynchronous `@server()` member; class-level `@server()` or `@lazy()` is optional.
+Mark a class with an asynchronous `@ssr()` member; class-level `@server()` or `@lazy()` is optional.
 Without an SSR-tracked task, the element renders normally. Register ordinary elements after parsing.
 With `nativeStreaming` enabled, the initial template holds the place of the async element until its replacement arrives. See [server elements](../guide/008-server-elements.md).
 

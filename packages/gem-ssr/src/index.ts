@@ -260,7 +260,7 @@ function createElement(Element: CustomElementConstructor, op: OpenOp, values: un
   return frame;
 }
 
-// Errors in `@server` methods do not abort rendering; `@fallback` renders fallback content, and neither emits state so the client re-runs it. The client re-executes accordingly.
+// Errors in `@ssr` methods do not abort rendering; `@fallback` renders fallback content, and neither emits state so the client re-runs it. The client re-executes accordingly.
 function handleTaskError(element: GemElement, err: unknown) {
   ssrContext.stateElements.delete(element);
   const evt = new CustomEvent(_RenderErrorEvent, { cancelable: true, detail: err });
@@ -578,7 +578,7 @@ async function renderPieces(
 }
 
 /**
- * Render as an HTML fragment, output the initial content before async content (routes, `@server`) is fully resolved.
+ * Render as an HTML fragment, output the initial content before async content (routes, `@ssr`) is fully resolved.
  *
  * Render immediately upon invocation, each render executes within its own request scope. When called within `runInRequest`, it uses the current request scope.
  * Rendering is unaffected by read speed. Content is cached during slow reads, and rendering stops when reading is prematurely ended or `signal` is triggered.

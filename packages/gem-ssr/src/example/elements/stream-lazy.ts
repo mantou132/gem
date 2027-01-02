@@ -1,6 +1,6 @@
 import { createState, customElement, GemElement, html, template } from '@mantou/gem';
 
-import { lazy, server, stream } from '../../decorators';
+import { lazy, ssr, stream } from '../../decorators';
 
 @customElement('gem-stream-lazy')
 @lazy()
@@ -8,7 +8,7 @@ import { lazy, server, stream } from '../../decorators';
 export class GemStreamLazyElement extends GemElement {
   #state = createState({ ready: false, clicks: 0 });
 
-  @server()
+  @ssr()
   #load = async () => {
     const delay = new URLSearchParams(location.search).has('demo') ? 400 : 100;
     await new Promise((resolve) => setTimeout(resolve, delay));

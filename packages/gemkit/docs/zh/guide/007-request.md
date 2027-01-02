@@ -141,7 +141,7 @@ export async function load({ params, setHeaders }: ServerContext) {
 - 读取请求、cookie 或者设置 cookie 的响应默认使用 `Cache-Control: private, no-store`，`setHeaders` 可以覆盖它，
   这时需要自己确保 CDN 不会在用户之间共享内容。
 - cookie 使用 `cookies.set`，`setHeaders` 设置 `Set-Cookie` 会抛出错误。
-- 和 cookie 一样，响应文档开始流式输出之后（例如在 `@server()` 方法中）设置的响应头会被忽略。
+- 和 cookie 一样，响应文档开始流式输出之后（例如在 `@ssr()` 方法中）设置的响应头会被忽略。
 - 预渲染的文件没有响应头，见[哪些请求经过 `handle`](#哪些请求经过-handle)。
 
 ## getRequestEvent
@@ -250,7 +250,7 @@ export function load({ cookies }: ServerContext) {
 默认是 `Path=/; HttpOnly; SameSite=Lax`，HTTPS 时 `Secure` 为 `true`，`maxAge` 的单位是秒。
 同一个请求中，之前 `set` 的值可以通过 `get` 读取。
 
-响应文档开始流式输出之后设置的 cookie（例如在 `@server()` 方法中）会被忽略。
+响应文档开始流式输出之后设置的 cookie（例如在 `@ssr()` 方法中）会被忽略。
 应该在 `handle`、`load` 或者 `actions` 中设置。
 
 读取 `request` 或 `cookies`，或者设置 cookie 的响应使用 `Cache-Control: private, no-store`，

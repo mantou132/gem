@@ -154,7 +154,7 @@ export async function load({ params, setHeaders }: ServerContext) {
 - Responses that read the request or cookies, or set cookies, default to `Cache-Control: private, no-store`.
   `setHeaders` can override it, and then it's up to you that a CDN doesn't share the content between users.
 - Use `cookies.set` for cookies; setting `Set-Cookie` with `setHeaders` throws.
-- Like cookies, headers set after the document starts streaming (for example in a `@server()` method) are
+- Like cookies, headers set after the document starts streaming (for example in a `@ssr()` method) are
   ignored.
 - Prerendered files have no response headers, see [Which requests run `handle`](#which-requests-run-handle).
 
@@ -269,7 +269,7 @@ export function load({ cookies }: ServerContext) {
 response. Defaults are `Path=/; HttpOnly; SameSite=Lax`, and `Secure` on HTTPS. `maxAge` is in seconds.
 `get` sees the value set earlier in the same request.
 
-Cookies set after the response document has started to stream (for example in a `@server()` method) are
+Cookies set after the response document has started to stream (for example in a `@ssr()` method) are
 ignored. Set them in `handle`, `load` or `actions`.
 
 Responses that read `request` or `cookies`, or set cookies, have `Cache-Control: private, no-store`, so a

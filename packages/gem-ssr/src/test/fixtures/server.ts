@@ -1,6 +1,6 @@
 import { createState, customElement, GemElement, html, mounted, template } from '@mantou/gem';
 
-import { server } from '../../decorators';
+import { ssr } from '../../decorators';
 
 export const counter = { calls: 0, methodCalls: 0 };
 
@@ -8,7 +8,7 @@ export const counter = { calls: 0, methodCalls: 0 };
 export class DemoServerInnerElement extends GemElement {
   #state = createState({ text: '' });
 
-  @server()
+  @ssr()
   @mounted()
   #load = async () => {
     counter.calls++;
@@ -21,17 +21,17 @@ export class DemoServerInnerElement extends GemElement {
 
 @customElement('app-server-method')
 export class DemoServerMethodElement extends GemElement {
-  @server()
-  load = () => {
+  @ssr()
+  load() {
     counter.methodCalls++;
-  };
+  }
 }
 
 @customElement('app-server-outer')
 export class DemoServerOuterElement extends GemElement {
   #state = createState({ loaded: false, text: '' });
 
-  @server()
+  @ssr()
   @mounted()
   #load = async () => {
     counter.calls++;

@@ -1,6 +1,6 @@
 import { adoptedStyle, css, customElement, GemElement, html, mounted, state, template } from '@mantou/gem';
 
-import { server } from '../../decorators';
+import { ssr } from '../../decorators';
 
 // CSS state is set by the server. After client state recovery, the first effect is skipped and restoration occurs only from SSR output.
 @customElement('app-css-state')
@@ -12,7 +12,7 @@ import { server } from '../../decorators';
 export class DemoCSSStateElement extends GemElement {
   @state open: boolean;
 
-  @server()
+  @ssr()
   @mounted()
   #open = () => {
     this.open = true;

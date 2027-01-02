@@ -22,7 +22,7 @@ import '@mantou/gem/elements/route';
 import '@mantou/gem/elements/unsafe';
 
 import { renderToString, runInRequest } from '..';
-import { server } from '../decorators';
+import { ssr } from '../decorators';
 import { t } from './utils';
 
 const style = css`
@@ -184,7 +184,7 @@ export class DemoUserElement extends GemElement {
 // Update store during rendering
 @customElement('app-counter')
 export class DemoCounterElement extends GemElement {
-  @server()
+  @ssr()
   #load = async () => {
     countStore({ count: 1 });
     localStore({ count: 1 });

@@ -1,5 +1,5 @@
 // For use with `@server()`/`@lazy()` compilation output. Imported at compile time from the module importing the decorator, no direct invocation required.
-export { client, defineLazy, GemServerElement, lazy, server, stream } from '@mantou/gem-ssr/decorators';
+export { client, defineLazy, GemServerElement, lazy, server, ssr, stream } from '@mantou/gem-ssr/decorators';
 
 export { ActionFailure, type ErrorData, error, fail, HttpError, notFound, RedirectError, redirect } from './error';
 export { formatTitle, type JsonLd, type Meta, type TitleOptions } from './head';

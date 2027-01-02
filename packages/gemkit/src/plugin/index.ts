@@ -122,6 +122,7 @@ const AUTO_IMPORT_MEMBERS = {
     'page',
     'layout',
     'server',
+    'ssr',
     'lazy',
     'client',
     'error',
